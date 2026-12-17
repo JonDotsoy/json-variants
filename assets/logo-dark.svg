@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="360" height="112" viewBox="0 0 360 112" role="img" aria-label="Override">
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="112" viewBox="0 0 460 112" role="img" aria-label="override.json">
   <rect x="8" y="8" width="64" height="64" rx="14" fill="none" stroke="#F4F4F0" stroke-width="6" opacity="0.35"/>
   <rect x="24" y="24" width="64" height="64" rx="14" fill="none" stroke="#F4F4F0" stroke-width="6" opacity="0.65"/>
   <rect x="40" y="40" width="64" height="64" rx="14" fill="#3D5AFE"/>
-  <text x="128" y="74" fill="#F4F4F0" font-family="'Space Grotesk', 'Helvetica Neue', Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-1">override</text>
+  <text x="128" y="74" fill="#F4F4F0" font-family="'Space Grotesk', 'Helvetica Neue', Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-1">override<tspan fill="#3D5AFE">.json</tspan></text>
 </svg>

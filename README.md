@@ -1,13 +1,13 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-dark.svg">
-    <img src="./assets/logo-light.svg" alt="Override" width="360">
+    <img src="./assets/logo-light.svg" alt="override.json" width="460">
   </picture>
 </p>
 
-# Override
+# override.json
 
-**Override es un formato.** No es una herramienta, ni una librería, ni un servicio. Es un estándar que define cómo describir, sobre objetos JSON, una entidad y todas sus variaciones: el **formato override**.
+**override.json es un formato.** No es una herramienta, ni una librería, ni un servicio. Es un estándar que define cómo describir, sobre objetos JSON, una entidad y todas sus variaciones: el **formato override.json**.
 
 Este repositorio contiene la especificación (este documento), su [JSON Schema](./schema) y [ejemplos](./examples) que se validan con tests. Cualquier sistema, en cualquier lenguaje, puede leer y escribir documentos override siguiendo estas reglas.
 
@@ -20,7 +20,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [Documento de entidad](#documento-de-entidad)
 - [Cómo se resuelve una variación](#cómo-se-resuelve-una-variación)
 - [¿Por qué varias dimensiones y no una sola?](#por-qué-varias-dimensiones-y-no-una-sola)
-- [¿Override o schema.org `ProductGroup`?](#override-o-schemaorg-productgroup)
+- [¿override.json o schema.org `ProductGroup`?](#overridejson-o-schemaorg-productgroup)
 - [Ejemplos](#ejemplos)
 - [Validación con JSON Schema](#validación-con-json-schema)
 - [Consejos](#consejos)
@@ -30,7 +30,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 
 El formato se define por dos motivos.
 
-**1. Crear variantes de datos tiene que ser fácil.** Una playera, una hamburguesa, un libro o cualquier artefacto real tiene variaciones: talla, color, tamaño, edición, extras. Cada variación puede cambiar el precio, el stock, el título, la descripción, la ficha técnica, la imagen principal o las imágenes de la galería. Override permite describir todo eso en **un solo objeto** que representa la entidad completa.
+**1. Crear variantes de datos tiene que ser fácil.** Una playera, una hamburguesa, un libro o cualquier artefacto real tiene variaciones: talla, color, tamaño, edición, extras. Cada variación puede cambiar el precio, el stock, el título, la descripción, la ficha técnica, la imagen principal o las imágenes de la galería. override.json permite describir todo eso en **un solo objeto** que representa la entidad completa.
 
 **2. La base de datos no debería cargar con responsabilidades técnicas.** En la industria es común guardar cada variante como una fila: la polera S, la polera M, la polera L, cada una por color. Eso multiplica los registros (millones de filas en un catálogo grande), duplica información y obliga a la base de datos a resolver algo que no es funcional sino meramente técnico: cómo se combinan las variaciones. Con override, la base de datos guarda **una fila por polera**, y la resolución de las variaciones vive en un objeto aparte.
 
@@ -193,7 +193,7 @@ Schema: [`schema/entity.schema.json`](./schema/entity.schema.json)
 
 ### Valores
 
-**El formato no define el valor de cada propiedad.** Override define las claves, cuándo cambian y cómo se combinan, pero no qué contiene cada valor. Un valor puede ser cualquier valor JSON:
+**El formato no define el valor de cada propiedad.** override.json define las claves, cuándo cambian y cómo se combinan, pero no qué contiene cada valor. Un valor puede ser cualquier valor JSON:
 
 ```json
 {
@@ -320,7 +320,7 @@ Claves con significado convencional (opcionales): `stock` (si su valor final es 
 
 ## ¿Por qué varias dimensiones y no una sola?
 
-Muchos formatos parecidos resuelven variaciones con **una sola dimensión**. Por ejemplo, la localización de un CMS o un archivo i18n tienen un objeto por locale, y un parche JSON o un overlay de configuración se aplica sobre una sola base. Funciona mientras haya un único eje. Override admite varias dimensiones combinadas porque los ítems reales casi nunca varían en un solo eje:
+Muchos formatos parecidos resuelven variaciones con **una sola dimensión**. Por ejemplo, la localización de un CMS o un archivo i18n tienen un objeto por locale, y un parche JSON o un overlay de configuración se aplica sobre una sola base. Funciona mientras haya un único eje. override.json admite varias dimensiones combinadas porque los ítems reales casi nunca varían en un solo eje:
 
 - **Las variaciones reales se cruzan.** Una polera varía por color *y* por talla. Una ficha de un CMS varía por locale *y* por región: `es` en Chile y `es` en España comparten el texto pero no el precio ni la moneda.
 - **Una sola dimensión obliga a enumerar combinaciones.** Para usarla habría que inventar una dimensión `variante` con opciones `negro-S`, `negro-M`, `blanco-S`… Es exactamente la explosión de filas que el formato quiere evitar, ahora movida al JSON: 3 colores × 5 tallas son 15 opciones, y con una dimensión más se multiplican otra vez.
@@ -328,18 +328,18 @@ Muchos formatos parecidos resuelven variaciones con **una sola dimensión**. Por
 - **Cada dimensión tiene su propio comportamiento.** La talla reemplaza, los extras suman, el tamaño multiplica y «sin tomate» solo personaliza. Si todo fuera un único eje, esas reglas no se podrían separar ni reutilizar.
 - **Se reutiliza por partes.** Una dimensión `talla` o `locale` se define una vez en un comportamiento y sirve para muchas entidades. Los formularios también se construyen así: un selector por dimensión, no una lista con todas las combinaciones.
 
-Una sola dimensión sigue siendo un caso válido del formato: un comportamiento con solo `locale` es la localización clásica de un CMS. Override no la reemplaza, la generaliza.
+Una sola dimensión sigue siendo un caso válido del formato: un comportamiento con solo `locale` es la localización clásica de un CMS. override.json no la reemplaza, la generaliza.
 
-## ¿Override o schema.org `ProductGroup`?
+## ¿override.json o schema.org `ProductGroup`?
 
-No compiten: **se complementan**. [`ProductGroup`](https://schema.org/ProductGroup) es un formato de **publicación**: describe cada variante ya resuelta para que un buscador la entienda. Override es un formato de **definición**: describe cómo se obtienen esas variantes. Lo habitual es guardar y editar override, y generar `ProductGroup` a partir de él (ver la [guía](./docs/json-ld-product-group.md)).
+No compiten: **se complementan**. [`ProductGroup`](https://schema.org/ProductGroup) es un formato de **publicación**: describe cada variante ya resuelta para que un buscador la entienda. override.json es un formato de **definición**: describe cómo se obtienen esas variantes. Lo habitual es guardar y editar override, y generar `ProductGroup` a partir de él (ver la [guía](./docs/json-ld-product-group.md)).
 
-Override aporta dos cosas que `ProductGroup` no tiene:
+override.json aporta dos cosas que `ProductGroup` no tiene:
 
 - **No repite valores.** En un `ProductGroup` cada variante lleva todos sus datos, aunque sean iguales a los de las demás. En override, un valor se escribe una vez en `defaults` y vale para todas las variantes, o una vez en un override y vale para un grupo de ellas. En el ejemplo de la polera, el JSON-LD repite el precio, la moneda, el material y la descripción en las 12 variantes; en override el precio aparece en `defaults` y en un solo override (talla XL), y el material, solo en `defaults`.
-- **Ofrece operaciones.** `ProductGroup` solo enumera valores finales. Override puede sumar, restar, multiplicar, dividir, sobrescribir o reemplazar según lo que se elija. Eso permite personalizaciones que no se pueden enumerar razonablemente: extras que se acumulan, recargos por tamaño, descuentos, o elecciones que solo personalizan el pedido.
+- **Ofrece operaciones.** `ProductGroup` solo enumera valores finales. override.json puede sumar, restar, multiplicar, dividir, sobrescribir o reemplazar según lo que se elija. Eso permite personalizaciones que no se pueden enumerar razonablemente: extras que se acumulan, recargos por tamaño, descuentos, o elecciones que solo personalizan el pedido.
 
-| | Override | schema.org `ProductGroup` |
+| | override.json | schema.org `ProductGroup` |
 | --- | --- | --- |
 | Propósito | Definir y editar las variaciones | Publicar las variantes para buscadores |
 | Valores compartidos | Una vez, en `defaults` o en un override | Repetidos en cada variante |
