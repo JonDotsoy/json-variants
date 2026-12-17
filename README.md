@@ -20,6 +20,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [Documento de entidad](#documento-de-entidad)
 - [Cómo se resuelve una variación](#cómo-se-resuelve-una-variación)
 - [¿Por qué varias dimensiones y no una sola?](#por-qué-varias-dimensiones-y-no-una-sola)
+- [¿Override o schema.org `ProductGroup`?](#override-o-schemaorg-productgroup)
 - [Ejemplos](#ejemplos)
 - [Validación con JSON Schema](#validación-con-json-schema)
 - [Consejos](#consejos)
@@ -328,6 +329,24 @@ Muchos formatos parecidos resuelven variaciones con **una sola dimensión**. Por
 - **Se reutiliza por partes.** Una dimensión `talla` o `locale` se define una vez en un comportamiento y sirve para muchas entidades. Los formularios también se construyen así: un selector por dimensión, no una lista con todas las combinaciones.
 
 Una sola dimensión sigue siendo un caso válido del formato: un comportamiento con solo `locale` es la localización clásica de un CMS. Override no la reemplaza, la generaliza.
+
+## ¿Override o schema.org `ProductGroup`?
+
+No compiten: **se complementan**. [`ProductGroup`](https://schema.org/ProductGroup) es un formato de **publicación**: describe cada variante ya resuelta para que un buscador la entienda. Override es un formato de **definición**: describe cómo se obtienen esas variantes. Lo habitual es guardar y editar override, y generar `ProductGroup` a partir de él (ver la [guía](./docs/json-ld-product-group.md)).
+
+Override aporta dos cosas que `ProductGroup` no tiene:
+
+- **No repite valores.** En un `ProductGroup` cada variante lleva todos sus datos, aunque sean iguales a los de las demás. En override, un valor se escribe una vez en `defaults` y vale para todas las variantes, o una vez en un override y vale para un grupo de ellas. En el ejemplo de la polera, el JSON-LD repite el precio, la moneda, el material y la descripción en las 12 variantes; en override el precio aparece en `defaults` y en un solo override (talla XL), y el material, solo en `defaults`.
+- **Ofrece operaciones.** `ProductGroup` solo enumera valores finales. Override puede sumar, restar, multiplicar, dividir, sobrescribir o reemplazar según lo que se elija. Eso permite personalizaciones que no se pueden enumerar razonablemente: extras que se acumulan, recargos por tamaño, descuentos, o elecciones que solo personalizan el pedido.
+
+| | Override | schema.org `ProductGroup` |
+| --- | --- | --- |
+| Propósito | Definir y editar las variaciones | Publicar las variantes para buscadores |
+| Valores compartidos | Una vez, en `defaults` o en un override | Repetidos en cada variante |
+| Combinaciones | Se calculan a partir de las dimensiones | Se enumeran una por una |
+| Operaciones | `override`, `replace`, `sum`, `subtract`, `multiply`, `divide`, `customize` | No tiene |
+| Lógica reutilizable | Sí, en el documento de comportamiento | No |
+| Dimensiones | Cualquiera | Las que acepta `variesBy` |
 
 ## Ejemplos
 
