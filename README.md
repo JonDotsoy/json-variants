@@ -1,1 +1,273 @@
-# override
+# Override
+
+**Override es un formato.** No es una herramienta, ni una librería, ni un servicio. Es un estándar que define cómo describir, sobre objetos JSON, una entidad y todas sus variaciones: el **formato override**.
+
+Este repositorio contiene la especificación (este documento), su [JSON Schema](./schema) y [ejemplos](./examples) que se validan con tests. Cualquier sistema, en cualquier lenguaje, puede leer y escribir documentos override siguiendo estas reglas.
+
+## Índice
+
+- [Por qué existe](#por-qué-existe)
+- [Concepto clave: variaciones](#concepto-clave-variaciones)
+- [Dos responsabilidades, dos documentos](#dos-responsabilidades-dos-documentos)
+- [Documento de comportamiento](#documento-de-comportamiento)
+- [Documento de entidad](#documento-de-entidad)
+- [Cómo se resuelve una variación](#cómo-se-resuelve-una-variación)
+- [Ejemplos](#ejemplos)
+- [Validación con JSON Schema](#validación-con-json-schema)
+
+## Por qué existe
+
+El formato se define por dos motivos.
+
+**1. Crear variantes de datos tiene que ser fácil.** Una playera, una hamburguesa, un libro o cualquier artefacto real tiene variaciones: talla, color, tamaño, edición, extras. Cada variación puede cambiar el precio, el stock, el título, la descripción, la ficha técnica, la imagen principal o las imágenes de la galería. Override permite describir todo eso en **un solo objeto** que representa la entidad completa.
+
+**2. La base de datos no debería cargar con responsabilidades técnicas.** En la industria es común guardar cada variante como una fila: la polera S, la polera M, la polera L, cada una por color. Eso multiplica los registros (millones de filas en un catálogo grande), duplica información y obliga a la base de datos a resolver algo que no es funcional sino meramente técnico: cómo se combinan las variaciones. Con override, la base de datos guarda **una fila por polera**, y la resolución de las variaciones vive en un objeto aparte.
+
+El formato está pensado para:
+
+- Sistemas de inventario.
+- Galerías de productos, ítems o artefactos.
+- Tiendas, menús y catálogos.
+- Cualquier plataforma que almacena ítems con variaciones.
+
+Cada plataforma le da un uso distinto, pero override normaliza un formato común para todas ellas.
+
+### Ejemplo: una tienda de poleras
+
+| Modelo tradicional (una fila por variante) | Modelo override |
+| --- | --- |
+| `polera-basica-blanco-S`, `polera-basica-blanco-M`, `polera-basica-negro-S`, … 3 colores × 5 tallas = 15 filas, con precio, título e imagen repetidos. | 1 fila: `polera-basica`. Sus valores por defecto y sus overrides (qué cambia con cada talla o color) están en un documento de entidad. |
+
+Las ventajas:
+
+- Construir estas plataformas es más sencillo.
+- La base de datos es considerablemente más pequeña: no hay que manejar millones de registros con sus variaciones.
+- Cada variación puede personalizar cualquier dato: títulos, descripciones, información técnica, imagen, galería.
+- Los formularios se generan a partir de la definición, de forma dinámica.
+- La lógica de negocio se reutiliza entre muchos productos.
+
+## Concepto clave: variaciones
+
+> **Una entidad, muchas variaciones.** Un solo objeto describe la entidad completa, y sus **variaciones** lo personalizan.
+
+El vocabulario del formato:
+
+| Término | Qué es |
+| --- | --- |
+| **Entidad** | El objeto real: una playera, una hamburguesa, un libro. Un solo documento. |
+| **Dimensión** | Un eje de variación: talla, color, tamaño, extras. |
+| **Opción** | Un valor posible de una dimensión: `S`, `M`, `L`; `tocino`, `queso`. |
+| **Variación** | Una combinación de opciones elegidas, por ejemplo color `negro` y talla `S`. |
+| **Override** | Una regla de la entidad: *cuando* se eligen ciertas opciones (`when`), estos valores cambian (`values`). Es la variación por dimensión. |
+| **Comportamiento** | Cómo afecta cada dimensión a los valores: sobrescribir, reemplazar, sumar, restar, multiplicar, dividir o solo personalizar. |
+
+Según el *match* entre las opciones elegidas y las dimensiones de cada override, la entidad entrega un valor distinto. Un solo objeto entrega muchas variaciones.
+
+## Dos responsabilidades, dos documentos
+
+El formato separa dos responsabilidades:
+
+```
+ ┌───────────────────────────────┐        ┌───────────────────────────────┐
+ │  Documento de comportamiento  │        │      Documento de entidad     │
+ │  kind: override/behavior      │◄───────│  kind: override/entity        │
+ │                               │ usa    │                               │
+ │  · dimensiones y opciones     │        │  · valores por defecto        │
+ │  · operación de cada dimensión│        │  · overrides (when → values)  │
+ │  · mínimo, máximo, defaults   │        │                               │
+ │  = lógica de negocio          │        │  = datos, sin lógica          │
+ │  = define el formulario       │        │                               │
+ └───────────────────────────────┘        └───────────────────────────────┘
+        reutilizable por                          una por cada
+        muchas entidades                          entidad real
+```
+
+- **La entidad (los datos).** El documento de la camisa solo necesita los valores que esa camisa puede tener en cada una de sus variaciones. Respeta su formato y **no contiene lógica de negocio**.
+- **El comportamiento (la lógica y el formulario).** Otro documento define las dimensiones y cómo se comporta cada una. Como está aislado, **se reutiliza**: el mismo comportamiento `ropa` sirve para una polera y para un polerón, y un comportamiento `hamburguesa` sirve para todo un menú.
+
+Esta separación permite definir la lógica de negocio aislada de la lógica del producto, y construir formularios dinámicos: un formulario se dibuja leyendo el documento de comportamiento (una dimensión con `max: 1` es un selector único, con `max > 1` es una selección múltiple, `min >= 1` la hace obligatoria).
+
+## Documento de comportamiento
+
+Schema: [`schema/behavior.schema.json`](./schema/behavior.schema.json)
+
+```json
+{
+  "$schema": "https://github.com/JonDotsoy/override/schema/behavior.schema.json",
+  "kind": "override/behavior",
+  "id": "ropa",
+  "label": "Prendas con color y talla",
+  "dimensions": [
+    {
+      "key": "talla",
+      "label": "Talla",
+      "behavior": "override",
+      "min": 1,
+      "max": 1,
+      "default": ["M"],
+      "options": [
+        { "value": "S", "label": "S" },
+        { "value": "M", "label": "M" },
+        { "value": "XXL", "label": "XXL", "available": false }
+      ]
+    }
+  ]
+}
+```
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `kind` | `"override/behavior"` | Identifica el tipo de documento. |
+| `id` | clave | Identificador del comportamiento. Las entidades lo referencian en `behavior`. |
+| `label`, `description` | texto | Opcionales, para personas. |
+| `dimensions[]` | lista | Las dimensiones, en el orden en que se presentan. |
+| `dimensions[].key` | clave | Única dentro del comportamiento. La usan los overrides en `when`. |
+| `dimensions[].label` | texto | Nombre visible. |
+| `dimensions[].behavior` | operación | Cómo afecta la dimensión a los valores. Ver [operaciones](#operaciones). |
+| `dimensions[].operations` | objeto | Opcional. Operación por clave de valor que reemplaza a `behavior` para esa clave. No se permite en dimensiones `customize`. |
+| `dimensions[].min` | entero ≥ 0 | Mínimo de opciones a elegir. `0` = opcional. |
+| `dimensions[].max` | entero ≥ 1 | Máximo de opciones. `1` = una sola. |
+| `dimensions[].default` | lista de claves | Opciones preelegidas (sus `value`). |
+| `dimensions[].options[]` | lista | Cada opción: `value` (clave), `label` y, solo para apagarla sin borrarla, `available: false`. |
+
+### Operaciones
+
+La propiedad `behavior` (comportamiento) de una dimensión dice qué hace un override con los valores cuando esa dimensión está en su `when`:
+
+| Operación | Efecto sobre cada valor del override |
+| --- | --- |
+| `override` | **Sobrescribe.** Si el valor actual y el nuevo son objetos, se combinan clave a clave (las claves que no vienen se conservan). En cualquier otro caso, reemplaza. |
+| `replace` | **Reemplaza** el valor completo, también si es un objeto. |
+| `sum` | **Suma** el valor al actual. Para extras con costo. |
+| `subtract` | **Resta** el valor al actual. Para descuentos. |
+| `multiply` | **Multiplica** el valor actual. Para recargos o tamaños proporcionales. |
+| `divide` | **Divide** el valor actual. |
+| `customize` | **No cambia valores.** Lo elegido viaja como personalización (por ejemplo «Sin: tomate»). Una dimensión `customize` no puede aparecer en `when`. |
+
+Las operaciones aritméticas (`sum`, `subtract`, `multiply`, `divide`) solo aplican a claves de tipo `money`, `number` o `integer`. Las demás claves de ese override (texto, imagen, color…) se reemplazan, salvo que `operations` diga otra cosa.
+
+## Documento de entidad
+
+Schema: [`schema/entity.schema.json`](./schema/entity.schema.json)
+
+```json
+{
+  "$schema": "https://github.com/JonDotsoy/override/schema/entity.schema.json",
+  "kind": "override/entity",
+  "id": "polera-basica",
+  "behavior": "ropa",
+  "types": { "titulo": "text", "precio": "money", "stock": "integer", "imagen": "image" },
+  "defaults": { "titulo": "Polera básica blanca", "precio": 9990, "stock": 12, "imagen": "blanco.jpg" },
+  "overrides": [
+    { "when": { "talla": "XL" }, "values": { "precio": 10990, "stock": 4 } },
+    { "when": { "color": "negro" }, "values": { "titulo": "Polera básica negra", "imagen": "negro.jpg" } },
+    { "when": { "color": "negro", "talla": "S" }, "values": { "stock": 0 } }
+  ]
+}
+```
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `kind` | `"override/entity"` | Identifica el tipo de documento. |
+| `id` | clave | Clave de la entidad. Es lo único que la base de datos necesita indexar. |
+| `behavior` | clave | `id` del documento de comportamiento que define sus dimensiones. |
+| `types` | objeto | Opcional. Tipo de cada clave: `money`, `number`, `integer`, `text`, `color`, `image`, `boolean`, `list` u `object`. |
+| `defaults` | objeto | Valor de partida de cada clave. Define qué claves existen. Los valores pueden ser de cualquier tipo JSON. |
+| `overrides[]` | lista | Reglas de variación. |
+| `overrides[].when` | objeto | Clave de dimensión → `value` de opción. Se cumple si todas las opciones indicadas están elegidas. Varias claves significan «y». No puede estar vacío. |
+| `overrides[].values` | objeto | Solo las claves que cambian. Las que no aparecen conservan su valor. |
+
+### Reglas de claves
+
+Toda clave (`id`, `behavior`, `key` de dimensión, `value` de opción, claves de `defaults`) es un identificador sin espacios ni tildes: letras ASCII, dígitos y guiones (`tres-cuartos`, `polera-basica`, `XL`).
+
+## Cómo se resuelve una variación
+
+Dada una entidad, su comportamiento y las opciones elegidas:
+
+1. Se parte de una copia de `defaults`.
+2. Se toman los overrides cuyo `when` se cumple con las opciones elegidas.
+3. Para cada clave de cada override se determina su operación: la de la dimensión de `when` que la define (`operations[clave]` o, si no, `behavior`). Si alguna dimensión del `when` define una operación aritmética para una clave numérica, se usa esa. Si no, se usa `replace` si alguna dimensión lo pide, y `override` en otro caso. Un override no puede pedir dos operaciones aritméticas distintas para la misma clave.
+4. **Sobrescribir y reemplazar**: se aplican de lo más general a lo más específico. Gana el override con más condiciones en `when`; con empate, el que está más abajo en la lista.
+5. **Multiplicar y dividir**: se aplican después, en el orden de la lista.
+6. **Sumar y restar**: se aplican al final, en el orden de la lista.
+7. Las opciones elegidas en dimensiones `customize` se entregan como personalización.
+8. La variación está incompleta si alguna dimensión tiene menos opciones elegidas que su `min`.
+
+```
+vals = copia(defaults)
+M = overrides.filter(o => every(o.when, (dim, opcion) => elegidas[dim].includes(opcion)))
+para cada fase en [override/replace (por especificidad), multiply/divide, sum/subtract]:
+  para cada o en M, para cada (clave, valor) en o.values cuya operación es de esa fase:
+    vals[clave] = aplicar(operación, vals[clave], valor)
+```
+
+Claves con significado convencional (opcionales): `stock` (si su valor final es 0 o menos, la variación está agotada); la primera clave `money` es el precio que se muestra.
+
+## Ejemplos
+
+Los ejemplos completos están en [`examples/`](./examples) y se validan en cada ejecución de los tests.
+
+| Archivo | Qué muestra |
+| --- | --- |
+| [`behaviors/ropa.json`](./examples/behaviors/ropa.json) | Color y talla que sobrescriben, empaque que solo personaliza. |
+| [`behaviors/hamburguesa.json`](./examples/behaviors/hamburguesa.json) | Tamaño que multiplica, extras que suman, ingredientes que se quitan. |
+| [`entities/polera-basica.json`](./examples/entities/polera-basica.json) | Título, descripción, imagen, galería y ficha técnica que cambian por variación. |
+| [`entities/poleron.json`](./examples/entities/poleron.json) | Otra entidad que reutiliza el comportamiento `ropa`. |
+| [`entities/hamburguesa-clasica.json`](./examples/entities/hamburguesa-clasica.json) | Precio y calorías calculados con multiplicaciones y sumas. |
+
+Resultados de `polera-basica`:
+
+| Variación | Resultado |
+| --- | --- |
+| blanco, M | Valores por defecto: «Polera básica blanca», 9.990, stock 12. |
+| blanco, XL | Precio 10.990, stock 4. La ficha conserva material y gramaje, y cambia el largo a 76 cm (`override` combina objetos). |
+| negro, M | «Polera básica negra», sku `POL-BAS-NEG`, imagen y galería del color negro. |
+| negro, S | Como negro, M, y además stock 0: agotada. El override con dos condiciones es más específico y gana. |
+
+Resultados de `hamburguesa-clasica`:
+
+| Variación | Precio | Calorías |
+| --- | --- | --- |
+| simple | 6.990 | 650 |
+| simple + tocino + queso | 6.990 + 1.290 + 790 = 9.070 | 940 |
+| doble + tocino + queso | 6.990 × 1,5 + 1.290 + 790 = 12.565 | 1.395 |
+| simple, sin tomate | 6.990, con la personalización «Sin: Tomate» | 650 |
+
+## Validación con JSON Schema
+
+Los dos documentos tienen su JSON Schema (draft 2020-12):
+
+- [`schema/behavior.schema.json`](./schema/behavior.schema.json): documentos `override/behavior`.
+- [`schema/entity.schema.json`](./schema/entity.schema.json): documentos `override/entity`.
+
+Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor.
+
+JSON Schema valida la forma de cada documento por separado. Hay reglas que relacionan campos o documentos entre sí y que un validador debe comprobar aparte:
+
+- `min` ≤ `max`, y `max` no supera la cantidad de opciones.
+- `default` solo contiene opciones existentes y disponibles, y no supera `max`.
+- Las claves de dimensión y los `value` de opción no se repiten.
+- `behavior` de la entidad apunta a un comportamiento existente.
+- Cada `when` usa dimensiones y opciones existentes en ese comportamiento, y ninguna dimensión `customize`.
+- Cada clave de `values` y de `types` existe en `defaults`.
+- Los valores de operaciones aritméticas son numéricos, y no se divide por cero.
+
+Los tests de este repositorio ([`test/`](./test)) comprueban el schema y estas reglas contra los ejemplos y contra documentos inválidos:
+
+```sh
+npm install
+npm test
+```
+
+## Relación con el editor de variaciones
+
+El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros nombres:
+
+| Editor | Formato override |
+| --- | --- |
+| JSON de dimensiones | Documento de comportamiento (`override/behavior`), ahora reutilizable con su propio `id`. |
+| JSON de variantes | Documento de entidad (`override/entity`). |
+| `item` | `id` de la entidad, y `behavior` para apuntar al comportamiento. |
+| `matches[]` | `overrides[]`. |
+| `behavior`: `override`, `sum`, `customize` | Los mismos, más `replace`, `subtract`, `multiply` y `divide`. |

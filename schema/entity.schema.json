@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JonDotsoy/override/schema/entity.schema.json",
+  "title": "Override: documento de entidad",
+  "description": "Una entidad completa (una polera, una hamburguesa, un libro) con sus valores por defecto y los overrides que cambian valores según las opciones elegidas en las dimensiones de su comportamiento. No contiene lógica de negocio.",
+  "type": "object",
+  "required": ["kind", "id", "behavior", "defaults"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "kind": { "const": "override/entity" },
+    "id": { "$ref": "#/$defs/key", "description": "Clave de la entidad." },
+    "behavior": {
+      "$ref": "#/$defs/key",
+      "description": "id del documento de comportamiento que define sus dimensiones."
+    },
+    "types": {
+      "type": "object",
+      "description": "Tipo de cada clave de defaults. Solo money, number e integer admiten operaciones aritméticas.",
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": {
+        "enum": ["money", "number", "integer", "text", "color", "image", "boolean", "list", "object"]
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "description": "Valor de partida de cada clave. Define qué claves existen en la entidad.",
+      "propertyNames": { "$ref": "#/$defs/key" }
+    },
+    "overrides": {
+      "type": "array",
+      "description": "Valores que cambian cuando las opciones elegidas calzan con when.",
+      "items": { "$ref": "#/$defs/override" }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+    },
+    "override": {
+      "type": "object",
+      "required": ["when", "values"],
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "type": "object",
+          "description": "Clave de dimensión → value de opción. Se cumple si todas están elegidas.",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": { "$ref": "#/$defs/key" }
+        },
+        "values": {
+          "type": "object",
+          "description": "Solo las claves que cambian. Las que faltan conservan su valor.",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/key" }
+        }
+      }
+    }
+  }
+}
