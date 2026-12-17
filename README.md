@@ -313,7 +313,7 @@ La app resuelve cada documento por separado y combina los resultados. Así:
 - Agregar un idioma no multiplica los overrides de variaciones, y agregar una talla no obliga a traducir nada.
 - Cada documento se puede guardar, versionar o cachear por separado. Por ejemplo, el de textos puede venir del sistema de traducciones que ya usa la app.
 
-Si un texto depende de la variación *y* del idioma (por ejemplo «Polera básica negra»), deja en el documento de locale un override con las dos condiciones, o usa claves de texto por variación (`titulo-negro`) que el documento de variaciones elige.
+Si un texto depende de la variación *y* del idioma (por ejemplo «Polera básica negra»), el documento de variaciones elige una clave de texto (`titulo-negro`) y el documento de locale traduce esa clave.
 
 ## Guías
 
