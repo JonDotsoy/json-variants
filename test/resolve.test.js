@@ -1,50 +1,11 @@
-// Implementación de referencia del algoritmo del README, solo para verificar
-// que las reglas de prioridad descritas producen los resultados documentados.
+// Verifica que src/override.js produce los resultados documentados en el README.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readJSON } from "./helpers.js";
 
-const NUMERIC = new Set(["money", "number", "integer"]);
-const ARITH = new Set(["sum", "subtract", "multiply", "divide"]);
-const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+import { override } from "../src/override.js";
 
-function opFor(entity, behavior, override, key) {
-  const ops = Object.keys(override.when).map((k) => {
-    const d = behavior.dimensions.find((x) => x.key === k);
-    return d.operations?.[key] ?? d.behavior;
-  });
-  const arith = ops.find((o) => ARITH.has(o));
-  if (arith && NUMERIC.has(entity.types?.[key])) return arith;
-  return ops.includes("replace") ? "replace" : "override";
-}
-
-function resolve(entity, behavior, picked) {
-  const sel = {};
-  for (const d of behavior.dimensions) {
-    const ok = (v) => d.options.some((o) => o.value === v && o.available !== false);
-    sel[d.key] = (picked[d.key] ?? d.default ?? []).filter(ok);
-  }
-  const vals = structuredClone(entity.defaults);
-  const M = (entity.overrides ?? [])
-    .map((o, i) => ({ o, i }))
-    .filter(({ o }) => Object.entries(o.when).every(([k, v]) => sel[k]?.includes(v)));
-  const phase1 = [...M].sort((a, b) => Object.keys(a.o.when).length - Object.keys(b.o.when).length || a.i - b.i);
-  for (const { o } of phase1) for (const [k, v] of Object.entries(o.values)) {
-    const op = opFor(entity, behavior, o, k);
-    if (op === "override") vals[k] = isObj(vals[k]) && isObj(v) ? { ...vals[k], ...v } : v;
-    if (op === "replace") vals[k] = v;
-  }
-  for (const phase of [["multiply", "divide"], ["sum", "subtract"]])
-    for (const { o } of M) for (const [k, v] of Object.entries(o.values)) {
-      const op = opFor(entity, behavior, o, k);
-      if (!phase.includes(op)) continue;
-      if (op === "multiply") vals[k] *= v;
-      if (op === "divide") vals[k] /= v;
-      if (op === "sum") vals[k] += v;
-      if (op === "subtract") vals[k] -= v;
-    }
-  return vals;
-}
+const resolve = (e, b, picked) => override(e, b, picked).values;
 
 const ropa = readJSON("examples/behaviors/ropa.json");
 const hamburguesa = readJSON("examples/behaviors/hamburguesa.json");
@@ -92,4 +53,32 @@ test("multiplicar va antes de sumar y las sumas se acumulan", () => {
 
 test("una opción no disponible no coincide", () => {
   assert.equal(resolve(clasica, hamburguesa, { extras: ["palta"] }).precio, 6990);
+});
+
+test("la API entrega selección, personalización y disponibilidad", () => {
+  const r = override(polera, ropa, { color: ["negro"], talla: ["S"], empaque: ["regalo"] });
+  assert.equal(r.values.stock, 0);
+  assert.equal(r.soldOut, true);
+  assert.equal(r.complete, true);
+  assert.deepEqual(r.customization, { empaque: ["regalo"] });
+});
+
+test("la variación queda incompleta si faltan opciones y no es inválida", () => {
+  const r = override(polera, ropa, { talla: ["XXL"] });
+  assert.equal(r.complete, false);
+  assert.deepEqual(r.incomplete, ["talla"]);
+});
+
+test("más opciones que max lanza error", () => {
+  assert.throws(() => override(polera, ropa, { color: ["negro", "rojo"] }), RangeError);
+});
+
+test("la entidad debe apuntar al comportamiento recibido", () => {
+  assert.throws(() => override(polera, hamburguesa), /comportamiento/);
+});
+
+test("no muta los documentos de entrada", () => {
+  const copy = structuredClone(polera);
+  override(polera, ropa, { color: ["negro"] });
+  assert.deepEqual(polera, copy);
 });

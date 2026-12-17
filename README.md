@@ -496,3 +496,18 @@ El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros n
 | `item` | `id` de la entidad, y `behavior` para apuntar al comportamiento. |
 | `matches[]` | `overrides[]`. |
 | `behavior`: `override`, `sum`, `customize` | Los mismos, más `replace`, `subtract`, `multiply` y `divide`. |
+
+## override.js
+
+Implementación de referencia del algoritmo en `src/override.js`, sin dependencias.
+
+```js
+import { override } from "./src/override.js";
+
+const { values, customization, complete, soldOut } = override(entity, behavior, {
+  color: ["negro"],
+  talla: ["S"],
+});
+```
+
+`override(entity, behavior, picked)` devuelve `values` (la variación resuelta), `selection`, `customization`, `complete`/`incomplete` y `soldOut`. Lanza `RangeError` si se eligen más opciones que `max`.
