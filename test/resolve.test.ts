@@ -3,9 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readJSON } from "./helpers.js";
 
-import { override } from "../src/override.js";
+import { override } from "../src/override.ts";
 
-const resolve = (e, b, picked) => override(e, b, picked).values;
+const resolve = (e: any, b: any, picked?: any) => override(e, b, picked).values;
 
 const ropa = readJSON("examples/behaviors/ropa.json");
 const hamburguesa = readJSON("examples/behaviors/hamburguesa.json");

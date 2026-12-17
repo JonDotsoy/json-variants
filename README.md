@@ -502,7 +502,7 @@ El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros n
 Implementación de referencia del algoritmo en `src/override.js`, sin dependencias.
 
 ```js
-import { override } from "./src/override.js";
+import { override } from "./src/override.ts"; // o "override.json" tras `bun run build`
 
 const { values, customization, complete, soldOut } = override(entity, behavior, {
   color: ["negro"],
@@ -511,3 +511,5 @@ const { values, customization, complete, soldOut } = override(entity, behavior, 
 ```
 
 `override(entity, behavior, picked)` devuelve `values` (la variación resuelta), `selection`, `customization`, `complete`/`incomplete` y `soldOut`. Lanza `RangeError` si se eligen más opciones que `max`.
+
+Con bun: `bun test` ejecuta los tests, `bun run typecheck` revisa los tipos y `bun run build` genera `dist/` (JS con `bun build` y declaraciones `.d.ts` con `tsc`).

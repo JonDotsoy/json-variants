@@ -1,15 +1,67 @@
 // override.js: resuelve una entidad override/entity con su override/behavior
 // siguiendo el algoritmo del README (secciones «Paso 1» a «Paso 6»).
 
-const NUMERIC = new Set(["money", "number", "integer"]);
-const ARITHMETIC = new Set(["sum", "subtract", "multiply", "divide"]);
-const isObject = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+export type Operation = "override" | "replace" | "sum" | "subtract" | "multiply" | "divide" | "customize";
 
-function completeSelection(behavior, picked) {
-  const selection = {};
-  const incomplete = [];
+export interface Option {
+  value: string;
+  label?: string;
+  available?: boolean;
+}
+
+export interface Dimension {
+  key: string;
+  label?: string;
+  behavior: Operation;
+  operations?: Record<string, Operation>;
+  min: number;
+  max: number;
+  default?: string[];
+  options: Option[];
+}
+
+export interface Behavior {
+  kind: "override/behavior";
+  id: string;
+  label?: string;
+  dimensions: Dimension[];
+}
+
+export interface OverrideRule {
+  when: Record<string, string>;
+  values: Record<string, unknown>;
+}
+
+export interface Entity {
+  kind: "override/entity";
+  id: string;
+  behavior: string;
+  types?: Record<string, string>;
+  defaults: Record<string, any>;
+  overrides?: OverrideRule[];
+}
+
+export type Selection = Record<string, string[]>;
+
+export interface OverrideResult {
+  values: Record<string, any>;
+  selection: Selection;
+  customization: Selection;
+  complete: boolean;
+  incomplete: string[];
+  soldOut: boolean;
+}
+
+const NUMERIC = new Set(["money", "number", "integer"]);
+const ARITHMETIC = new Set<string>(["sum", "subtract", "multiply", "divide"]);
+const isObject = (x: unknown): x is Record<string, unknown> =>
+  x !== null && typeof x === "object" && !Array.isArray(x);
+
+function completeSelection(behavior: Behavior, picked: Selection) {
+  const selection: Selection = {};
+  const incomplete: string[] = [];
   for (const d of behavior.dimensions) {
-    const valid = (v) => d.options.some((o) => o.value === v && o.available !== false);
+    const valid = (v: string) => d.options.some((o) => o.value === v && o.available !== false);
     const chosen = [...new Set(picked[d.key] ?? d.default ?? [])].filter(valid);
     if (chosen.length > d.max) {
       throw new RangeError(`${d.key}: se eligieron ${chosen.length} opciones y el máximo es ${d.max}`);
@@ -20,31 +72,23 @@ function completeSelection(behavior, picked) {
   return { selection, incomplete };
 }
 
-function operationFor(entity, behavior, ov, key) {
+function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key: string): Operation {
   const ops = Object.keys(ov.when).map((dk) => {
-    const d = behavior.dimensions.find((x) => x.key === dk);
+    const d = behavior.dimensions.find((x) => x.key === dk)!;
     return d.operations?.[key] ?? d.behavior;
   });
   const arithmetic = ops.find((o) => ARITHMETIC.has(o));
-  if (arithmetic && NUMERIC.has(entity.types?.[key])) return arithmetic;
+  if (arithmetic && NUMERIC.has(entity.types?.[key] ?? "")) return arithmetic;
   return ops.includes("replace") ? "replace" : "override";
 }
 
-/**
- * Resuelve una variación.
- *
- * @param {object} entity    Documento `override/entity`.
- * @param {object} behavior  Documento `override/behavior` al que apunta la entidad.
- * @param {Record<string, string[]>} [picked]  Opciones elegidas por dimensión.
- * @returns {{ values: object, selection: object, customization: object,
- *             complete: boolean, incomplete: string[], soldOut: boolean }}
- */
-export function override(entity, behavior, picked = {}) {
+/** Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`. */
+export function override(entity: Entity, behavior: Behavior, picked: Selection = {}): OverrideResult {
   if (entity.behavior !== behavior.id) {
     throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
   }
   const { selection, incomplete } = completeSelection(behavior, picked);
-  const values = structuredClone(entity.defaults);
+  const values: Record<string, any> = structuredClone(entity.defaults);
 
   const matched = (entity.overrides ?? [])
     .map((ov, index) => ({ ov, index }))
@@ -70,15 +114,17 @@ export function override(entity, behavior, picked = {}) {
       for (const [k, v] of Object.entries(ov.values)) {
         const op = operationFor(entity, behavior, ov, k);
         if (!phase.includes(op)) continue;
-        if (op === "multiply") values[k] *= v;
-        else if (op === "divide") values[k] /= v;
-        else if (op === "sum") values[k] += v;
-        else values[k] -= v;
+        const n = v as number;
+        if (op === "multiply") values[k] *= n;
+        else if (op === "divide") values[k] /= n;
+        else if (op === "sum") values[k] += n;
+        else values[k] -= n;
       }
     }
   }
 
-  const customization = {};
+  const customization: Selection = {};
+
   for (const d of behavior.dimensions) {
     if (d.behavior === "customize") customization[d.key] = selection[d.key];
   }

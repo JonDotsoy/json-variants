@@ -3,12 +3,26 @@
   "private": true,
   "description": "override.json: formato JSON para describir entidades con variaciones por dimensiones.",
   "type": "module",
-  "main": "src/override.js",
-  "exports": "./src/override.js",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "build": "bun build src/override.ts --outdir dist --target node && tsc -p tsconfig.build.json"
   },
   "devDependencies": {
-    "ajv": "^8.17.1"
-  }
+    "ajv": "^8.17.1",
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0",
+    "@types/bun": "latest"
+  },
+  "main": "./dist/override.js",
+  "types": "./dist/override.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/override.d.ts",
+      "import": "./dist/override.js"
+    }
+  },
+  "files": [
+    "dist"
+  ]
 }
