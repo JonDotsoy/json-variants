@@ -419,11 +419,12 @@ JSON Schema valida la forma de cada documento por separado. Hay reglas que relac
 - Cada clave de `values` y de `types` existe en `defaults`.
 - Los valores de operaciones aritméticas son numéricos, y no se divide por cero.
 
-Los tests de este repositorio ([`test/`](./test)) comprueban el schema y estas reglas contra los ejemplos y contra documentos inválidos:
+Los tests de este repositorio ([`packages/override/test/`](./packages/override/test)) comprueban el schema y estas reglas contra los ejemplos y contra documentos inválidos:
 
 ```sh
-npm install
-npm test
+cd packages/override
+bun install
+bun test
 ```
 
 ## Consejos
@@ -500,10 +501,10 @@ El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros n
 
 ## override.js
 
-Implementación de referencia del algoritmo en `src/override.ts`, sin dependencias en tiempo de ejecución.
+Implementación de referencia del algoritmo en `packages/override/src/override.ts`, sin dependencias en tiempo de ejecución.
 
 ```ts
-import { override } from "./src/override.ts";
+import { override } from "./packages/override/src/override.ts";
 
 const result = override(entity, behavior, {
   color: ["negro"],
@@ -577,4 +578,4 @@ override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] 
 
 ### Con bun
 
-`bun test` ejecuta los tests, `bun run typecheck` revisa los tipos y `bun run build` genera `dist/` (JS con `bun build` y declaraciones `.d.ts` con `tsc`).
+El paquete vive en `packages/override/`. Desde esa carpeta, `bun test` ejecuta los tests, `bun run typecheck` revisa los tipos y `bun run build` genera `dist/` (JS con `bun build` y declaraciones `.d.ts` con `tsc`).

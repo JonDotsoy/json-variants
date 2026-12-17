@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = new URL("../../..", import.meta.url).pathname;
 export const readJSON = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
 export const listJSON = (dir) =>
   readdirSync(join(root, dir))
