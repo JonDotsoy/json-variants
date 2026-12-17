@@ -22,6 +22,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [¿Por qué varias dimensiones y no una sola?](#por-qué-varias-dimensiones-y-no-una-sola)
 - [Ejemplos](#ejemplos)
 - [Validación con JSON Schema](#validación-con-json-schema)
+- [Consejos](#consejos)
 - [Guías](#guías)
 
 ## Por qué existe
@@ -283,6 +284,36 @@ Los tests de este repositorio ([`test/`](./test)) comprueban el schema y estas r
 npm install
 npm test
 ```
+
+## Consejos
+
+### Si tu app usa i18n, separa variaciones y locale
+
+Cuando una entidad tiene variaciones de producto (color, talla) y además se traduce, divídela en **dos documentos override**:
+
+1. **Uno para las variaciones**, con datos que no dependen del idioma: precio, stock, sku, imágenes, colores.
+2. **Uno para el locale**, con un comportamiento propio de una sola dimensión `locale`, solo con los textos: título, descripción, etiquetas.
+
+```json
+{
+  "kind": "override/entity",
+  "id": "polera-basica-i18n",
+  "behavior": "locale",
+  "defaults": { "titulo": "Polera básica", "descripcion": "Algodón peinado, cuello redondo." },
+  "overrides": [
+    { "when": { "locale": "en-US" }, "values": { "titulo": "Basic tee", "descripcion": "Combed cotton, crew neck." } },
+    { "when": { "locale": "pt-BR" }, "values": { "titulo": "Camiseta básica", "descripcion": "Algodão penteado, gola redonda." } }
+  ]
+}
+```
+
+La app resuelve cada documento por separado y combina los resultados. Así:
+
+- Los traductores trabajan en un documento que solo tiene textos, sin tocar precios ni stock.
+- Agregar un idioma no multiplica los overrides de variaciones, y agregar una talla no obliga a traducir nada.
+- Cada documento se puede guardar, versionar o cachear por separado. Por ejemplo, el de textos puede venir del sistema de traducciones que ya usa la app.
+
+Si un texto depende de la variación *y* del idioma (por ejemplo «Polera básica negra»), deja en el documento de locale un override con las dos condiciones, o usa claves de texto por variación (`titulo-negro`) que el documento de variaciones elige.
 
 ## Guías
 
