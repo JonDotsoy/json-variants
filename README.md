@@ -25,6 +25,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [Validación con JSON Schema](#validación-con-json-schema)
 - [Consejos](#consejos)
 - [Guías](#guías)
+- [override.js](#overridejs)
 
 ## Por qué existe
 
@@ -499,17 +500,81 @@ El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros n
 
 ## override.js
 
-Implementación de referencia del algoritmo en `src/override.js`, sin dependencias.
+Implementación de referencia del algoritmo en `src/override.ts`, sin dependencias en tiempo de ejecución.
 
-```js
-import { override } from "./src/override.ts"; // o "override.json" tras `bun run build`
+```ts
+import { override } from "./src/override.ts";
 
-const { values, customization, complete, soldOut } = override(entity, behavior, {
+const result = override(entity, behavior, {
   color: ["negro"],
   talla: ["S"],
 });
+
+result.values.titulo; // "Polera básica negra"
+result.soldOut; // true (stock 0)
 ```
 
-`override(entity, behavior, picked)` devuelve `values` (la variación resuelta), `selection`, `customization`, `complete`/`incomplete` y `soldOut`. Lanza `RangeError` si se eligen más opciones que `max`.
+### `override(entity, behavior, picked?)`
 
-Con bun: `bun test` ejecuta los tests, `bun run typecheck` revisa los tipos y `bun run build` genera `dist/` (JS con `bun build` y declaraciones `.d.ts` con `tsc`).
+```ts
+function override(entity: Entity, behavior: Behavior, picked?: Selection): OverrideResult;
+```
+
+Resuelve una variación: aplica los pasos 1 a 6 del [algoritmo de resolución](#cómo-se-resuelve-una-variación). No muta `entity` ni `behavior`.
+
+**Parámetros**
+
+| Nombre | Tipo | Descripción |
+| --- | --- | --- |
+| `entity` | `Entity` | Documento `override/entity`. |
+| `behavior` | `Behavior` | Documento `override/behavior`. Su `id` debe ser el `behavior` de la entidad. |
+| `picked` | `Record<string, string[]>` | Opciones elegidas por clave de dimensión. Opcional. Las dimensiones que no aparecen usan su `default`. |
+
+Las opciones que no existen o tienen `available: false` se descartan, y las repetidas se cuentan una vez.
+
+**Retorno (`OverrideResult`)**
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `values` | `Record<string, any>` | La variación resuelta: `defaults` más los overrides que coinciden. |
+| `selection` | `Record<string, string[]>` | Selección final por dimensión, ya completada con defaults y depurada. |
+| `customization` | `Record<string, string[]>` | Opciones elegidas en dimensiones `customize`, por dimensión. Nunca afectan a `values`. |
+| `complete` | `boolean` | `false` si alguna dimensión quedó con menos opciones que su `min`. |
+| `incomplete` | `string[]` | Claves de las dimensiones incompletas. Una variación incompleta se puede mostrar, pero no pedir. |
+| `soldOut` | `boolean` | `true` si existe `values.stock` numérico y es 0 o menos. |
+
+**Errores**
+
+| Error | Cuándo |
+| --- | --- |
+| `RangeError` | Se eligen más opciones que el `max` de una dimensión. |
+| `Error` | `entity.behavior` no coincide con `behavior.id`. |
+
+**Ejemplos**
+
+```ts
+// Sin elección: se usan los defaults del comportamiento (blanco, M).
+override(polera, ropa).values.precio; // 9990
+
+// Varias claves se deciden por separado: gana el override con más condiciones.
+override(polera, ropa, { color: ["negro"], talla: ["S"] }).values.stock; // 0
+
+// Variación incompleta: XXL no está disponible, así que talla queda sin opción.
+const r = override(polera, ropa, { talla: ["XXL"] });
+r.complete; // false
+r.incomplete; // ["talla"]
+
+// Personalización: se entrega aparte y no cambia los valores.
+override(polera, ropa, { empaque: ["regalo"] }).customization; // { empaque: ["regalo"] }
+
+// Aritmética: multiplicar antes de sumar, y las sumas se acumulan.
+override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] }).values.precio; // 12565
+```
+
+### Tipos exportados
+
+`Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`, `Selection` y `OverrideResult`. `override` también se exporta por defecto.
+
+### Con bun
+
+`bun test` ejecuta los tests, `bun run typecheck` revisa los tipos y `bun run build` genera `dist/` (JS con `bun build` y declaraciones `.d.ts` con `tsc`).
