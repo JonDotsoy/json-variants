@@ -12,8 +12,10 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [Documento de comportamiento](#documento-de-comportamiento)
 - [Documento de entidad](#documento-de-entidad)
 - [Cómo se resuelve una variación](#cómo-se-resuelve-una-variación)
+- [¿Por qué varias dimensiones y no una sola?](#por-qué-varias-dimensiones-y-no-una-sola)
 - [Ejemplos](#ejemplos)
 - [Validación con JSON Schema](#validación-con-json-schema)
+- [Guías](#guías)
 
 ## Por qué existe
 
@@ -207,6 +209,18 @@ para cada fase en [override/replace (por especificidad), multiply/divide, sum/su
 
 Claves con significado convencional (opcionales): `stock` (si su valor final es 0 o menos, la variación está agotada); la primera clave `money` es el precio que se muestra.
 
+## ¿Por qué varias dimensiones y no una sola?
+
+Muchos formatos parecidos resuelven variaciones con **una sola dimensión**. Por ejemplo, la localización de un CMS o un archivo i18n tienen un objeto por locale, y un parche JSON o un overlay de configuración se aplica sobre una sola base. Funciona mientras haya un único eje. Override admite varias dimensiones combinadas porque los ítems reales casi nunca varían en un solo eje:
+
+- **Las variaciones reales se cruzan.** Una polera varía por color *y* por talla. Una ficha de un CMS varía por locale *y* por región: `es` en Chile y `es` en España comparten el texto pero no el precio ni la moneda.
+- **Una sola dimensión obliga a enumerar combinaciones.** Para usarla habría que inventar una dimensión `variante` con opciones `negro-S`, `negro-M`, `blanco-S`… Es exactamente la explosión de filas que el formato quiere evitar, ahora movida al JSON: 3 colores × 5 tallas son 15 opciones, y con una dimensión más se multiplican otra vez.
+- **Cada dato depende de una parte de la variación.** El tono y la imagen dependen solo del color, el precio solo de la talla y el stock de ambos. Con varias dimensiones se escribe cada override una vez, en el nivel en que ocurre: `{ "color": "negro" }` cambia la imagen en todas las tallas, y `{ "color": "negro", "talla": "S" }` cambia solo el stock de esa combinación. Con una sola dimensión habría que repetir la imagen negra en cada talla.
+- **Cada dimensión tiene su propio comportamiento.** La talla reemplaza, los extras suman, el tamaño multiplica y «sin tomate» solo personaliza. Si todo fuera un único eje, esas reglas no se podrían separar ni reutilizar.
+- **Se reutiliza por partes.** Una dimensión `talla` o `locale` se define una vez en un comportamiento y sirve para muchas entidades. Los formularios también se construyen así: un selector por dimensión, no una lista con todas las combinaciones.
+
+Una sola dimensión sigue siendo un caso válido del formato: un comportamiento con solo `locale` es la localización clásica de un CMS. Override no la reemplaza, la generaliza.
+
 ## Ejemplos
 
 Los ejemplos completos están en [`examples/`](./examples) y se validan en cada ejecución de los tests.
@@ -262,6 +276,10 @@ Los tests de este repositorio ([`test/`](./test)) comprueban el schema y estas r
 npm install
 npm test
 ```
+
+## Guías
+
+- [De override a JSON-LD `ProductGroup`](./docs/json-ld-product-group.md): cómo publicar una entidad y sus variaciones como datos estructurados de schema.org para buscadores ([ejemplo de salida](./examples/json-ld/polera-basica.productgroup.json)).
 
 ## Relación con el editor de variaciones
 
