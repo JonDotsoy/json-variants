@@ -28,9 +28,12 @@ El formato está pensado para:
 - Sistemas de inventario.
 - Galerías de productos, ítems o artefactos.
 - Tiendas, menús y catálogos.
+- Plataformas CMS que producen contenido según una variación, como el locale o la región: un mismo artículo, página o ficha entrega su título, textos, imágenes o precios en el idioma y para el mercado que corresponde.
 - Cualquier plataforma que almacena ítems con variaciones.
 
 Cada plataforma le da un uso distinto, pero override normaliza un formato común para todas ellas.
+
+En un CMS, `locale` y `region` son simplemente dimensiones más. Por ejemplo, una dimensión `locale` con opciones `es-CL`, `en-US` y `pt-BR`, y un override `{ "when": { "locale": "en-US" }, "values": { "titulo": "Basic tee" } }`. El contenido se guarda una vez y cada variante solo declara lo que cambia.
 
 ### Ejemplo: una tienda de poleras
 
