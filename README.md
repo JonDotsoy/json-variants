@@ -196,23 +196,96 @@ Toda clave (`id`, `behavior`, `key` de dimensión, `value` de opción, claves de
 
 ## Cómo se resuelve una variación
 
-Dada una entidad, su comportamiento y las opciones elegidas:
+Resolver una variación es calcular los valores finales de una entidad para unas opciones elegidas. Las entradas son tres: el documento de entidad, su documento de comportamiento y la selección (por ejemplo `{ "color": ["negro"], "talla": ["S"] }`).
 
-1. Se parte de una copia de `defaults`.
-2. Se toman los overrides cuyo `when` se cumple con las opciones elegidas.
-3. Para cada clave de cada override se determina su operación: la de la dimensión de `when` que la define (`operations[clave]` o, si no, `behavior`). Si alguna dimensión del `when` define una operación aritmética para una clave numérica, se usa esa. Si no, se usa `replace` si alguna dimensión lo pide, y `override` en otro caso. Un override no puede pedir dos operaciones aritméticas distintas para la misma clave.
-4. **Sobrescribir y reemplazar**: se aplican de lo más general a lo más específico. Gana el override con más condiciones en `when`; con empate, el que está más abajo en la lista.
-5. **Multiplicar y dividir**: se aplican después, en el orden de la lista.
-6. **Sumar y restar**: se aplican al final, en el orden de la lista.
-7. Las opciones elegidas en dimensiones `customize` se entregan como personalización.
-8. La variación está incompleta si alguna dimensión tiene menos opciones elegidas que su `min`.
+### Paso 1: completar la selección
+
+Para cada dimensión del comportamiento:
+
+- Si no se eligió nada, se usa su `default`.
+- Se descartan las opciones que no existen o tienen `available: false`.
+- Si hay más opciones que `max`, la selección es inválida.
+- Si hay menos que `min`, la variación queda **incompleta**: se puede mostrar, pero no se puede pedir.
+
+### Paso 2: partir de los valores por defecto
+
+`vals` es una copia de `defaults`. Toda clave que ningún override toque conserva este valor.
+
+### Paso 3: encontrar los overrides que coinciden
+
+Un override coincide si **todas** las parejas de su `when` están en la selección. En dimensiones de varias opciones basta con que la opción esté entre las elegidas. Un override que nombra una dimensión no elegida no coincide.
+
+### Paso 4: decidir la operación de cada valor
+
+Cada clave de `values` se aplica con una operación, que sale de las dimensiones de su `when`: `operations[clave]` si existe, si no, el `behavior` de la dimensión.
+
+- Si alguna dimensión pide una operación aritmética (`sum`, `subtract`, `multiply`, `divide`) y la clave es numérica, se usa esa.
+- Si no, se usa `replace` si alguna dimensión lo pide, y `override` en cualquier otro caso.
+- Un mismo override no puede pedir dos operaciones aritméticas distintas para la misma clave (el documento sería inválido).
+
+### Paso 5: aplicar por fases
+
+Los valores se aplican en tres fases, siempre en este orden:
+
+| Fase | Operaciones | Orden dentro de la fase |
+| --- | --- | --- |
+| 1 | `override`, `replace` | Por especificidad (ver abajo). |
+| 2 | `multiply`, `divide` | Orden de la lista `overrides`. |
+| 3 | `sum`, `subtract` | Orden de la lista `overrides`. |
+
+Primero se fija el valor base, luego se escala y al final se suman los agregados. Así, un tamaño doble multiplica el precio base, pero no los extras que se suman después.
+
+### Paso 6: personalización y disponibilidad
+
+- Las opciones elegidas en dimensiones `customize` se entregan aparte, como personalización (por ejemplo «Sin: Tomate»).
+- Si existe la clave `stock` y su valor final es 0 o menos, la variación está agotada.
+
+### Prioridad cuando coinciden muchos `when`
+
+Es común que varios overrides coincidan a la vez y toquen la misma clave. La regla es: **gana el más específico**.
+
+1. **Más condiciones gana.** En la fase 1 los overrides se aplican de menos a más condiciones en `when`. Cada uno escribe encima del anterior, así que el último en aplicarse, el que tiene más condiciones, es el que queda.
+2. **Con empate, gana el que está más abajo en la lista.** Si dos overrides tienen la misma cantidad de condiciones, se aplican en el orden de `overrides`, y el posterior escribe encima.
+3. **Solo compiten por las claves que comparten.** Cada clave se decide por separado. Un override general puede aportar el título y uno específico el stock: los dos se aplican.
+4. **Las sumas y multiplicaciones no compiten: se acumulan.** En las fases 2 y 3 se aplican todos los overrides que coinciden, uno tras otro. Dos extras elegidos suman los dos.
+5. **`override` combina objetos.** Si dos overrides escriben la misma clave de tipo objeto con `override`, se combinan clave a clave y, para cada clave interna, vale la misma prioridad. Con `replace`, el ganador reemplaza el objeto completo.
+
+Ejemplo con la polera, color negro y talla S:
+
+| Orden | Override | Condiciones | Qué escribe |
+| --- | --- | --- | --- |
+| 1 | `{ "talla": "XL" }` | 1 | No coincide: talla no es XL. |
+| 2 | `{ "color": "negro" }` | 1 | Título, tono, sku, imagen y galería negros. |
+| 3 | `{ "color": "rojo" }` | 1 | No coincide. |
+| 4 | `{ "color": "negro", "talla": "S" }` | 2 | `stock: 0`. Gana sobre cualquier stock de overrides de 1 condición. |
+
+Resultado: polera negra con el precio por defecto (9.990) y stock 0, agotada. Si además existiera `{ "talla": "S" }` con `"stock": 20`, igual quedaría stock 0, porque el override de dos condiciones es más específico.
+
+Si quieres que un override general gane sobre uno específico, el diseño está al revés: mueve ese valor a `defaults` o agrega un override con más condiciones.
+
+### Pseudocódigo
 
 ```
-vals = copia(defaults)
-M = overrides.filter(o => every(o.when, (dim, opcion) => elegidas[dim].includes(opcion)))
-para cada fase en [override/replace (por especificidad), multiply/divide, sum/subtract]:
-  para cada o en M, para cada (clave, valor) en o.values cuya operación es de esa fase:
-    vals[clave] = aplicar(operación, vals[clave], valor)
+seleccion = completar(seleccion, comportamiento)
+vals = copia(entidad.defaults)
+M = entidad.overrides
+  .map((o, indice) => { o, indice })
+  .filter(({ o }) => every(o.when, (dim, opcion) => seleccion[dim].includes(opcion)))
+
+fase1 = M.sortBy(({ o, indice }) => [cantidad(o.when), indice])
+para cada { o } en fase1:
+  para cada (clave, valor) en o.values con operación override o replace:
+    vals[clave] = operación == override ? combinar(vals[clave], valor) : valor
+
+para cada { o } en M (en orden):
+  para cada (clave, valor) en o.values con operación multiply o divide:
+    vals[clave] = operación == multiply ? vals[clave] * valor : vals[clave] / valor
+
+para cada { o } en M (en orden):
+  para cada (clave, valor) en o.values con operación sum o subtract:
+    vals[clave] = operación == sum ? vals[clave] + valor : vals[clave] - valor
+
+personalizacion = opciones elegidas en dimensiones customize
 ```
 
 Claves con significado convencional (opcionales): `stock` (si su valor final es 0 o menos, la variación está agotada); la primera clave `money` es el precio que se muestra.
