@@ -116,3 +116,15 @@ describe("reglas entre campos y documentos", () => {
     assert.match(entityRules(e, behaviors).join(), /debe ser numérico/);
   });
 });
+
+describe("el formato no define los valores", () => {
+  test("acepta cualquier valor JSON en defaults y values", () => {
+    const e = polera();
+    e.defaults.destacado = false;
+    e.defaults.descuento = null;
+    e.defaults.medidas = { pecho: { S: 48, M: 51 }, notas: ["aprox."] };
+    e.overrides.push({ when: { color: "rojo" }, values: { destacado: true, medidas: { notas: [] } } });
+    assert.deepEqual(errorsOf(validateEntity, e), []);
+    assert.deepEqual(entityRules(e, behaviors), []);
+  });
+});

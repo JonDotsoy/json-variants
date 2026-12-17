@@ -43,7 +43,7 @@ El formato está pensado para:
 
 Cada plataforma le da un uso distinto, pero override normaliza un formato común para todas ellas.
 
-En un CMS, `locale` y `region` son simplemente dimensiones más. Por ejemplo, una dimensión `locale` con opciones `es-CL`, `en-US` y `pt-BR`, y un override `{ "when": { "locale": "en-US" }, "values": { "titulo": "Basic tee" } }`. El contenido se guarda una vez y cada variante solo declara lo que cambia.
+En un CMS, `locale` y `region` pueden ser dimensiones: una dimensión `locale` con opciones `es-CL`, `en-US` y `pt-BR`, y un override `{ "when": { "locale": "en-US" }, "values": { "titulo": "Basic tee" } }`. El contenido se guarda una vez y cada variante solo declara lo que cambia. Si además hay variaciones de producto, conviene resolver el idioma en un proceso aparte (ver [consejos](#si-tu-app-usa-i18n-resuelve-en-dos-procesos)).
 
 ### Ejemplo: una tienda de poleras
 
@@ -184,11 +184,38 @@ Schema: [`schema/entity.schema.json`](./schema/entity.schema.json)
 | `kind` | `"override/entity"` | Identifica el tipo de documento. |
 | `id` | clave | Clave de la entidad. Es lo único que la base de datos necesita indexar. |
 | `behavior` | clave | `id` del documento de comportamiento que define sus dimensiones. |
-| `types` | objeto | Opcional. Tipo de cada clave: `money`, `number`, `integer`, `text`, `color`, `image`, `boolean`, `list` u `object`. |
-| `defaults` | objeto | Valor de partida de cada clave. Define qué claves existen. Los valores pueden ser de cualquier tipo JSON. |
+| `types` | objeto | Opcional. Pista del tipo de cada clave: `money`, `number`, `integer`, `text`, `color`, `image`, `boolean`, `list` u `object`. Solo es necesario para las claves que usan operaciones aritméticas. |
+| `defaults` | objeto | Valor de partida de cada clave. Define qué claves existen. El formato no define los valores: ver [valores](#valores). |
 | `overrides[]` | lista | Reglas de variación. |
 | `overrides[].when` | objeto | Clave de dimensión → `value` de opción. Se cumple si todas las opciones indicadas están elegidas. Varias claves significan «y». No puede estar vacío. |
 | `overrides[].values` | objeto | Solo las claves que cambian. Las que no aparecen conservan su valor. |
+
+### Valores
+
+**El formato no define el valor de cada propiedad.** Override define las claves, cuándo cambian y cómo se combinan, pero no qué contiene cada valor. Un valor puede ser cualquier valor JSON:
+
+```json
+{
+  "defaults": {
+    "precio": 9990,
+    "titulo": "Polera básica",
+    "destacado": false,
+    "descuento": null,
+    "tallas-cercanas": ["S", "L"],
+    "imagen": { "src": "polera/blanco.jpg", "alt": "Polera blanca", "ancho": 1200, "alto": 1600 },
+    "ficha": {
+      "material": { "nombre": "Algodón", "porcentaje": 100 },
+      "cuidados": ["Lavar en frío", "No usar secadora"]
+    }
+  }
+}
+```
+
+El significado de cada valor lo decide la plataforma que consume el documento: un número puede ser un precio o un stock, un texto puede ser un título o una clave de traducción, un objeto puede ser una imagen con sus medidas o una ficha técnica completa. Las únicas restricciones son las de las operaciones:
+
+- `sum`, `subtract`, `multiply` y `divide` solo se aplican a números (claves con tipo `money`, `number` o `integer`).
+- `override` combina objetos clave a clave; con cualquier otro valor, reemplaza.
+- `replace` reemplaza el valor, sea cual sea.
 
 ### Reglas de claves
 
@@ -360,33 +387,59 @@ npm test
 
 ## Consejos
 
-### Si tu app usa i18n, separa variaciones y locale
+### Si tu app usa i18n, resuelve en dos procesos
 
-Cuando una entidad tiene variaciones de producto (color, talla) y además se traduce, divídela en **dos documentos override**:
+Cuando una entidad tiene variaciones (color, talla) y además se traduce, no mezcles el locale con las dimensiones de la variación. Sepáralo en **dos procesos que se ejecutan en orden**:
 
-1. **Uno para las variaciones**, con datos que no dependen del idioma: precio, stock, sku, imágenes, colores.
-2. **Uno para el locale**, con un comportamiento propio de una sola dimensión `locale`, solo con los textos: título, descripción, etiquetas.
+1. **Primero, las variaciones.** Se resuelve el documento de la entidad con las opciones elegidas. Los textos no salen traducidos: salen como claves de traducción.
+2. **Después, el i18n.** Sobre el resultado del primer proceso, se traducen esas claves al locale pedido. Puede hacerlo el sistema de i18n que ya usa la app o un segundo documento override con una sola dimensión `locale`.
+
+Proceso 1, la entidad (extracto):
+
+```json
+{
+  "kind": "override/entity",
+  "id": "polera-basica",
+  "behavior": "ropa",
+  "defaults": { "precio": 9990, "titulo": "polera-basica-titulo-blanco" },
+  "overrides": [
+    { "when": { "color": "negro" }, "values": { "titulo": "polera-basica-titulo-negro" } }
+  ]
+}
+```
+
+Con color negro, el resultado es `{ "precio": 9990, "titulo": "polera-basica-titulo-negro" }`.
+
+Proceso 2, las traducciones como documento override:
 
 ```json
 {
   "kind": "override/entity",
   "id": "polera-basica-i18n",
   "behavior": "locale",
-  "defaults": { "titulo": "Polera básica", "descripcion": "Algodón peinado, cuello redondo." },
+  "defaults": {
+    "polera-basica-titulo-blanco": "Polera básica blanca",
+    "polera-basica-titulo-negro": "Polera básica negra"
+  },
   "overrides": [
-    { "when": { "locale": "en-US" }, "values": { "titulo": "Basic tee", "descripcion": "Combed cotton, crew neck." } },
-    { "when": { "locale": "pt-BR" }, "values": { "titulo": "Camiseta básica", "descripcion": "Algodão penteado, gola redonda." } }
+    {
+      "when": { "locale": "en-US" },
+      "values": {
+        "polera-basica-titulo-blanco": "Basic white tee",
+        "polera-basica-titulo-negro": "Basic black tee"
+      }
+    }
   ]
 }
 ```
 
-La app resuelve cada documento por separado y combina los resultados. Así:
+Con `en-US`, la clave `polera-basica-titulo-negro` se traduce como «Basic black tee», y el resultado final es `{ "precio": 9990, "titulo": "Basic black tee" }`.
 
-- Los traductores trabajan en un documento que solo tiene textos, sin tocar precios ni stock.
-- Agregar un idioma no multiplica los overrides de variaciones, y agregar una talla no obliga a traducir nada.
-- Cada documento se puede guardar, versionar o cachear por separado. Por ejemplo, el de textos puede venir del sistema de traducciones que ya usa la app.
+Por qué conviene separarlos:
 
-Si un texto depende de la variación *y* del idioma (por ejemplo «Polera básica negra»), el documento de variaciones elige una clave de texto (`titulo-negro`) y el documento de locale traduce esa clave.
+- **No se multiplican los overrides.** Si el locale fuera otra dimensión, cada texto que cambia por color tendría que repetirse por idioma. En dos procesos, agregar un idioma no toca la entidad y agregar un color no obliga a tocar las traducciones de los demás.
+- **Cada proceso tiene un responsable.** Quien administra el catálogo trabaja en las variaciones; quien traduce solo ve textos, sin precios ni stock.
+- **Se reutiliza lo que ya existe.** El segundo proceso puede ser la librería de i18n de la app, con su formato de mensajes, sus plurales y su caché.
 
 ## Guías
 
