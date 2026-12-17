@@ -28,11 +28,32 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 
 ## Por qué existe
 
-El formato se define por dos motivos.
+El formato se define por dos motivos, inspirados en [cómo guardan sus datos los sistemas de gran volumen](#inspiración-objetos-json-en-buckets).
 
 **1. Crear variantes de datos tiene que ser fácil.** Una playera, una hamburguesa, un libro o cualquier artefacto real tiene variaciones: talla, color, tamaño, edición, extras. Cada variación puede cambiar el precio, el stock, el título, la descripción, la ficha técnica, la imagen principal o las imágenes de la galería. override.json permite describir todo eso en **un solo objeto** que representa la entidad completa.
 
 **2. La base de datos no debería cargar con responsabilidades técnicas.** En la industria es común guardar cada variante como una fila: la polera S, la polera M, la polera L, cada una por color. Eso multiplica los registros (millones de filas en un catálogo grande), duplica información y obliga a la base de datos a resolver algo que no es funcional sino meramente técnico: cómo se combinan las variaciones. Con override, la base de datos guarda **una fila por polera**, y la resolución de las variaciones vive en un objeto aparte.
+
+### Inspiración: objetos JSON en buckets
+
+override.json nace de cómo trabajan los sistemas de grandes volúmenes: la entidad completa se guarda como un **objeto JSON en un bucket** (almacenamiento de objetos, como S3, Google Cloud Storage o R2), y la base de datos guarda solo lo necesario para buscar y relacionar.
+
+```
+ Base de datos (índice)                     Bucket (objetos JSON)
+ ┌────────────────────────────────┐         ┌──────────────────────────────────────┐
+ │ id             polera-basica   │         │ entities/polera-basica.json          │
+ │ categoria      poleras         │ ──────► │   defaults, overrides                │
+ │ precio_desde   9990            │         │ behaviors/ropa.json                  │
+ │ objeto         entities/...    │         │   dimensiones, operaciones           │
+ └────────────────────────────────┘         └──────────────────────────────────────┘
+   una fila por entidad                       todo el detalle y las variaciones
+```
+
+Este reparto tiene tres efectos:
+
+- **Bases de datos optimizadas para buscar.** Las tablas solo tienen las columnas por las que se filtra u ordena (categoría, precio desde, disponibilidad), con índices pequeños y rápidos. Los textos, imágenes, fichas técnicas y variaciones no ocupan espacio en la base de datos.
+- **Menos tamaño.** Una entidad es una fila y un objeto, no una fila por cada combinación. Los valores comunes se escriben una vez en `defaults` y los comportamientos se comparten entre miles de entidades.
+- **Respuestas más rápidas.** Para mostrar una entidad basta con leer un objeto por su clave: no hay joins ni consultas por variante. El objeto se puede cachear o servir desde una CDN, y las variaciones se resuelven en el servidor o en el cliente.
 
 El formato está pensado para:
 
