@@ -192,24 +192,23 @@ test("matchers PlainDate y PlainDateTime", async () => {
   assert.equal(override(e, b, { fecha: ["2026-12-18T10:00:00"] }).values.t, "navidad");
 });
 
-test("matcher ZonedDateTime", async () => {
+test("matcher ZonedDateTime: solo igualdad", async () => {
   const { ZonedDateTime: z } = await import("../src/matchers.ts");
   const stgo = "2026-12-18T23:30:00-03:00[America/Santiago]";
-  const tokyo = "2026-12-19T01:00:00+09:00[Asia/Tokyo]";
   const yes: [string, string][] = [
-    ["2026-12-18", stgo], ["2026-12-19", tokyo], ["2026-12", stgo], ["2026", tokyo],
-    ["2026-12-19T02:30:00Z", stgo], [stgo, "2026-12-19T02:30:00Z"],
-    ["2026-12-18T23:30", stgo], ["2026-12-18T23:30:00-03:00", stgo],
-    ["2026-12-18T00:00:00Z..2026-12-19T00:00:00Z", "2026-12-18T10:00:00-03:00"],
-    [">2026-12-19T02:00:00Z", stgo], [">=2026-12-19T02:30:00Z", stgo], ["<2026-12-19T03:00:00Z", stgo],
-    ["<=2026-12-18", stgo], [">2026-12-18", tokyo], ["2026-12-18..2026-12-19", tokyo],
+    [stgo, stgo], [stgo, "2026-12-18T23:30:00-03:00"], [stgo, "2026-12-19T02:30:00Z"],
+    ["2026-12-19T02:30:00Z", stgo], ["2026-12-19T11:30:00+09:00", stgo], ["2026-12-18 23:30:00-0300", stgo],
+    ["2026-12-19T11:30:00+09:00[Asia/Tokyo]", "2026-12-19T11:30:00+09:00[Asia/Tokyo]"],
   ];
   const no: [string, string][] = [
-    ["2026-12-18", tokyo], ["2026-12-19T02:30:00Z", "2026-12-19T02:30:01Z"],
-    [">2026-12-19T02:30:00Z", stgo], ["<2026-12-19T02:30:00Z", stgo], [">2026-12-18", stgo],
-    ["2026-12-18T23:31", stgo],
-    ["2026-12-18", "2026-12-18T23:30:00"], ["2026-12-18", "2026-12-18"], ["2026-12-18", "no es fecha"],
-    ["2026-12-18T10:00+25:00", stgo], [">basura", stgo],
+    [stgo, "2026-12-19T02:30:01Z"], [stgo, "2026-12-19T11:30:00+09:00[Asia/Tokyo]"],
+    ["2026-12-18T23:30:00-03:00[America/Santiago]", "2026-12-18T23:30:00-03:00[America/Sao_Paulo]"],
+    // sin hora u offset, no es un ZonedDateTime
+    ["2026-12-18T23:30", stgo], ["2026-12-18", stgo], [stgo, "2026-12-18T23:30:00"], [stgo, "2026-12-18"], [stgo, "no es fecha"],
+    // ya no hay parciales, rangos ni operadores
+    ["2026", stgo], ["2026-12", stgo], ["2026-12-18", stgo],
+    ["2026-12-18T00:00:00Z..2026-12-19T00:00:00Z", stgo], [">2026-12-19T02:00:00Z", stgo], [">=2026-12-19T02:30:00Z", stgo],
+    ["2026-12-18T10:00+25:00", stgo],
   ];
   for (const [p, v] of yes) assert.equal(z(p, v), true, `${p} · ${v}`);
   for (const [p, v] of no) assert.equal(z(p, v), false, `${p} · ${v}`);

@@ -604,17 +604,13 @@ Una fecha u hora inválida nunca coincide.
 
 #### `type: "ZonedDateTime"`
 
-Sigue a `Temporal.ZonedDateTime`: un instante con su zona. El valor debe traer hora y offset (o `Z`), como `2026-12-18T23:30:00-03:00[America/Santiago]`; la zona entre corchetes es opcional y no se usa para convertir, porque el offset ya fija el instante.
+Sigue a `Temporal.ZonedDateTime.prototype.equals`: **solo igualdad**, sin rangos, operadores ni parciales. Valor y pattern se interpretan como un instante con su zona, así que ambos deben traer hora y offset (o `Z`), como `2026-12-18T23:30:00-03:00[America/Santiago]`.
 
-| Pattern | Regla |
-| --- | --- |
-| `2026`, `2026-12`, `2026-12-18` | Año, mes o día **escrito en la zona del valor**: `2026-12-19T01:00:00+09:00[Asia/Tokyo]` es del 19. |
-| `2026-12-19T02:30:00Z` | Ese instante exacto, aunque el valor esté escrito en otra zona. |
-| `2026-12-18T23:30` | Esa hora de pared en la zona del valor (sin offset). |
-| `a..b` | Rango con ambos extremos incluidos. |
-| `>x`, `>=x`, `<x`, `<=x` | Comparación contra una fecha o una fecha con hora. |
+- Coinciden si son el mismo instante, aunque estén escritos con otro offset: `2026-12-19T02:30:00Z` es igual a `2026-12-18T23:30:00-03:00[America/Santiago]`.
+- Si los dos traen zona entre corchetes, la zona también debe ser la misma. Si alguno no la trae, solo cuenta el instante.
+- Un valor o pattern sin hora o sin offset nunca coincide. La precisión del instante es de milisegundos.
 
-Un límite que es solo fecha compara por día; con offset o `Z`, por instante; con hora y sin offset, por hora de pared de la zona del valor. Un valor sin hora u offset nunca coincide. La precisión del instante es de milisegundos.
+Para comparar por día, rango u operador usa `PlainDate` o `PlainDateTime`.
 
 #### `type: "PlainYearMonth"`, `"PlainMonthDay"` y `"PlainTime"`
 

@@ -43,7 +43,7 @@ const cases: Case[] = [
   },
   {
     type: "ZonedDateTime",
-    option: "2026",
+    option: "2026-12-19T02:30:00Z",
     when: "2026-12-19T02:30:00Z",
     match: [
       "2026-12-18T23:30:00-03:00", "2026-12-18T23:30:00-03:00[America/Santiago]", "2026-12-19T02:30:00Z",
