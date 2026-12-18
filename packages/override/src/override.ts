@@ -115,8 +115,29 @@ const PLAIN = new Set(["text", "color", "image", "boolean", "list", "object"]);
 
 export type ArithmeticOperation = "sum" | "subtract" | "multiply" | "divide";
 
-function defaultOperate(op: ArithmeticOperation, a: unknown, b: unknown): number | undefined {
-  if (typeof a !== "number" || typeof b !== "number") return undefined;
+const isObj = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
+
+/**
+ * Operaciones estándar como reducers: `override.behaviors.sum`, etc. Se pueden usar como
+ * `behavior` de una dimensión, componer dentro de un reducer propio o llamar directo.
+ * Usadas como `behavior`, el motor las trata igual que su nombre (`"sum"`).
+ */
+export const behaviors = {
+  override: (a: any, b: any) => (isObj(a) && isObj(b) ? { ...a, ...structuredClone(b) } : structuredClone(b)),
+  replace: (_a: any, b: any) => structuredClone(b),
+  sum: (a: any, b: any) => defaultOperate("sum", a, b, "sum"),
+  subtract: (a: any, b: any) => defaultOperate("subtract", a, b, "subtract"),
+  multiply: (a: any, b: any) => defaultOperate("multiply", a, b, "multiply"),
+  divide: (a: any, b: any) => defaultOperate("divide", a, b, "divide"),
+} satisfies Record<Exclude<Operation, "customize">, Reducer>;
+
+const NAME_OF = new Map<Function, Operation>(Object.entries(behaviors).map(([n, f]) => [f, n as Operation]));
+
+function defaultOperate(op: ArithmeticOperation, a: unknown, b: unknown, strict?: string): any {
+  if (typeof a !== "number" || typeof b !== "number") {
+    if (strict) throw new TypeError(`${strict} requiere números`);
+    return undefined;
+  }
   return op === "multiply" ? a * b : op === "divide" ? a / b : op === "sum" ? a + b : a - b;
 }
 const ARITHMETIC = new Set<string>(["sum", "subtract", "multiply", "divide"]);
@@ -174,7 +195,8 @@ function completeSelection(
 function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key: string): Operation | Reducer {
   const ops = Object.keys(ov.when).map((dk) => {
     const d = behavior.dimensions.find((x) => x.key === dk)!;
-    return d.operations?.[key] ?? d.behavior;
+    const op = d.operations?.[key] ?? d.behavior;
+    return typeof op === "function" ? NAME_OF.get(op) ?? op : op;
   });
   // Un reducer propio manda sobre las operaciones estándar.
   const reducer = ops.find((o): o is Reducer => typeof o === "function");
@@ -273,5 +295,7 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
     trace,
   };
 }
+
+override.behaviors = behaviors;
 
 export default override;

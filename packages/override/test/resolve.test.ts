@@ -320,3 +320,23 @@ test("behavior como función: reducer propio de la dimensión", () => {
   assert.deepEqual(r.values.precio, { currency: "CLT", value: 55000 });
   assert.equal(r.trace.some((t) => t.step === "reducer"), true);
 });
+
+test("override.behaviors: se comportan como el nombre y se pueden componer", () => {
+  assert.equal(override.behaviors.sum(2, 3), 5);
+  assert.deepEqual(override.behaviors.override({ a: 1 }, { b: 2 }), { a: 1, b: 2 });
+  const b: any = {
+    kind: "override/behavior", id: "mb",
+    dimensions: [{ key: "talla", min: 1, max: 1, options: [{ value: "L" }], behavior: override.behaviors.sum }],
+  };
+  const e: any = {
+    kind: "override/entity", id: "m", behavior: "mb", types: { precio: "number" },
+    defaults: { precio: 10 }, overrides: [{ when: { talla: "L" }, values: { precio: 5 } }],
+  };
+  const r = override(e, b, { talla: ["L"] });
+  assert.equal(r.values.precio, 15);
+  assert.equal(r.trace.some((t) => t.step === "sum"), true);
+  // composición dentro de un reducer propio
+  b.dimensions[0].behavior = (a: any, x: any) => ({ ...a, value: override.behaviors.sum(a.value, x.value) });
+  e.defaults.precio = { value: 10 }; e.overrides[0].values.precio = { value: 5 };
+  assert.deepEqual(override(e, b, { talla: ["L"] }).values.precio, { value: 15 });
+});

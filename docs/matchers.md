@@ -219,3 +219,10 @@ Se exportan desde `override.js`: `literal`, `locale`, `PlainDate`, `PlainDateTim
 ## Operaciones custom (override.js)
 
 En código, `dimensions[].behavior` (y `operations[clave]`) puede ser una función `(current, operand, { key, type, when }) => nuevo` que se usa como reducer de esa dimensión. Se ejecuta después de las operaciones estándar, en el orden de la lista de overrides, y no depende de `types`. Si una dimensión que coincide tiene reducer, manda sobre las operaciones estándar de las otras. No es JSON: el schema sigue exigiendo los nombres de operación.
+
+Las operaciones estándar están disponibles como reducers en `override.behaviors` (`override`, `replace`, `sum`, `subtract`, `multiply`, `divide`). Usadas como `behavior`, el motor las trata igual que su nombre; también se pueden componer dentro de un reducer propio:
+
+```ts
+{ key: "talla", behavior: override.behaviors.sum, /* … */ }
+{ key: "talla", behavior: (a, b) => ({ ...a, value: override.behaviors.sum(a.value, b.value) }), /* … */ }
+```
