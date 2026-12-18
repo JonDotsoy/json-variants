@@ -1,0 +1,37 @@
+{
+  "name": "override.js",
+  "version": "0.1.0",
+  "description": "override.js: resuelve entidades con variaciones por dimensiones según el formato override.json.",
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "build": "bun build src/override.ts --outdir dist --target node && tsc -p tsconfig.build.json"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0",
+    "@types/bun": "latest"
+  },
+  "main": "./dist/override.js",
+  "types": "./dist/override.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/override.d.ts",
+      "import": "./dist/override.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JonDotsoy/override.git",
+    "directory": "packages/override"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

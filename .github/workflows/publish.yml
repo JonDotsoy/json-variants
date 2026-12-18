@@ -1,0 +1,43 @@
+name: Publish
+
+# Publica packages/override en npm con trusted publishing (OIDC), sin tokens.
+# Usa `npm stage publish`: sube el paquete a staging y la aprobación final
+# (2FA) se hace después con `npm stage approve <stage-id>`.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: dist-tag
+        type: choice
+        default: latest
+        options: [latest, beta, alpha, demo]
+
+permissions:
+  contents: read
+  id-token: write # requerido por npm trusted publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/override
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # `npm stage` requiere npm 11.20 o superior.
+      - run: npm install -g npm@latest
+
+      - run: bun install --frozen-lockfile
+      - run: bun test
+      - run: bun run typecheck
+      - run: bun run build
+
+      - run: npm stage publish --access public --tag "${{ inputs.tag }}"

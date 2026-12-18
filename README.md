@@ -25,6 +25,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [Validación con JSON Schema](#validación-con-json-schema)
 - [Consejos](#consejos)
 - [Guías](#guías)
+- [override.js](#overridejs)
 
 ## Por qué existe
 
@@ -418,11 +419,12 @@ JSON Schema valida la forma de cada documento por separado. Hay reglas que relac
 - Cada clave de `values` y de `types` existe en `defaults`.
 - Los valores de operaciones aritméticas son numéricos, y no se divide por cero.
 
-Los tests de este repositorio ([`test/`](./test)) comprueban el schema y estas reglas contra los ejemplos y contra documentos inválidos:
+Los tests de este repositorio ([`packages/override/test/`](./packages/override/test)) comprueban el schema y estas reglas contra los ejemplos y contra documentos inválidos:
 
 ```sh
-npm install
-npm test
+cd packages/override
+bun install
+bun test
 ```
 
 ## Consejos
@@ -496,3 +498,84 @@ El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros n
 | `item` | `id` de la entidad, y `behavior` para apuntar al comportamiento. |
 | `matches[]` | `overrides[]`. |
 | `behavior`: `override`, `sum`, `customize` | Los mismos, más `replace`, `subtract`, `multiply` y `divide`. |
+
+## override.js
+
+Implementación de referencia del algoritmo en `packages/override/src/override.ts`, sin dependencias en tiempo de ejecución.
+
+```ts
+import { override } from "./packages/override/src/override.ts";
+
+const result = override(entity, behavior, {
+  color: ["negro"],
+  talla: ["S"],
+});
+
+result.values.titulo; // "Polera básica negra"
+result.soldOut; // true (stock 0)
+```
+
+### `override(entity, behavior, picked?)`
+
+```ts
+function override(entity: Entity, behavior: Behavior, picked?: Selection): OverrideResult;
+```
+
+Resuelve una variación: aplica los pasos 1 a 6 del [algoritmo de resolución](#cómo-se-resuelve-una-variación). No muta `entity` ni `behavior`.
+
+**Parámetros**
+
+| Nombre | Tipo | Descripción |
+| --- | --- | --- |
+| `entity` | `Entity` | Documento `override/entity`. |
+| `behavior` | `Behavior` | Documento `override/behavior`. Su `id` debe ser el `behavior` de la entidad. |
+| `picked` | `Record<string, string[]>` | Opciones elegidas por clave de dimensión. Opcional. Las dimensiones que no aparecen usan su `default`. |
+
+Las opciones que no existen o tienen `available: false` se descartan, y las repetidas se cuentan una vez.
+
+**Retorno (`OverrideResult`)**
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `values` | `Record<string, any>` | La variación resuelta: `defaults` más los overrides que coinciden. |
+| `selection` | `Record<string, string[]>` | Selección final por dimensión, ya completada con defaults y depurada. |
+| `customization` | `Record<string, string[]>` | Opciones elegidas en dimensiones `customize`, por dimensión. Nunca afectan a `values`. |
+| `complete` | `boolean` | `false` si alguna dimensión quedó con menos opciones que su `min`. |
+| `incomplete` | `string[]` | Claves de las dimensiones incompletas. Una variación incompleta se puede mostrar, pero no pedir. |
+| `soldOut` | `boolean` | `true` si existe `values.stock` numérico y es 0 o menos. |
+
+**Errores**
+
+| Error | Cuándo |
+| --- | --- |
+| `RangeError` | Se eligen más opciones que el `max` de una dimensión. |
+| `Error` | `entity.behavior` no coincide con `behavior.id`. |
+
+**Ejemplos**
+
+```ts
+// Sin elección: se usan los defaults del comportamiento (blanco, M).
+override(polera, ropa).values.precio; // 9990
+
+// Varias claves se deciden por separado: gana el override con más condiciones.
+override(polera, ropa, { color: ["negro"], talla: ["S"] }).values.stock; // 0
+
+// Variación incompleta: XXL no está disponible, así que talla queda sin opción.
+const r = override(polera, ropa, { talla: ["XXL"] });
+r.complete; // false
+r.incomplete; // ["talla"]
+
+// Personalización: se entrega aparte y no cambia los valores.
+override(polera, ropa, { empaque: ["regalo"] }).customization; // { empaque: ["regalo"] }
+
+// Aritmética: multiplicar antes de sumar, y las sumas se acumulan.
+override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] }).values.precio; // 12565
+```
+
+### Tipos exportados
+
+`Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`, `Selection` y `OverrideResult`. `override` también se exporta por defecto.
+
+### Con bun
+
+El paquete vive en `packages/override/`. Desde esa carpeta, `bun test` ejecuta los tests, `bun run typecheck` revisa los tipos y `bun run build` genera `dist/` (JS con `bun build` y declaraciones `.d.ts` con `tsc`).
