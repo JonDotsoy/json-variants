@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/JonDotsoy/override/schema/entity.schema.json",
+  "$id": "https://jondotsoy.github.io/override/schemas/entity.json",
   "title": "override.json: documento de entidad",
   "description": "Una entidad completa (una polera, una hamburguesa, un libro) con sus valores por defecto y los overrides que cambian valores según las opciones elegidas en las dimensiones de su comportamiento. No contiene lógica de negocio.",
   "type": "object",

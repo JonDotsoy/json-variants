@@ -1,5 +1,5 @@
 {
-  "$schema": "../../schema/entity.schema.json",
+  "$schema": "../../schemas/entity.json",
   "kind": "override/entity",
   "id": "hamburguesa-clasica",
   "behavior": "hamburguesa",

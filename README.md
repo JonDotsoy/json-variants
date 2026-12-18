@@ -125,11 +125,11 @@ Esta separación permite definir la lógica de negocio aislada de la lógica del
 
 ## Documento de comportamiento
 
-Schema: [`schema/behavior.schema.json`](./schema/behavior.schema.json)
+Schema: [`schemas/behavior.json`](./schemas/behavior.json)
 
 ```json
 {
-  "$schema": "https://github.com/JonDotsoy/override/schema/behavior.schema.json",
+  "$schema": "https://jondotsoy.github.io/override/schemas/behavior.json",
   "kind": "override/behavior",
   "id": "ropa",
   "label": "Prendas con color y talla",
@@ -184,11 +184,11 @@ Las operaciones aritméticas (`sum`, `subtract`, `multiply`, `divide`) solo apli
 
 ## Documento de entidad
 
-Schema: [`schema/entity.schema.json`](./schema/entity.schema.json)
+Schema: [`schemas/entity.json`](./schemas/entity.json)
 
 ```json
 {
-  "$schema": "https://github.com/JonDotsoy/override/schema/entity.schema.json",
+  "$schema": "https://jondotsoy.github.io/override/schemas/entity.json",
   "kind": "override/entity",
   "id": "polera-basica",
   "behavior": "ropa",
@@ -404,8 +404,8 @@ Resultados de `hamburguesa-clasica`:
 
 Los dos documentos tienen su JSON Schema (draft 2020-12):
 
-- [`schema/behavior.schema.json`](./schema/behavior.schema.json): documentos `override/behavior`.
-- [`schema/entity.schema.json`](./schema/entity.schema.json): documentos `override/entity`.
+- [`schemas/behavior.json`](./schemas/behavior.json): documentos `override/behavior`.
+- [`schemas/entity.json`](./schemas/entity.json): documentos `override/entity`.
 
 Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor.
 
@@ -603,7 +603,7 @@ const prefijo = (pattern: string, value: string) => value.startsWith(pattern);
 override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });
 ```
 
-Los matchers viven en `src/matchers.ts`. Los de fecha y hora usan [Temporal](https://tc39.es/proposal-temporal/) a través de `temporal-polyfill`, y `semver` el paquete del mismo nombre. El JSON Schema del formato no declara `type` en las dimensiones, así que un documento que lo use no valida contra `schema/behavior.schema.json`.
+Los matchers viven en `src/matchers.ts`. Los de fecha y hora usan [Temporal](https://tc39.es/proposal-temporal/) a través de `temporal-polyfill`, y `semver` el paquete del mismo nombre. El JSON Schema del formato no declara `type` en las dimensiones, así que un documento que lo use no valida contra `schemas/behavior.json`.
 
 ### Tipos exportados
 

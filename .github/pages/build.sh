@@ -13,7 +13,7 @@ mkdir -p "$out"
 cp "$root"/.github/pages/*.html "$root"/.github/pages/*.css "$root"/.github/pages/*.js "$out"/
 cp -R "$root/assets" "$out/assets"
 cp -R "$root/examples" "$out/examples"
-cp -R "$root/schema" "$out/schema"
+cp -R "$root/schemas" "$out/schemas"
 
 # override.js depende de temporal-polyfill: se instala antes de compilar.
 (cd "$root/packages/override" && bun install --frozen-lockfile)
