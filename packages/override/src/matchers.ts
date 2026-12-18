@@ -1,15 +1,16 @@
 // Matchers: deciden si el valor de un `when` (o de una opción) coincide con un valor elegido.
-// Hoy solo hay dos: `literal` (comparación exacta, el del estándar) y `locale`
-// (extensión exclusiva de override.js, basada en Intl.Locale).
+// `literal` es la comparación exacta del estándar; los demás (`locale`, tipos de fecha y hora, `PlainZoned`)
+// son extensiones exclusivas de override.js. Todos aceptan alternativas con `|` en el pattern.
+// Cada `...Single` es la regla de un matcher; el exportado le agrega las alternativas.
 
 /** `pattern` es el valor del documento (opción o `when`); `value` es lo elegido. */
 export type Matcher = (pattern: string, value: string) => boolean;
 
 /** Comparación exacta. Es el comportamiento del estándar. */
-export const literal: Matcher = (pattern, value) => pattern === value;
+const literalSingle: Matcher = (pattern, value) => pattern === value;
 
 /** `es` cubre a `es-CL`. Si el patrón fija script o región, deben coincidir. */
-export const locale: Matcher = (pattern, value) => {
+const localeSingle: Matcher = (pattern, value) => {
   if (pattern === value) return true;
   try {
     const p = new Intl.Locale(pattern);
@@ -105,14 +106,14 @@ function plainMatcher(withTime: boolean): Matcher {
  * Como Temporal.PlainDate: compara por día. La hora, el offset y la zona del valor se ignoran.
  * Pattern: `2026`, `2026-12`, `2026-12-18`, rango `a..b` (extremos incluidos) u operador `>`, `>=`, `<`, `<=` + fecha.
  */
-export const PlainDate: Matcher = plainMatcher(false);
+const PlainDateSingle: Matcher = plainMatcher(false);
 
 /**
  * Como Temporal.PlainDateTime: compara hora de pared, sin zona ni instante (el offset se ignora; `Z` es inválido).
  * Mismos patterns que `PlainDate`. Un límite que es solo fecha compara por día; con hora, por día y hora.
  * Un valor que es solo fecha cuenta como las 00:00.
  */
-export const PlainDateTime: Matcher = plainMatcher(true);
+const PlainDateTimeSingle: Matcher = plainMatcher(true);
 
 /** Instante en ms (precisión de milisegundo) de un texto con hora y offset. */
 const instant = (p: Plain): number => Date.parse(`${p.day}T${p.time!.slice(0, 12)}${p.offset}`);
@@ -131,7 +132,7 @@ function compareZoned(v: Plain, b: Plain): number {
  * u operador `>`, `>=`, `<`, `<=`. Un límite solo fecha compara por día; con offset o `Z`, por instante
  * (da igual la zona en que esté escrito); con hora y sin offset, por hora de pared de la zona del valor.
  */
-export const ZonedDateTime: Matcher = (pattern, value) => {
+const ZonedDateTimeSingle: Matcher = (pattern, value) => {
   const v = parseIso(value);
   if (!v || !v.time || !v.offset) return false;
   const range = pattern.split("..");
@@ -203,7 +204,7 @@ function parseMonthDay(text: string): string | undefined {
  * Como Temporal.PlainYearMonth: un mes de un año. Valor: `2026-12` (o una fecha, sin su día).
  * Pattern: `2026` (el año), `2026-12`, rango `2026-01..2026-06` u operador `>`, `>=`, `<`, `<=` + mes.
  */
-export const PlainYearMonth: Matcher = keyedMatcher(parseYearMonth, (pattern, key) =>
+const PlainYearMonthSingle: Matcher = keyedMatcher(parseYearMonth, (pattern, key) =>
   /^\d{4}$/.test(pattern) ? key.startsWith(`${pattern}-`) : undefined,
 );
 
@@ -212,7 +213,7 @@ export const PlainYearMonth: Matcher = keyedMatcher(parseYearMonth, (pattern, ke
  * Pattern: `12` (el mes), `12-18`, rango `12-20..01-05` (si el inicio es mayor que el fin, cruza el fin de año)
  * u operador `>`, `>=`, `<`, `<=` + día. Los operadores comparan dentro del año calendario, sin cruzar.
  */
-export const PlainMonthDay: Matcher = keyedMatcher(
+const PlainMonthDaySingle: Matcher = keyedMatcher(
   parseMonthDay,
   (pattern, key) => (/^(0[1-9]|1[0-2])$/.test(pattern) ? key.startsWith(`${pattern}-`) : undefined),
   true,
@@ -233,7 +234,7 @@ function parseTime(text: string): string | undefined {
  * rango `a..b` (si el inicio es mayor que el fin, cruza la medianoche: `22:00..06:00`) u operador `>`, `>=`, `<`, `<=`.
  * Los operadores comparan dentro del día, sin cruzar.
  */
-export const PlainTime: Matcher = keyedMatcher(
+const PlainTimeSingle: Matcher = keyedMatcher(
   parseTime,
   (pattern, key) => (/^([01]\d|2[0-3])$/.test(pattern) ? key.startsWith(`${pattern}:`) : undefined),
   true,
@@ -290,13 +291,36 @@ function parseZone(text: string): Zone | undefined {
  * (`-03:00`, `Z`, `UTC`). Con una zona IANA, el value debe traer esa zona (no basta el offset); con un offset,
  * basta el offset del value. Las zonas IANA no distinguen mayúsculas.
  */
-export const PlainZoned: Matcher = (pattern, value) => {
+const PlainZonedSingle: Matcher = (pattern, value) => {
   const p = parseZone(pattern);
   const v = parseZone(value);
   if (!p || !v) return false;
   if (p.id) return v.id === p.id;
   return v.offset !== undefined && v.offset === p.offset;
 };
+
+/**
+ * Alternativas con `|` en el pattern (`1 | 2`): coincide si coincide cualquiera. Los espacios alrededor
+ * de cada alternativa se ignoran y las vacías se descartan. Un pattern que coincide entero, con sus `|`, también vale.
+ * Aplica a todos los matchers incluidos; un matcher propio (una función en `type`) recibe el pattern tal cual.
+ */
+export function withAlternatives(matcher: Matcher): Matcher {
+  return (pattern, value) => {
+    if (!pattern.includes("|")) return matcher(pattern, value);
+    if (matcher(pattern, value)) return true;
+    return pattern.split("|").some((alt) => alt.trim() !== "" && matcher(alt.trim(), value));
+  };
+}
+
+export const literal: Matcher = withAlternatives(literalSingle);
+export const locale: Matcher = withAlternatives(localeSingle);
+export const PlainDate: Matcher = withAlternatives(PlainDateSingle);
+export const PlainDateTime: Matcher = withAlternatives(PlainDateTimeSingle);
+export const ZonedDateTime: Matcher = withAlternatives(ZonedDateTimeSingle);
+export const PlainYearMonth: Matcher = withAlternatives(PlainYearMonthSingle);
+export const PlainMonthDay: Matcher = withAlternatives(PlainMonthDaySingle);
+export const PlainTime: Matcher = withAlternatives(PlainTimeSingle);
+export const PlainZoned: Matcher = withAlternatives(PlainZonedSingle);
 
 /** Los matchers incluidos, por nombre. `literal` se usa cuando la dimensión no tiene `type`. */
 export const defaultMatchers: Record<string, Matcher> = { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned };

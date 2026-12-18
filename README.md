@@ -638,6 +638,15 @@ Compara **solo la zona horaria**, con igualdad. Extrae la zona del valor y la co
 - Con un offset, basta el offset del valor; `Z`, `UTC` y `+00:00` son lo mismo (`UTC` sin distinguir mayúsculas).
 - Un valor sin zona (`2026-12-18`, `2026-12-18T23:30:00`) o una zona inexistente nunca coincide. Sin rangos ni operadores.
 
+#### Alternativas con `|`
+
+En todos los matchers incluidos, un pattern puede reunir alternativas con `|`; coincide si coincide cualquiera de ellas. Vale en un `when` y en el `value` de una opción: `"1 | 2"`, `"es | en-US"`, `"2026-12-24 | 2026-12-31"`, `"09:00..12:00 | 22"`.
+
+- Los espacios alrededor de cada alternativa se ignoran, y las vacías se descartan (`"1 |"` equivale a `"1"`).
+- Cada alternativa usa toda la sintaxis del type: rangos, operadores y parciales. Una alternativa inválida no rompe a las demás.
+- Un pattern que coincide entero, con sus `|`, también vale (`"a|b"` coincide con el valor `a|b`).
+- Un matcher propio (una función en `type`) recibe el pattern tal cual, con los `|`. Para darle esas alternativas a uno propio, envuélvelo con `withAlternatives(matcher)`.
+
 ### Tipos exportados
 
 `Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`, `Selection`, `OverrideResult` y `Matcher`. `override` también se exporta por defecto.

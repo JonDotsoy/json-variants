@@ -3,7 +3,7 @@
 
 import { matcherFor, type Matcher } from "./matchers.ts";
 
-export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
+export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, matcherFor, withAlternatives, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export type Operation = "override" | "replace" | "sum" | "subtract" | "multiply" | "divide" | "customize";
 
