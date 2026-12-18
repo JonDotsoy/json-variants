@@ -137,3 +137,22 @@ test("dimensión locale: es-CL hace match con es y con es-CL", () => {
   delete b.dimensions[0].type;
   assert.equal(override(e, b, { idioma: ["es-CL"] }).complete, false);
 });
+
+test("matchers propios por argumento", () => {
+  const b: any = {
+    kind: "override/behavior", id: "m",
+    dimensions: [{ key: "sku", behavior: "override", type: "prefijo", min: 1, max: 1,
+      options: [{ value: "POL" }] }],
+  };
+  const e: any = {
+    kind: "override/entity", id: "x", behavior: "m", defaults: { t: "?" },
+    overrides: [{ when: { sku: "POL" }, values: { t: "polera" } }],
+  };
+  const prefijo = (pattern: string, value: string) => value.startsWith(pattern);
+  const r = override(e, b, { sku: ["POL-NEG"] }, { matchers: { prefijo } });
+  assert.equal(r.values.t, "polera");
+  assert.throws(() => override(e, b, { sku: ["POL-NEG"] }), /prefijo/);
+  // un matcher propio puede pisar a locale
+  b.dimensions[0].type = "locale";
+  assert.equal(override(e, b, { sku: ["POL-NEG"] }, { matchers: { locale: prefijo } }).values.t, "polera");
+});
