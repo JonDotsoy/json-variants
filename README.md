@@ -470,7 +470,7 @@ Evita agregar propiedades a la entidad cuyo único fin es activar una personaliz
 
 La entidad debe describir **qué es** el ítem. **Cuándo y a quién** mostrarle algo es un contexto que conviene resolver con herramientas hechas para eso: un servicio de feature flags, un motor de campañas o un componente de la app que decida según el usuario, la fecha o el experimento.
 
-```json
+```jsonc
 // Evitar: la entidad acumula interruptores de campañas
 { "defaults": { "titulo": "Hamburguesa clásica", "mostrarBannerPromo": true, "mostrarBadgeNuevo": false, "promoCyberDay": true } }
 
