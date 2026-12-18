@@ -268,14 +268,14 @@ test("matcher PlainZoned: extrae la zona del value y la compara", async () => {
   const yes: [string, string][] = [
     ["America/Santiago", stgo], ["america/santiago", stgo], ["America/Santiago", "America/Santiago"],
     ["-03:00", stgo], ["-03:00", "2026-12-18T10:00:00-03:00"], ["-0300", "2026-12-18T10:00:00-03:00"], ["-03", "-03:00"],
-    ["Z", "2026-12-18T10:00:00Z"], ["+00:00", "2026-12-18T10:00:00Z"], ["UTC", "2026-12-18T10:00:00Z[UTC]"],
+    ["Z", "2026-12-18T10:00:00Z"], ["+00:00", "2026-12-18T10:00:00Z"], ["UTC", "2026-12-18T10:00:00Z[UTC]"], ["UTC", "2026-12-18T10:00:00Z"], ["utc", "2026-12-18T10:00:00+00:00"], ["UTC", "UTC"], ["Z", "UTC"], ["+00:00", "utc"],
     ["Asia/Tokyo", "2026-12-19T11:30:00+09:00[Asia/Tokyo]"], ["+09:00", "2026-12-19T11:30:00+09:00[Asia/Tokyo]"],
   ];
   const no: [string, string][] = [
     ["America/Santiago", "2026-12-18T23:30:00-03:00"], // el offset no basta para una zona IANA
     ["America/Santiago", "2026-12-18T23:30:00-03:00[America/Sao_Paulo]"], ["America/Santiago", "Asia/Tokyo"],
     ["-03:00", "2026-12-19T02:30:00Z"], ["-04:00", stgo], ["Z", stgo],
-    ["America/Santiago", "2026-12-18T23:30:00"], ["America/Santiago", "2026-12-18"], ["-03:00", "no es zona"],
+    ["America/Santiago", "2026-12-18T23:30:00"], ["America/Santiago", "2026-12-18"], ["-03:00", "no es zona"], ["UTC", stgo], ["UTC", "2026-12-18T10:00:00"],
     ["Mars/Olympus", "2026-12-18T10:00:00-03:00[Mars/Olympus]"], ["no es zona", stgo], ["-25:00", "2026-12-18T10:00:00-25:00"],
   ];
   for (const [p, v] of yes) assert.equal(z(p, v), true, `${p} · ${v}`);

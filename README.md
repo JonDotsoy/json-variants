@@ -633,9 +633,9 @@ En `PlainMonthDay` y `PlainTime`, un rango cuyo inicio es mayor que su fin cruza
 Compara **solo la zona horaria**, con igualdad. Extrae la zona del valor y la compara con el pattern.
 
 - **Valor**: un ZonedDateTime (`2026-12-18T23:30:00-03:00[America/Santiago]`), una fecha con offset (`2026-12-18T10:00:00-03:00`, `...Z`) o una zona suelta (`America/Santiago`, `-03:00`).
-- **Pattern**: una zona IANA (`America/Santiago`) o un offset (`-03:00`, `-0300`, `-03`, `Z`).
+- **Pattern**: una zona IANA (`America/Santiago`) o un offset (`-03:00`, `-0300`, `-03`, `Z`) o la palabra `UTC`.
 - Con una zona IANA, el valor debe traer esa zona entre corchetes (o ser esa zona): el offset solo no basta, porque varias zonas comparten offset. No distingue mayúsculas (`america/santiago`).
-- Con un offset, basta el offset del valor; `Z` y `+00:00` son lo mismo.
+- Con un offset, basta el offset del valor; `Z`, `UTC` y `+00:00` son lo mismo (`UTC` sin distinguir mayúsculas).
 - Un valor sin zona (`2026-12-18`, `2026-12-18T23:30:00`) o una zona inexistente nunca coincide. Sin rangos ni operadores.
 
 ### Tipos exportados

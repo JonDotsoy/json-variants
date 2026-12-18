@@ -239,9 +239,9 @@ export const PlainTime: Matcher = keyedMatcher(
   true,
 );
 
-/** Offset normalizado (`Z` queda como `+00:00`, `-0300` como `-03:00`), o `undefined` si no es uno. */
+/** Offset normalizado (`Z` y `UTC` quedan como `+00:00`, `-0300` como `-03:00`), o `undefined` si no es uno. */
 function normOffset(text: string): string | undefined {
-  const m = /^(?:(Z)|([+-])(\d{2})(?::?(\d{2}))?)$/i.exec(text.trim());
+  const m = /^(?:(Z|UTC)|([+-])(\d{2})(?::?(\d{2}))?)$/i.exec(text.trim());
   if (!m) return undefined;
   if (m[1]) return "+00:00";
   if (+m[3] > 23 || +(m[4] ?? "0") > 59) return undefined;
@@ -267,7 +267,7 @@ interface Zone {
 /**
  * Extrae la zona de un texto: la zona entre corchetes de un ZonedDateTime
  * (`2026-12-18T23:30:00-03:00[America/Santiago]`), el offset de una fecha con hora, o una zona suelta
- * (`America/Santiago`, `-03:00`, `Z`). Devuelve `undefined` si no hay zona o es inválida.
+ * (`America/Santiago`, `-03:00`, `Z`, `UTC`). Devuelve `undefined` si no hay zona o es inválida.
  */
 function parseZone(text: string): Zone | undefined {
   const s = text.trim();
@@ -287,7 +287,7 @@ function parseZone(text: string): Zone | undefined {
 /**
  * Compara solo la zona horaria, con igualdad: extrae la zona del value (de un ZonedDateTime, de una fecha
  * con offset o de una zona suelta) y la compara con el pattern, que es una zona (`America/Santiago`) o un offset
- * (`-03:00`, `Z`). Con una zona IANA, el value debe traer esa zona (no basta el offset); con un offset,
+ * (`-03:00`, `Z`, `UTC`). Con una zona IANA, el value debe traer esa zona (no basta el offset); con un offset,
  * basta el offset del value. Las zonas IANA no distinguen mayúsculas.
  */
 export const PlainZoned: Matcher = (pattern, value) => {
