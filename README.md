@@ -578,7 +578,7 @@ override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] 
 
 Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que hoy solo incluye dos matchers: `literal` y `locale` (también exportados).
 
-Para agregar más, pasa `options.matchers` como cuarto argumento: un objeto de nombre a función `(pattern, value) => boolean`, donde `pattern` es el valor del documento (opción o `when`) y `value` lo elegido. El `type` de la dimensión elige el matcher; un nombre propio pisa al incluido, y un `type` sin matcher lanza `Error`.
+Para agregar más, pasa `options.matchers` como cuarto argumento: un objeto de nombre a función `(pattern, value) => boolean`, donde `pattern` es el valor del documento (opción o `when`) y `value` lo elegido. El `type` de la dimensión elige el matcher, y si `type` es directamente una función, esa función es el matcher (solo desde código, no desde JSON); un nombre propio pisa al incluido, y un `type` sin matcher lanza `Error`.
 
 ```ts
 const prefijo = (pattern: string, value: string) => value.startsWith(pattern);

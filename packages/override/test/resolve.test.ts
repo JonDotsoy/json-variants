@@ -156,3 +156,16 @@ test("matchers propios por argumento", () => {
   b.dimensions[0].type = "locale";
   assert.equal(override(e, b, { sku: ["POL-NEG"] }, { matchers: { locale: prefijo } }).values.t, "polera");
 });
+
+test("type como función es un matcher propio", () => {
+  const b: any = {
+    kind: "override/behavior", id: "m",
+    dimensions: [{ key: "sku", behavior: "override", min: 1, max: 1, options: [{ value: "POL" }],
+      type: (p: string, v: string) => v.startsWith(p) }],
+  };
+  const e: any = {
+    kind: "override/entity", id: "x", behavior: "m", defaults: { t: "?" },
+    overrides: [{ when: { sku: "POL" }, values: { t: "polera" } }],
+  };
+  assert.equal(override(e, b, { sku: ["POL-NEG"] }).values.t, "polera");
+});

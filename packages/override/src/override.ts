@@ -1,7 +1,7 @@
 // override.js: resuelve una entidad override/entity con su override/behavior
 // siguiendo el algoritmo del README (secciones «Paso 1» a «Paso 6»).
 
-import { matcherFor, type Matchers } from "./matchers.ts";
+import { matcherFor, type Matcher, type Matchers } from "./matchers.ts";
 
 export { literal, locale, matcherFor, defaultMatchers, type Matcher, type Matchers } from "./matchers.ts";
 
@@ -19,10 +19,11 @@ export interface Dimension {
   /**
    * Extensión exclusiva de override.js (no es parte del estándar).
    * Elige el matcher de la dimensión: `"locale"` (Intl.Locale: `es-CL` hace match
-   * con `es`) o el nombre de un matcher pasado en `options.matchers`.
+   * con `es`), el nombre de un matcher pasado en `options.matchers`, o directamente
+   * una función `Matcher` propia (solo en código: no es JSON).
    * Sin `type`, la comparación es literal.
    */
-  type?: string;
+  type?: string | Matcher;
   behavior: Operation;
   operations?: Record<string, Operation>;
   min: number;
