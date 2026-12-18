@@ -24,7 +24,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [¿override.json o schema.org `ProductGroup`?](#overridejson-o-schemaorg-productgroup)
 - [Ejemplos](#ejemplos)
 - [Validación con JSON Schema](#validación-con-json-schema)
-- [Consejos](#consejos): cuándo dividir entidades en vez de agregar dimensiones, no usar propiedades como interruptores, e i18n en dos procesos
+- [Consejos](#consejos): cuándo dividir entidades en vez de agregar dimensiones, no usar propiedades como interruptores, personalizar en el extremo, e i18n en dos procesos
 - [Guías](#guías)
 - [override.js](#overridejs)
 
@@ -477,6 +477,17 @@ La entidad debe describir **qué es** el ítem. **Cuándo y a quién** mostrarle
 // Mejor: la entidad solo guarda el producto; el feature flag decide el banner
 { "defaults": { "titulo": "Hamburguesa clásica", "precio": 6990 } }
 ```
+
+### Personaliza en el extremo, no en el origen
+
+La personalización con override.json vive **en el extremo de tu solución**: en el contenido de cada pieza. No uses una entrada para decidir **qué contenido se muestra**.
+
+En una página web, una entidad puede personalizar sus textos, imágenes, fotos y galerías según la región, el idioma o el tema. Lo que no conviene es usar esa entrada para definir qué bloques, productos o banners aparecen en el home. Esa composición, qué se muestra, en qué orden y a quién, es tarea de otra herramienta: el CMS que arma la página, un motor de recomendaciones o un servicio de feature flags.
+
+- **override.json responde:** «¿cómo se ve este contenido para esta variación?».
+- **Otra herramienta responde:** «¿qué contenido va en esta página?».
+
+Mantener separadas las dos preguntas evita que una entidad termine haciendo de página, de menú y de configuración a la vez.
 
 ### Si tu app usa i18n, resuelve en dos procesos
 
