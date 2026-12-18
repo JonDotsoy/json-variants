@@ -24,7 +24,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [¿override.json o schema.org `ProductGroup`?](#overridejson-o-schemaorg-productgroup)
 - [Ejemplos](#ejemplos)
 - [Validación con JSON Schema](#validación-con-json-schema)
-- [Consejos](#consejos)
+- [Consejos](#consejos): cuándo dividir entidades en vez de agregar dimensiones, e i18n en dos procesos
 - [Guías](#guías)
 - [override.js](#overridejs)
 
@@ -347,6 +347,8 @@ Tres casos que el formato cubre bien. Cada uno tiene una demo interactiva en la 
 - **Galería de productos.** Una camisa, un zapato o una cama con distintos tamaños y colores son una entidad cada uno: el color cambia el tono y la galería de imágenes, y la talla o el tamaño cambian precio y stock.
 - **Restaurante con una hamburguesa personalizable.** Los ingredientes que entran (`extras`, `sum`) suman precio y calorías, y los que salen (`sin`, `customize`) viajan en el pedido sin alterar los valores. El tamaño multiplica antes de sumar.
 
+Antes de modelar tu caso, revisa [cuándo conviene dividir entidades en vez de agregar dimensiones](#no-todo-es-una-dimensión-divide-las-entidades-según-el-negocio).
+
 ## ¿Por qué varias dimensiones y no una sola?
 
 Muchos formatos parecidos resuelven variaciones con **una sola dimensión**. Por ejemplo, la localización de un CMS o un archivo i18n tienen un objeto por locale, y un parche JSON o un overlay de configuración se aplica sobre una sola base. Funciona mientras haya un único eje. override.json admite varias dimensiones combinadas porque los ítems reales casi nunca varían en un solo eje:
@@ -435,6 +437,32 @@ bun test
 ```
 
 ## Consejos
+
+### No todo es una dimensión: divide las entidades según el negocio
+
+Que el formato admita muchas dimensiones no significa que convenga modelar todo como una sola entidad con variaciones. Antes de agregar una dimensión, pregúntate si las variantes son **el mismo producto** o **productos distintos que se parecen**. La respuesta la da el negocio, no el formato.
+
+**Cuándo dividir.** Una tienda que vende en dos países puede guardar sus productos en una entidad con una dimensión `region`, pero casi nunca vale la pena. En cada país cambian los ingredientes, la calidad, los proveedores, la normativa e incluso la vigencia de los productos. Lo mejor es dividir: **una tienda por región, y en cada tienda una entidad distinta por producto**. Cada entidad queda simple, cada equipo administra solo lo suyo y un cambio en Chile no arriesga el catálogo de Perú.
+
+```
+Una entidad con dimensión region (evitar)      Una tienda por región (recomendado)
+hamburguesa-clasica                            tienda-cl/hamburguesa-clasica
+  when region: cl → ingredientes, precio…      tienda-pe/hamburguesa-clasica
+  when region: pe → ingredientes, precio…
+```
+
+**Cuándo una dimensión sí conviene.** Cuando el producto es realmente el mismo en todas partes y solo cambia cómo se presenta. Es el caso del contenido digital: tarjetas de regalo, suscripciones, visores, descargas o las páginas de un sitio web. Ahí publicar el contenido multirregión con una dimensión `region` es viable y ahorra duplicar todo.
+
+| Señal | Mejor dividir en entidades | Una dimensión basta |
+| --- | --- | --- |
+| Composición | Cambian ingredientes, materiales o proveedores | El producto es idéntico |
+| Ciclo de vida | Cada variante tiene su propia vigencia o calidad | Se publica y retira al mismo tiempo |
+| Responsables | Equipos distintos administran cada variante | Un solo equipo lo mantiene |
+| Qué cambia | Casi todos los valores | Pocos valores: precio, moneda, textos |
+
+**Acota las dimensiones.** Cada dimensión nueva multiplica las combinaciones que alguien tiene que revisar. Mantén solo las que el cliente realmente elige o que el negocio realmente necesita, y con pocas opciones.
+
+**Piensa en quien edita.** Para quienes crean y editan contenido (content authors y content editors), una entidad con muchas dimensiones y overrides cruzados es difícil de leer y fácil de romper. Muchas veces es mejor **dividir que sobrepersonalizar**: dos entidades claras se editan con más confianza que una con veinte overrides.
 
 ### Si tu app usa i18n, resuelve en dos procesos
 
