@@ -576,7 +576,7 @@ override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] 
 
 > Esto **no es parte del estándar**: es una extensión exclusiva de la librería. Los documentos con `type` en una dimensión pueden no validar contra el JSON Schema si lo restringís.
 
-Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que hoy solo incluye dos matchers: `literal` y `locale` (también exportados).
+Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que incluye tres matchers: `literal`, `locale` y `datetime` (también exportados).
 
 Para un matcher propio, pon una función en el `type` de la dimensión: `(pattern, value) => boolean`, donde `pattern` es el valor del documento (opción o `when`) y `value` lo elegido. Solo se puede desde código, no desde JSON. Un `type` con nombre desconocido lanza `Error`.
 
@@ -584,6 +584,20 @@ Para un matcher propio, pon una función en el `type` de la dimensión: `(patter
 const prefijo = (pattern: string, value: string) => value.startsWith(pattern);
 override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });
 ```
+
+#### `type: "datetime"`
+
+Fechas y fechas con hora ISO (`2026-12-18`, `2026-12-18T10:30:00`, `2026-12-18 08:00`, `2026-12-18T23:30:00-03:00[America/Santiago]`). Sin offset, la hora se toma como UTC; la zona entre corchetes se ignora porque el offset ya fija el instante.
+
+| Pattern | Regla |
+| --- | --- |
+| `2026`, `2026-12` | Año o mes, según el día escrito del valor. |
+| `2026-12-18` | Ese día escrito (en la zona del texto). |
+| `2026-12-18T10:30:00Z` | Ese instante exacto. |
+| `a..b` | Rango con ambos extremos incluidos. |
+| `>x`, `>=x`, `<x`, `<=x` | Comparación contra una fecha o fecha con hora. |
+
+Un límite que es solo fecha compara por día; si trae hora, por instante. Una fecha inválida nunca coincide.
 
 ### Tipos exportados
 

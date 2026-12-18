@@ -159,3 +159,26 @@ test("type como función es un matcher propio", () => {
   };
   assert.equal(override(e, b, { sku: ["POL-NEG"] }).values.t, "polera");
 });
+
+test("matcher datetime", async () => {
+  const { datetime: m } = await import("../src/matchers.ts");
+  const yes: [string, string][] = [
+    ["2026", "2026-12-18"], ["2026-12", "2026-12-18T10:30:00"], ["2026-12-18", "2026-12-18 08:00"],
+    ["2026-12-18", "2026-12-18T23:30:00-03:00[America/Santiago]"],
+    ["2026-12-18T10:30:00Z", "2026-12-18T07:30:00-03:00"],
+    ["2026-12-01..2026-12-31", "2026-12-18T10:00:00"], ["2026-12-18T09:00..2026-12-18T11:00", "2026-12-18T10:00"],
+    [">2026-12-18", "2026-12-19"], [">=2026-12-18T10:00", "2026-12-18T10:00:00"],
+    ["<2026-12-18", "2026-12-17T23:59:59"], ["<=2026-12-18", "2026-12-18T23:59:59"],
+  ];
+  const no: [string, string][] = [
+    ["2026-11", "2026-12-18"], ["2026-12-18", "2026-12-19T01:00:00+09:00[Asia/Tokyo]"],
+    ["2026-12-18T10:30:00Z", "2026-12-18T10:30:00-03:00"], [">2026-12-18", "2026-12-18T23:00"],
+    ["2026-12-18T09:00..2026-12-18T11:00", "2026-12-18T12:00"], ["<=2026-12-18", "2026-12-19"],
+    ["2026-02-30", "2026-02-28"], ["2026-12-18", "no es fecha"], [">basura", "2026-12-18"],
+  ];
+  for (const [p, v] of yes) assert.equal(m(p, v), true, `${p} · ${v}`);
+  for (const [p, v] of no) assert.equal(m(p, v), false, `${p} · ${v}`);
+  const b: any = { kind: "override/behavior", id: "f", dimensions: [{ key: "fecha", behavior: "override", type: "datetime", min: 1, max: 1, options: [{ value: "2026" }] }] };
+  const e: any = { kind: "override/entity", id: "x", behavior: "f", defaults: { t: "?" }, overrides: [{ when: { fecha: "2026-12" }, values: { t: "navidad" } }] };
+  assert.equal(override(e, b, { fecha: ["2026-12-18T10:00:00"] }).values.t, "navidad");
+});
