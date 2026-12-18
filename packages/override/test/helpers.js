@@ -10,8 +10,8 @@ export const listJSON = (dir) =>
     .map((f) => join(dir, f));
 
 const ajv = new Ajv2020({ allErrors: true, strict: true });
-export const validateBehavior = ajv.compile(readJSON("schema/behavior.schema.json"));
-export const validateEntity = ajv.compile(readJSON("schema/entity.schema.json"));
+export const validateBehavior = ajv.compile(readJSON("schemas/behavior.schema.json"));
+export const validateEntity = ajv.compile(readJSON("schemas/entity.schema.json"));
 
 const NUMERIC = new Set(["money", "number", "integer"]);
 const ARITHMETIC = new Set(["sum", "subtract", "multiply", "divide"]);

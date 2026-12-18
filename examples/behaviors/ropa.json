@@ -1,5 +1,5 @@
 {
-  "$schema": "../../schema/behavior.schema.json",
+  "$schema": "../../schemas/behavior.schema.json",
   "kind": "override/behavior",
   "id": "ropa",
   "label": "Prendas con color y talla",
