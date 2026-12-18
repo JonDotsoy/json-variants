@@ -41,6 +41,7 @@
         <a href="#caso-galeria">Galería de productos</a>
         <a href="#caso-restaurante">Restaurante</a>
         <a href="#recomendaciones">Recomendaciones</a>
+        <a href="#limites">Límites</a>
         <p class="nav-title">Prueba</p>
         <a href="#demo">Demo</a>
         <a href="#editor">Editor libre</a>
@@ -260,6 +261,27 @@
           <li><strong>Personaliza en el extremo, no en el origen.</strong> En una página web, una entidad puede personalizar sus textos, imágenes, fotos y galerías, pero no debería decidir <em>qué contenido</em> se muestra en el home. Esa composición es tarea de otra herramienta (el CMS que arma la página, un motor de recomendaciones o feature flags). override.json responde «¿cómo se ve este contenido?», no «¿qué contenido va aquí?».</li>
         </ul>
         <p class="note">No todo vale la pena tenerlo en una misma entidad dividida por dimensiones: revisa cada caso según la necesidad del negocio.</p>
+      </section>
+
+      <section id="limites">
+        <h2>Límites</h2>
+        <p>override.json resuelve bien un problema concreto: un ítem con variaciones. Fuera de eso tiene límites que conviene conocer antes de adoptarlo.</p>
+        <h3>Del formato</h3>
+        <ul>
+          <li><strong>Las condiciones son solo «y».</strong> No hay «o», negación ni comparaciones en <code>when</code>; se escribe un override por caso. Los <a href="#matchers">matchers</a> de override.js agregan patterns, pero son una extensión de la librería.</li>
+          <li><strong>Los valores no dependen de otros valores.</strong> Un override no puede calcular «costo + 30 %» ni leer otra clave. La aritmética solo actúa sobre el mismo valor y con números.</li>
+          <li><strong>Las listas se reemplazan completas.</strong> No se puede agregar o quitar una sola foto de la galería: se escribe la lista entera.</li>
+          <li><strong>Las combinaciones específicas siguen costando.</strong> Cada excepción para un cruce concreto es un override más; con muchas dimensiones la entidad se vuelve difícil de revisar.</li>
+          <li><strong>No valida el significado de los valores.</strong> Tipos y reglas de negocio quedan en la plataforma que consume el documento.</li>
+        </ul>
+        <h3>Del uso</h3>
+        <ul>
+          <li><strong>No es un sistema de inventario.</strong> <code>stock</code> es un dato más: no reserva unidades ni maneja concurrencia. Si cambia a cada minuto, debe vivir en un sistema transaccional.</li>
+          <li><strong>Buscar entre variaciones requiere resolverlas.</strong> «Todas las poleras negras talla S con stock» no sale de un índice directo; hay que precalcular un índice de búsqueda aparte.</li>
+          <li><strong>Un documento, un solo dueño.</strong> No hay permisos por clave ni por override, ni historial o versiones propias.</li>
+          <li><strong>No decide qué contenido mostrar.</strong> Personaliza cómo se ve un contenido, no qué va en una página ni a quién mostrar una campaña.</li>
+          <li><strong>No reemplaza al i18n.</strong> Puede guardar traducciones simples, pero no maneja plurales, formatos de mensajes ni interpolación.</li>
+        </ul>
       </section>
 
       <section id="overridejs">

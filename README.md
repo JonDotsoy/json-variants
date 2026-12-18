@@ -24,6 +24,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [¿override.json o schema.org `ProductGroup`?](#overridejson-o-schemaorg-productgroup)
 - [Ejemplos](#ejemplos)
 - [Validación con JSON Schema](#validación-con-json-schema)
+- [Límites](#límites)
 - [Consejos](#consejos): cuándo dividir entidades en vez de agregar dimensiones, no usar propiedades como interruptores, personalizar en el extremo, e i18n en dos procesos
 - [Guías](#guías)
 - [override.js](#overridejs)
@@ -435,6 +436,26 @@ cd packages/override
 bun install
 bun test
 ```
+
+## Límites
+
+override.json resuelve bien un problema concreto: un ítem con variaciones. Fuera de eso tiene límites que conviene conocer antes de adoptarlo.
+
+**Del formato**
+
+- **Las condiciones son solo «y».** Un `when` se cumple si todas sus parejas están elegidas. No hay «o», negación («cualquier color menos negro») ni comparaciones; para eso hay que escribir un override por caso. override.js agrega patterns por dimensión con los [matchers](./docs/matchers.md), pero son una extensión de la librería, no del estándar.
+- **Los valores no dependen de otros valores.** Un override no puede decir «el precio es el costo más 30 %» ni leer otra clave. Las operaciones aritméticas solo actúan sobre el mismo valor y solo con números; para algo más, override.js acepta un reducer, que tampoco es parte del estándar.
+- **Las listas se reemplazan completas.** Un override no puede agregar ni quitar un elemento de una lista (por ejemplo, una foto de la galería): escribe la lista entera.
+- **Las combinaciones específicas siguen costando.** Las dimensiones evitan una fila por combinación, pero cada excepción para un cruce concreto (`color` + `talla`) es un override más. Con muchas dimensiones y muchas excepciones, la entidad crece y se vuelve difícil de revisar.
+- **No valida el significado de los valores.** El formato no sabe que `precio` es un precio ni que `imagen` es una URL. La validación de tipos y reglas de negocio queda en la plataforma que lo consume.
+
+**Del uso**
+
+- **No es un sistema de inventario.** `stock` es un dato más del documento: no reserva unidades, no maneja concurrencia ni descuenta ventas. Si el stock cambia a cada minuto, debe vivir en un sistema transaccional y unirse al resultado.
+- **Buscar entre variaciones requiere resolverlas.** La base de datos guarda una fila por entidad, así que una consulta como «todas las poleras negras talla S con stock» no se puede hacer con un índice directo. Hay que resolver las variaciones y precalcular un índice de búsqueda aparte.
+- **Un documento, un solo dueño.** Toda la entidad es un documento: no hay permisos por clave ni por override, y dos personas que editan la misma entidad compiten por el mismo archivo. Tampoco define historial ni versiones; eso depende de dónde se guarde.
+- **No decide qué contenido mostrar.** Personaliza cómo se ve un contenido, no qué contenido va en una página, ni a quién o cuándo mostrar una campaña. Ver [Personaliza en el extremo, no en el origen](#personaliza-en-el-extremo-no-en-el-origen) y [No uses propiedades como interruptores de personalización](#no-uses-propiedades-como-interruptores-de-personalización).
+- **No reemplaza al i18n.** Puede guardar traducciones simples, pero no maneja plurales, formatos de mensajes ni interpolación. Ver [Si tu app usa i18n, resuelve en dos procesos](#si-tu-app-usa-i18n-resuelve-en-dos-procesos).
 
 ## Consejos
 
