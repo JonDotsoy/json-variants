@@ -115,28 +115,6 @@ const PLAIN = new Set(["text", "color", "image", "boolean", "list", "object"]);
 
 export type ArithmeticOperation = "sum" | "subtract" | "multiply" | "divide";
 
-/** Contexto que recibe `options.operate` para una operación aritmética. */
-export interface OperateContext {
-  operation: ArithmeticOperation;
-  key: string;
-  /** Tipo simbólico declarado en `entity.types` (p. ej. `currency`). */
-  type: string | undefined;
-  /** Valor acumulado hasta ahora. */
-  current: any;
-  /** Valor del override que se aplica. */
-  operand: any;
-  when: Record<string, string>;
-}
-
-export interface OverrideOptions {
-  /**
-   * Operaciones propias. Se llama en `sum`, `subtract`, `multiply` y `divide` para las claves
-   * de tipo personalizado (cualquier `type` fuera de los conocidos) y para las numéricas.
-   * Devuelve el nuevo valor, o `undefined` para dejar la operación por defecto (solo números).
-   */
-  operate?: (ctx: OperateContext) => unknown;
-}
-
 function defaultOperate(op: ArithmeticOperation, a: unknown, b: unknown): number | undefined {
   if (typeof a !== "number" || typeof b !== "number") return undefined;
   return op === "multiply" ? a * b : op === "divide" ? a / b : op === "sum" ? a + b : a - b;
@@ -209,7 +187,7 @@ function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key:
 }
 
 /** Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`. */
-export function override(entity: Entity, behavior: Behavior, picked: Selection = {}, options: OverrideOptions = {}): OverrideResult {
+export function override(entity: Entity, behavior: Behavior, picked: Selection = {}: OverrideResult {
   if (entity.behavior !== behavior.id) {
     throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
   }
@@ -253,11 +231,10 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
         if (typeof op === "function" || !phase.includes(op)) continue;
         const from = values[k];
         const type = entity.types?.[k];
-        let to = options.operate?.({ operation: op as ArithmeticOperation, key: k, type, current: from, operand: v, when: ov.when });
-        if (to === undefined) to = defaultOperate(op as ArithmeticOperation, from, v);
+        const to = defaultOperate(op as ArithmeticOperation, from, v);
         if (to === undefined) {
           throw new TypeError(
-            `${k}${type ? ` (${type})` : ""}: ${op} requiere números; define options.operate para valores de este tipo`,
+            `${k}${type ? ` (${type})` : ""}: ${op} requiere números; usa un reducer (behavior como función) para valores de este tipo`,
           );
         }
         values[k] = to;

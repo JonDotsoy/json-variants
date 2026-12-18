@@ -299,25 +299,8 @@ const mb: any = {
     { key: "color", behavior: "multiply", min: 0, max: 1, options: [{ value: "rojo" }] },
   ],
 };
-const operate = ({ operation, current, operand }: any) => {
-  const a = current?.$type === "currency" ? current.value : current;
-  const b = operand?.$type === "currency" ? operand.value : operand;
-  const r = operation === "sum" ? a + b : operation === "multiply" ? a * b : undefined;
-  return r === undefined ? undefined : { ...(current as object), value: r };
-};
-
-test("tipo propio con operate: opera sobre objetos", () => {
-  const r = override(money, mb, { talla: ["L"], color: ["rojo"] }, { operate });
-  assert.deepEqual(r.values.precio, dinero(105000));
-});
-
-test("tipo propio sin operate: error claro", () => {
-  assert.throws(() => override(money, mb, { talla: ["L"] }), /options\.operate/);
-});
-
-test("operate devuelve undefined: aritmética por defecto con números", () => {
-  const e: any = { ...money, defaults: { precio: 10 }, overrides: [{ when: { talla: "L" }, values: { precio: 5 } }] };
-  assert.equal(override(e, mb, { talla: ["L"] }, { operate: () => undefined }).values.precio, 15);
+test("tipo propio con sum y sin reducer: error claro", () => {
+  assert.throws(() => override(money, mb, { talla: ["L"] }), /reducer/);
 });
 
 test("behavior como función: reducer propio de la dimensión", () => {

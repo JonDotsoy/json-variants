@@ -218,17 +218,4 @@ Se exportan desde `override.js`: `literal`, `locale`, `PlainDate`, `PlainDateTim
 
 ## Operaciones custom (override.js)
 
-`override(entity, behavior, picked, { operate })`: `operate({ operation, key, type, current, operand, when })` se llama en `sum`, `subtract`, `multiply` y `divide` y devuelve el nuevo valor, o `undefined` para usar la aritmética por defecto (solo números). Sin `operate`, un valor no numérico lanza `TypeError`.
-
-```ts
-override(entity, behavior, picked, {
-  operate: ({ operation, current, operand }) =>
-    current?.$type === "currency" && operation === "sum"
-      ? { ...current, value: current.value + operand.value }
-      : undefined,
-});
-```
-
-### `behavior` como reducer
-
 En código, `dimensions[].behavior` (y `operations[clave]`) puede ser una función `(current, operand, { key, type, when }) => nuevo` que se usa como reducer de esa dimensión. Se ejecuta después de las operaciones estándar, en el orden de la lista de overrides, y no depende de `types`. Si una dimensión que coincide tiene reducer, manda sobre las operaciones estándar de las otras. No es JSON: el schema sigue exigiendo los nombres de operación.

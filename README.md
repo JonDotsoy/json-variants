@@ -180,7 +180,7 @@ La propiedad `behavior` (comportamiento) de una dimensión dice qué hace un ove
 | `divide` | **Divide** el valor actual. |
 | `customize` | **No cambia valores.** Lo elegido viaja como personalización (por ejemplo «Sin: tomate»). Una dimensión `customize` no puede aparecer en `when`. |
 
-Las operaciones aritméticas (`sum`, `subtract`, `multiply`, `divide`) aplican a claves de tipo `money`, `number`, `integer` o a un tipo propio de la plataforma (por ejemplo `currency`). Las claves de tipo `text`, `color`, `image`, `boolean`, `list` u `object` (y las sin tipo) se reemplazan o combinan, salvo que `operations` diga otra cosa. Los tipos son simbólicos: el valor puede ser un objeto como `{ "$type": "currency", "currency": "CLP", "value": 50000 }`. Por defecto la aritmética solo entiende números; override.js permite pasar `options.operate` para operar valores propios.
+Las operaciones aritméticas (`sum`, `subtract`, `multiply`, `divide`) aplican a claves de tipo `money`, `number`, `integer` o a un tipo propio de la plataforma (por ejemplo `currency`). Las claves de tipo `text`, `color`, `image`, `boolean`, `list` u `object` (y las sin tipo) se reemplazan o combinan, salvo que `operations` diga otra cosa. Los tipos son simbólicos: el valor puede ser un objeto como `{ "$type": "currency", "currency": "CLP", "value": 50000 }`. Por defecto la aritmética solo entiende números; para operar valores propios, override.js permite que `behavior` sea una función reducer.
 
 ## Documento de entidad
 
@@ -236,7 +236,7 @@ Schema: [`schemas/entity.schema.json`](./schemas/entity.schema.json)
 
 El significado de cada valor lo decide la plataforma que consume el documento: un número puede ser un precio o un stock, un texto puede ser un título o una clave de traducción, un objeto puede ser una imagen con sus medidas o una ficha técnica completa. Las únicas restricciones son las de las operaciones:
 
-- `sum`, `subtract`, `multiply` y `divide` operan números por defecto; para valores de tipo propio (objetos) la librería recibe una función `operate`.
+- `sum`, `subtract`, `multiply` y `divide` operan números por defecto; para valores de tipo propio (objetos) `behavior` puede ser una función reducer (override.js).
 - `override` combina objetos clave a clave; con cualquier otro valor, reemplaza.
 - `replace` reemplaza el valor, sea cual sea.
 
