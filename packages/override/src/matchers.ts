@@ -1,6 +1,6 @@
 // Matchers: deciden si el valor de un `when` (o de una opción) coincide con un valor elegido.
 // `literal` es la comparación exacta del estándar; los demás (`locale`, tipos de fecha y hora, `PlainZoned`)
-// son extensiones exclusivas de override.js. Todos aceptan alternativas con `|` en el pattern.
+// son extensiones exclusivas de override.js. Todos aceptan lógica en el pattern: `||` (OR) y espacio (AND).
 // Cada `...Single` es la regla de un matcher; el exportado le agrega las alternativas.
 
 /** `pattern` es el valor del documento (opción o `when`); `value` es lo elegido. */
@@ -300,27 +300,37 @@ const PlainZonedSingle: Matcher = (pattern, value) => {
 };
 
 /**
- * Alternativas con `|` en el pattern (`1 | 2`): coincide si coincide cualquiera. Los espacios alrededor
- * de cada alternativa se ignoran y las vacías se descartan. Un pattern que coincide entero, con sus `|`, también vale.
+ * Lógica en el pattern: `||` es OR y un espacio es AND; AND se evalúa antes que OR.
+ * `">=2026-01-01 <=2026-12-31"` pide las dos condiciones; `"es || en"` pide una u otra;
+ * `"a b || c"` es `(a AND b) OR c`. Un pattern que coincide entero, tal cual, también vale
+ * (así un valor literal con espacios, o una fecha escrita `2026-12-18 10:30`, siguen funcionando).
+ * Se tolera un espacio entre un operador y su valor (`> 2026-12-18`) y entre fecha y hora.
  * Aplica a todos los matchers incluidos; un matcher propio (una función en `type`) recibe el pattern tal cual.
  */
-export function withAlternatives(matcher: Matcher): Matcher {
+export function withLogic(matcher: Matcher): Matcher {
   return (pattern, value) => {
-    if (!pattern.includes("|")) return matcher(pattern, value);
     if (matcher(pattern, value)) return true;
-    return pattern.split("|").some((alt) => alt.trim() !== "" && matcher(alt.trim(), value));
+    if (!pattern.includes("||") && !/\s/.test(pattern.trim())) return false;
+    const tidy = pattern
+      .replace(/(>=|<=|>|<)\s+/g, "$1")
+      .replace(/(\d{4}-\d{2}-\d{2})\s+(?=\d{2}:)/g, "$1T");
+    return tidy
+      .split("||")
+      .map((term) => term.trim())
+      .filter((term) => term !== "")
+      .some((term) => term.split(/\s+/).every((token) => matcher(token, value)));
   };
 }
 
-export const literal: Matcher = withAlternatives(literalSingle);
-export const locale: Matcher = withAlternatives(localeSingle);
-export const PlainDate: Matcher = withAlternatives(PlainDateSingle);
-export const PlainDateTime: Matcher = withAlternatives(PlainDateTimeSingle);
-export const ZonedDateTime: Matcher = withAlternatives(ZonedDateTimeSingle);
-export const PlainYearMonth: Matcher = withAlternatives(PlainYearMonthSingle);
-export const PlainMonthDay: Matcher = withAlternatives(PlainMonthDaySingle);
-export const PlainTime: Matcher = withAlternatives(PlainTimeSingle);
-export const PlainZoned: Matcher = withAlternatives(PlainZonedSingle);
+export const literal: Matcher = withLogic(literalSingle);
+export const locale: Matcher = withLogic(localeSingle);
+export const PlainDate: Matcher = withLogic(PlainDateSingle);
+export const PlainDateTime: Matcher = withLogic(PlainDateTimeSingle);
+export const ZonedDateTime: Matcher = withLogic(ZonedDateTimeSingle);
+export const PlainYearMonth: Matcher = withLogic(PlainYearMonthSingle);
+export const PlainMonthDay: Matcher = withLogic(PlainMonthDaySingle);
+export const PlainTime: Matcher = withLogic(PlainTimeSingle);
+export const PlainZoned: Matcher = withLogic(PlainZonedSingle);
 
 /** Los matchers incluidos, por nombre. `literal` se usa cuando la dimensión no tiene `type`. */
 export const defaultMatchers: Record<string, Matcher> = { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned };
