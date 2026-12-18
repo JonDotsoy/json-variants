@@ -94,3 +94,20 @@ test("trace explica cómo se obtuvo cada valor", () => {
   const ov = r.trace.filter((t: any) => t.key === "titulo") as any[];
   assert.equal(ov.at(-1).to, "Polera básica negra");
 });
+
+test("OVERRIDE_TRACE apaga el trace (globalThis y process.env)", () => {
+  const g = globalThis as any;
+  try {
+    g.OVERRIDE_TRACE = false;
+    assert.deepEqual(override(polera, ropa, {}).trace, []);
+    delete g.OVERRIDE_TRACE;
+    process.env.OVERRIDE_TRACE = "0";
+    const r = override(polera, ropa, { color: ["negro"] });
+    assert.deepEqual(r.trace, []);
+    assert.equal(r.values.titulo, "Polera básica negra");
+  } finally {
+    delete g.OVERRIDE_TRACE;
+    delete process.env.OVERRIDE_TRACE;
+  }
+  assert.ok(override(polera, ropa, {}).trace.length > 0);
+});

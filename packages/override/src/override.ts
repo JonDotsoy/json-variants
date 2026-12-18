@@ -83,7 +83,20 @@ const ARITHMETIC = new Set<string>(["sum", "subtract", "multiply", "divide"]);
 const isObject = (x: unknown): x is Record<string, unknown> =>
   x !== null && typeof x === "object" && !Array.isArray(x);
 
-function completeSelection(behavior: Behavior, picked: Selection, trace: TraceStep[]) {
+const OFF = new Set(["0", "false", "off", "no"]);
+
+/**
+ * El trace está activo por defecto. Se apaga con `OVERRIDE_TRACE=0|false|off|no`:
+ * como variable de ambiente (Node, Bun) o como `globalThis.OVERRIDE_TRACE` (navegador).
+ * Con el trace apagado, `result.trace` es `[]`.
+ */
+function traceEnabled(): boolean {
+  const g = globalThis as any;
+  const raw = g.OVERRIDE_TRACE ?? g.process?.env?.OVERRIDE_TRACE;
+  return raw === undefined || raw === null || !(raw === false || OFF.has(String(raw).toLowerCase()));
+}
+
+function completeSelection(behavior: Behavior, picked: Selection, emit: (s: TraceStep) => void) {
   const selection: Selection = {};
   const incomplete: string[] = [];
   for (const d of behavior.dimensions) {
@@ -91,7 +104,7 @@ function completeSelection(behavior: Behavior, picked: Selection, trace: TraceSt
     const source = picked[d.key] ? "picked" : d.default ? "default" : "none";
     const requested = [...new Set(picked[d.key] ?? d.default ?? [])];
     const chosen = requested.filter(valid);
-    trace.push({
+    emit({
       step: "selection",
       dimension: d.key,
       source,
@@ -129,9 +142,10 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
     throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
   }
   const trace: TraceStep[] = [];
-  const { selection, incomplete } = completeSelection(behavior, picked, trace);
+  const emit = traceEnabled() ? (s: TraceStep) => void trace.push(s) : () => {};
+  const { selection, incomplete } = completeSelection(behavior, picked, emit);
   const values: Record<string, any> = structuredClone(entity.defaults);
-  trace.push({ step: "defaults", keys: Object.keys(values) });
+  emit({ step: "defaults", keys: Object.keys(values) });
 
   const matched = (entity.overrides ?? [])
     .map((ov, index) => ({ ov, index }))
@@ -149,7 +163,7 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
       else if (op === "override") {
         values[k] = isObject(values[k]) && isObject(v) ? { ...values[k], ...structuredClone(v) } : structuredClone(v);
       } else continue;
-      trace.push({ step: op, key: k, when: ov.when, index, operand: v, from, to: structuredClone(values[k]) });
+      emit({ step: op, key: k, when: ov.when, index, operand: v, from, to: structuredClone(values[k]) });
     }
   }
 
@@ -165,7 +179,7 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
         else if (op === "divide") values[k] /= n;
         else if (op === "sum") values[k] += n;
         else values[k] -= n;
-        trace.push({ step: op as "sum", key: k, when: ov.when, index, operand: v, from, to: values[k] });
+        emit({ step: op as "sum", key: k, when: ov.when, index, operand: v, from, to: values[k] });
       }
     }
   }
@@ -175,7 +189,7 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
   for (const d of behavior.dimensions) {
     if (d.behavior === "customize") {
       customization[d.key] = selection[d.key];
-      trace.push({ step: "customization", dimension: d.key, chosen: selection[d.key] });
+      emit({ step: "customization", dimension: d.key, chosen: selection[d.key] });
     }
   }
 
