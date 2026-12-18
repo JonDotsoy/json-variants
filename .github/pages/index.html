@@ -221,11 +221,34 @@ result.soldOut;       // true (stock 0)</code></pre>
             <tr><td><code>customization</code></td><td>Opciones elegidas en dimensiones <code>customize</code>.</td></tr>
             <tr><td><code>complete</code> / <code>incomplete</code></td><td>Si alguna dimensión quedó bajo su <code>min</code>, y cuáles.</td></tr>
             <tr><td><code>soldOut</code></td><td><code>true</code> si <code>values.stock</code> es 0 o menos.</td></tr>
-            <tr><td><code>trace</code></td><td>Pasos de la resolución, en orden: <code>selection</code> (de dónde salió cada elección y qué se descartó), <code>defaults</code>, <code>override</code>/<code>replace</code>/<code>sum</code>/<code>subtract</code>/<code>multiply</code>/<code>divide</code> (qué override, con qué <code>when</code> e <code>index</code>, valor <code>from</code> → <code>to</code>) y <code>customization</code>.</td></tr>
+            <tr><td><code>trace</code></td><td>Pasos de la resolución, en orden: <code>selection</code> (de dónde salió cada elección y qué se descartó), <code>defaults</code>, <code>override</code>/<code>replace</code>/<code>sum</code>/<code>subtract</code>/<code>multiply</code>/<code>divide</code>/<code>reducer</code> (qué override, con qué <code>when</code> e <code>index</code>, valor <code>from</code> → <code>to</code>) y <code>customization</code>.</td></tr>
           </tbody>
         </table>
         <p>El trace está activo por defecto. Para apagarlo (<code>trace</code> queda como <code>[]</code>) define <code>OVERRIDE_TRACE=0</code> (también <code>false</code>, <code>off</code> o <code>no</code>) como variable de ambiente, o en el navegador <code>globalThis.OVERRIDE_TRACE = false</code> antes de llamar a <code>override()</code>.</p>
         <p>Lanza <code>RangeError</code> si se eligen más opciones que el <code>max</code> de una dimensión, y <code>Error</code> si <code>entity.behavior</code> no coincide con <code>behavior.id</code>.</p>
+
+        <h3 id="reducers">Valores y operaciones propias</h3>
+        <p>Un valor puede ser cualquier JSON, incluso un objeto de un tipo propio de la app, por ejemplo <code>{ "$type": "currency", "currency": "CLT", "value": 50000 }</code>. Las operaciones por nombre (<code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>) solo operan números: aplican cuando el valor por defecto de la clave y el del override son números. Con cualquier otro valor la clave se reemplaza o combina.</p>
+        <p>Para operar valores propios, <code>dimensions[].behavior</code> (y <code>operations[clave]</code>) puede ser un <strong>reducer</strong> <code>(current, operand, { key, when }) =&gt; nuevo</code>. Como las funciones no existen en JSON, es una extensión de override.js que solo se usa desde código.</p>
+<pre><code>const dinero = (value) =&gt; ({ $type: "currency", currency: "CLT", value });
+
+const behavior = {
+  kind: "override/behavior", id: "ropa",
+  dimensions: [{
+    key: "talla", min: 1, max: 1, options: [{ value: "L" }],
+    behavior: (a, b) =&gt; ({ ...a, value: a.value + b.value }),
+  }],
+};
+
+// defaults.precio = dinero(50000); override talla L: precio = dinero(5000)
+override(entity, behavior, { talla: ["L"] }).values.precio; // { $type: "currency", currency: "CLT", value: 55000 }</code></pre>
+        <ul>
+          <li>Los reducers corren después de las operaciones estándar, en el orden de la lista de overrides. Si coinciden varias dimensiones y una tiene reducer, manda sobre las operaciones estándar de las otras.</li>
+          <li>El trace los registra como un paso <code>reducer</code>.</li>
+          <li><code>override.behaviors.&lt;name&gt;</code> expone las operaciones por defecto como reducers (<code>override</code>, <code>replace</code>, <code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>). Como <code>behavior</code> se tratan igual que su nombre, y se pueden componer: <code>(a, b) =&gt; ({ ...a, value: override.behaviors.sum(a.value, b.value) })</code>.</li>
+          <li><code>override.matchers.&lt;name&gt;</code> expone los <a href="#matchers">matchers</a> incluidos (<code>override.matchers.literal</code>, <code>override.matchers.locale</code>…); también sirven como <code>type</code> de una dimensión.</li>
+        </ul>
+        <p class="note">Declarar el tipo o la operación de un valor en el propio documento, sin tener el behavior, está abierto en el <a href="https://github.com/JonDotsoy/override/issues/13">issue 13</a>.</p>
       </section>
 
       <section id="matchers">
