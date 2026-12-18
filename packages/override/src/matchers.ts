@@ -20,20 +20,17 @@ export const locale: Matcher = (pattern, value) => {
   }
 };
 
-/** Matchers por nombre: el `type` de una dimensión elige uno. */
-export type Matchers = Record<string, Matcher>;
-
-/** Los matchers incluidos. `literal` se usa cuando la dimensión no tiene `type`. */
-export const defaultMatchers: Matchers = { literal, locale };
+/** Los matchers incluidos, por nombre. `literal` se usa cuando la dimensión no tiene `type`. */
+export const defaultMatchers: Record<string, Matcher> = { literal, locale };
 
 /**
  * Matcher para `type`: si es una función, es un matcher propio; si es un nombre,
- * se busca primero en `custom` y luego en los incluidos; sin `type`, `literal`.
+ * uno de los incluidos; sin `type`, `literal`.
  */
-export function matcherFor(type: string | Matcher | undefined, custom: Matchers = {}): Matcher {
+export function matcherFor(type: string | Matcher | undefined): Matcher {
   if (typeof type === "function") return type;
-  if (type === undefined) return custom.literal ?? literal;
-  const m = custom[type] ?? defaultMatchers[type];
+  if (type === undefined) return literal;
+  const m = defaultMatchers[type];
   if (!m) throw new Error(`no hay un matcher para el tipo de dimensión "${type}"`);
   return m;
 }

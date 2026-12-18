@@ -1,9 +1,9 @@
 // override.js: resuelve una entidad override/entity con su override/behavior
 // siguiendo el algoritmo del README (secciones «Paso 1» a «Paso 6»).
 
-import { matcherFor, type Matcher, type Matchers } from "./matchers.ts";
+import { matcherFor, type Matcher } from "./matchers.ts";
 
-export { literal, locale, matcherFor, defaultMatchers, type Matcher, type Matchers } from "./matchers.ts";
+export { literal, locale, matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export type Operation = "override" | "replace" | "sum" | "subtract" | "multiply" | "divide" | "customize";
 
@@ -19,7 +19,7 @@ export interface Dimension {
   /**
    * Extensión exclusiva de override.js (no es parte del estándar).
    * Elige el matcher de la dimensión: `"locale"` (Intl.Locale: `es-CL` hace match
-   * con `es`), el nombre de un matcher pasado en `options.matchers`, o directamente
+   * con `es`), directamente
    * una función `Matcher` propia (solo en código: no es JSON).
    * Sin `type`, la comparación es literal.
    */
@@ -95,11 +95,6 @@ const ARITHMETIC = new Set<string>(["sum", "subtract", "multiply", "divide"]);
 const isObject = (x: unknown): x is Record<string, unknown> =>
   x !== null && typeof x === "object" && !Array.isArray(x);
 
-export interface OverrideOptions {
-  /** Matchers propios por nombre; el `type` de una dimensión los elige. Pisan a los incluidos. */
-  matchers?: Matchers;
-}
-
 const OFF = new Set(["0", "false", "off", "no"]);
 
 /**
@@ -117,12 +112,11 @@ function completeSelection(
   behavior: Behavior,
   picked: Selection,
   emit: (s: TraceStep) => void,
-  matchers?: Matchers,
 ) {
   const selection: Selection = {};
   const incomplete: string[] = [];
   for (const d of behavior.dimensions) {
-    const isOpt = (o: Option, v: string) => matcherFor(d.type, matchers)(o.value, v);
+    const isOpt = (o: Option, v: string) => matcherFor(d.type)(o.value, v);
     const valid = (v: string) => d.options.some((o) => isOpt(o, v) && o.available !== false);
     const source = picked[d.key] ? "picked" : d.default ? "default" : "none";
     const requested = [...new Set(picked[d.key] ?? d.default ?? [])];
@@ -160,13 +154,13 @@ function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key:
 }
 
 /** Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`. */
-export function override(entity: Entity, behavior: Behavior, picked: Selection = {}, options: OverrideOptions = {}): OverrideResult {
+export function override(entity: Entity, behavior: Behavior, picked: Selection = {}: OverrideResult {
   if (entity.behavior !== behavior.id) {
     throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
   }
   const trace: TraceStep[] = [];
   const emit = traceEnabled() ? (s: TraceStep) => void trace.push(s) : () => {};
-  const { selection, incomplete } = completeSelection(behavior, picked, emit, options.matchers);
+  const { selection, incomplete } = completeSelection(behavior, picked, emit);
   const values: Record<string, any> = structuredClone(entity.defaults);
   emit({ step: "defaults", keys: Object.keys(values) });
 
@@ -175,7 +169,7 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
     .filter(({ ov }) =>
       Object.entries(ov.when).every(([k, v]) => {
         const d = behavior.dimensions.find((x) => x.key === k);
-        return selection[k]?.some((c) => matcherFor(d?.type, options.matchers)(v, c));
+        return selection[k]?.some((c) => matcherFor(d?.type)(v, c));
       }),
     );
 
