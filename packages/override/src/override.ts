@@ -12,6 +12,12 @@ export interface Option {
 export interface Dimension {
   key: string;
   label?: string;
+  /**
+   * Extensión exclusiva de override.js (no es parte del estándar).
+   * `"locale"`: los valores se interpretan con `Intl.Locale` y un valor elegido
+   * como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`).
+   */
+  type?: "locale";
   behavior: Operation;
   operations?: Record<string, Operation>;
   min: number;
@@ -83,6 +89,21 @@ const ARITHMETIC = new Set<string>(["sum", "subtract", "multiply", "divide"]);
 const isObject = (x: unknown): x is Record<string, unknown> =>
   x !== null && typeof x === "object" && !Array.isArray(x);
 
+/** ¿`pattern` (p. ej. `es`) cubre a `value` (p. ej. `es-CL`)? Idioma igual y, si el patrón fija script o región, también iguales. */
+export function localeMatches(pattern: string, value: string): boolean {
+  if (pattern === value) return true;
+  try {
+    const p = new Intl.Locale(pattern);
+    const v = new Intl.Locale(value);
+    return p.language === v.language && (!p.script || p.script === v.script) && (!p.region || p.region === v.region);
+  } catch {
+    return false;
+  }
+}
+
+const valueMatches = (d: Dimension | undefined, pattern: string, value: string) =>
+  d?.type === "locale" ? localeMatches(pattern, value) : pattern === value;
+
 const OFF = new Set(["0", "false", "off", "no"]);
 
 /**
@@ -100,7 +121,8 @@ function completeSelection(behavior: Behavior, picked: Selection, emit: (s: Trac
   const selection: Selection = {};
   const incomplete: string[] = [];
   for (const d of behavior.dimensions) {
-    const valid = (v: string) => d.options.some((o) => o.value === v && o.available !== false);
+    const isOpt = (o: Option, v: string) => valueMatches(d, o.value, v);
+    const valid = (v: string) => d.options.some((o) => isOpt(o, v) && o.available !== false);
     const source = picked[d.key] ? "picked" : d.default ? "default" : "none";
     const requested = [...new Set(picked[d.key] ?? d.default ?? [])];
     const chosen = requested.filter(valid);
@@ -114,7 +136,7 @@ function completeSelection(behavior: Behavior, picked: Selection, emit: (s: Trac
         .filter((v) => !valid(v))
         .map((value) => ({
           value,
-          reason: d.options.some((o) => o.value === value) ? ("unavailable" as const) : ("unknown" as const),
+          reason: d.options.some((o) => isOpt(o, value)) ? ("unavailable" as const) : ("unknown" as const),
         })),
     });
     if (chosen.length > d.max) {
@@ -149,7 +171,12 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
 
   const matched = (entity.overrides ?? [])
     .map((ov, index) => ({ ov, index }))
-    .filter(({ ov }) => Object.entries(ov.when).every(([k, v]) => selection[k]?.includes(v)));
+    .filter(({ ov }) =>
+      Object.entries(ov.when).every(([k, v]) => {
+        const d = behavior.dimensions.find((x) => x.key === k);
+        return selection[k]?.some((c) => valueMatches(d, v, c));
+      }),
+    );
 
   // Fase 1: override/replace, de menos a más condiciones; empate por orden de lista.
   const bySpecificity = [...matched].sort(

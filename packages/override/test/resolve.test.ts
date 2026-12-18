@@ -111,3 +111,29 @@ test("OVERRIDE_TRACE apaga el trace (globalThis y process.env)", () => {
   }
   assert.ok(override(polera, ropa, {}).trace.length > 0);
 });
+
+test("dimensión locale: es-CL hace match con es y con es-CL", () => {
+  const b: any = {
+    kind: "override/behavior", id: "i18n",
+    dimensions: [{ key: "idioma", behavior: "override", type: "locale", min: 1, max: 1, default: ["es"],
+      options: [{ value: "es" }, { value: "en" }, { value: "pt-BR", available: false }] }],
+  };
+  const e: any = {
+    kind: "override/entity", id: "x", behavior: "i18n", defaults: { t: "?" },
+    overrides: [
+      { when: { idioma: "es" }, values: { t: "hola" } },
+      { when: { idioma: "en" }, values: { t: "hi" } },
+    ],
+  };
+  const r = override(e, b, { idioma: ["es-CL"] });
+  assert.equal(r.values.t, "hola");
+  assert.deepEqual(r.selection.idioma, ["es-CL"]);
+  assert.equal(override(e, b, { idioma: ["en-US"] }).values.t, "hi");
+  e.overrides.push({ when: { idioma: "es-MX" }, values: { t: "qué onda" } });
+  assert.equal(override(e, b, { idioma: ["es-CL"] }).values.t, "hola");
+  assert.equal(override(e, b, { idioma: ["es-MX"] }).values.t, "qué onda");
+  assert.equal(override(e, b, { idioma: ["fr"] }).complete, false);
+  assert.equal((override(e, b, { idioma: ["pt-BR"] }).trace[0] as any).discarded[0].reason, "unavailable");
+  delete b.dimensions[0].type;
+  assert.equal(override(e, b, { idioma: ["es-CL"] }).complete, false);
+});
