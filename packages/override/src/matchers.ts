@@ -1,10 +1,23 @@
 // Matchers: deciden si el valor de un `when` (o de una opción) coincide con un valor elegido.
 // `literal` es la comparación exacta del estándar; los demás (`locale`, tipos de fecha y hora, `PlainZoned`)
 // son extensiones exclusivas de override.js. Todos aceptan lógica en el pattern: `||` (OR) y espacio (AND).
-// Cada `...Single` es la regla de un matcher; el exportado le agrega las alternativas.
+// Los tipos de fecha y hora se apoyan en Temporal (vía temporal-polyfill): interpretan los textos como
+// Temporal.PlainDate, PlainDateTime, PlainYearMonth, PlainMonthDay, PlainTime, Instant y ZonedDateTime.
+// Cada `...Single` es la regla de un matcher; el exportado le agrega la lógica.
+
+import { Temporal } from "temporal-polyfill";
 
 /** `pattern` es el valor del documento (opción o `when`); `value` es lo elegido. */
 export type Matcher = (pattern: string, value: string) => boolean;
+
+/** Ejecuta `fn` y devuelve `undefined` si Temporal rechaza el texto (RangeError, TypeError). */
+function tryParse<T>(fn: () => T): T | undefined {
+  try {
+    return fn();
+  } catch {
+    return undefined;
+  }
+}
 
 /** Comparación exacta. Es el comportamiento del estándar. */
 const literalSingle: Matcher = (pattern, value) => pattern === value;
@@ -21,212 +34,180 @@ const localeSingle: Matcher = (pattern, value) => {
   }
 };
 
-/** ¿`YYYY-MM-DD` existe en el calendario? (rechaza mes 13 y 30 de febrero) */
-function isRealDate(day: string): boolean {
-  const d = new Date(`${day}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day;
-}
-
-interface Plain {
-  /** Día calendario, YYYY-MM-DD. */
-  day: string;
-  /** Hora de pared, HH:MM:SS.fffffffff; `undefined` si el texto es solo una fecha. */
-  time?: string;
-  /** `Z` o `±HH:MM`, si el texto lo trae. */
-  offset?: string;
-}
+const holds = (op: string, c: number) => (op === ">" ? c > 0 : op === ">=" ? c >= 0 : op === "<" ? c < 0 : c <= 0);
 
 /**
- * Lee una fecha o fecha y hora ISO. Acepta `T` o espacio, un offset o `Z` (solo con hora) y una
- * zona entre corchetes, que se descarta. Devuelve `undefined` si no es válida.
+ * Esqueleto común de los matchers de fecha y hora.
+ * - `parseValue` lee el value; `parseBound` lee un límite (de un rango, un operador o una igualdad).
+ * - `compare(value, bound)` es negativo, cero o positivo según el value esté antes, igual o después del límite.
+ * - `partial` reconoce un pattern parcial (año, mes, hora) y lo evalúa contra el value.
+ * - `reversed(lo, hi)` indica que un rango cruza el límite (fin de año, medianoche): `12-20..01-05`, `22:00..06:00`.
  */
-function parseIso(text: string): Plain | undefined {
-  const s = text.replace(/\[.*\]$/, "").trim();
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?(Z|[+-]\d{2}(?::?\d{2})?)?)?$/i.exec(s);
-  if (!m) return undefined;
-  const day = `${m[1]}-${m[2]}-${m[3]}`;
-  if (!isRealDate(day)) return undefined;
-  if (m[4] === undefined) return { day };
-  const [h, min, sec = "00", frac = ""] = [m[4], m[5], m[6], m[7]];
-  if (+h > 23 || +min > 59 || +sec > 59) return undefined;
-  let offset: string | undefined;
-  if (m[8]) {
-    offset = m[8].toUpperCase();
-    if (offset !== "Z") {
-      const d = offset.replace(":", "");
-      if (+d.slice(1, 3) > 23 || +(d.slice(3, 5) || "0") > 59) return undefined;
-      offset = `${d[0]}${d.slice(1, 3)}:${d.slice(3, 5) || "00"}`;
-    }
-  }
-  return { day, time: `${h}:${min}:${sec}.${frac.padEnd(9, "0")}`, offset };
-}
-
-/**
- * Como Temporal.PlainDate / PlainDateTime: sin zona ni instante. Ignora el offset y rechaza `Z`
- * (que sí marca un instante).
- */
-function parsePlain(text: string): Plain | undefined {
-  const p = parseIso(text);
-  if (!p || p.offset === "Z") return undefined;
-  return { day: p.day, time: p.time };
-}
-
-const ZERO = "00:00:00.000000000";
-
-/** Compara por día si alguno es solo fecha o si `withTime` es falso; si no, por día y hora. */
-function comparePlain(a: Plain, b: Plain, withTime: boolean): number {
-  const key = (x: Plain) => (withTime && b.time !== undefined ? `${x.day}T${x.time ?? ZERO}` : x.day);
-  const ka = key(a), kb = key(b);
-  return ka < kb ? -1 : ka > kb ? 1 : 0;
-}
-
-function plainMatcher(withTime: boolean): Matcher {
+function temporalMatcher<V, B>(opts: {
+  parseValue: (text: string) => V | undefined;
+  parseBound: (text: string) => B | undefined;
+  compare: (value: V, bound: B) => number;
+  partial?: (pattern: string, value: V) => boolean | undefined;
+  reversed?: (lo: B, hi: B) => boolean;
+}): Matcher {
   return (pattern, value) => {
-    const v = parsePlain(value);
-    if (!v) return false;
+    const v = opts.parseValue(value);
+    if (v === undefined) return false;
     const range = pattern.split("..");
     if (range.length === 2) {
-      const [lo, hi] = range.map(parsePlain);
-      return !!lo && !!hi && comparePlain(v, lo, withTime) >= 0 && comparePlain(v, hi, withTime) <= 0;
+      const lo = opts.parseBound(range[0]);
+      const hi = opts.parseBound(range[1]);
+      if (lo === undefined || hi === undefined) return false;
+      const afterLo = opts.compare(v, lo) >= 0;
+      const beforeHi = opts.compare(v, hi) <= 0;
+      return opts.reversed?.(lo, hi) ? afterLo || beforeHi : afterLo && beforeHi;
     }
     const op = /^(>=|<=|>|<)(.+)$/.exec(pattern);
     if (op) {
-      const bound = parsePlain(op[2]);
-      if (!bound) return false;
-      const c = comparePlain(v, bound, withTime);
-      return op[1] === ">" ? c > 0 : op[1] === ">=" ? c >= 0 : op[1] === "<" ? c < 0 : c <= 0;
+      const bound = opts.parseBound(op[2]);
+      return bound !== undefined && holds(op[1], opts.compare(v, bound));
     }
-    if (/^\d{4}(?:-\d{2})?$/.test(pattern)) return v.day === pattern || v.day.startsWith(`${pattern}-`);
-    const exact = parsePlain(pattern);
-    return !!exact && comparePlain(v, exact, withTime) === 0;
+    const part = opts.partial?.(pattern, v);
+    if (part !== undefined) return part;
+    const exact = opts.parseBound(pattern);
+    return exact !== undefined && opts.compare(v, exact) === 0;
   };
 }
 
+/** ¿El texto trae hora (`2026-12-18T10:30`, `2026-12-18 10:30`)? Si no, es solo una fecha. */
+const hasTime = (text: string) => /^\d{4}-\d{2}-\d{2}[Tt ]\d/.test(text.trim());
+
+/** Año o mes parcial (`2026`, `2026-12`) contra una fecha. */
+function yearMonthPartial(pattern: string, year: number, month: number): boolean | undefined {
+  const m = /^(\d{4})(?:-(\d{2}))?$/.exec(pattern);
+  if (!m) return undefined;
+  return +m[1] === year && (m[2] === undefined || +m[2] === month);
+}
+
+// ---------------------------------------------------------------------------------------------
+// PlainDate y PlainDateTime
+
+type DayOrMoment = { day: Temporal.PlainDate } | { moment: Temporal.PlainDateTime };
+
+/** Límite de PlainDateTime: una fecha compara por día; una fecha con hora, por día y hora. */
+const parseDayOrMoment = (text: string): DayOrMoment | undefined =>
+  hasTime(text)
+    ? tryParse(() => ({ moment: Temporal.PlainDateTime.from(text.trim()) }))
+    : tryParse(() => ({ day: Temporal.PlainDate.from(text.trim()) }));
+
 /**
- * Como Temporal.PlainDate: compara por día. La hora, el offset y la zona del valor se ignoran.
+ * Como Temporal.PlainDate: compara por día. La hora, el offset y la zona del valor se ignoran; `Z` es inválido.
  * Pattern: `2026`, `2026-12`, `2026-12-18`, rango `a..b` (extremos incluidos) u operador `>`, `>=`, `<`, `<=` + fecha.
  */
-const PlainDateSingle: Matcher = plainMatcher(false);
+const PlainDateSingle: Matcher = temporalMatcher<Temporal.PlainDate, Temporal.PlainDate>({
+  parseValue: (t) => tryParse(() => Temporal.PlainDate.from(t.trim())),
+  parseBound: (t) => tryParse(() => Temporal.PlainDate.from(t.trim())),
+  compare: (v, b) => Temporal.PlainDate.compare(v, b),
+  partial: (p, v) => yearMonthPartial(p, v.year, v.month),
+});
 
 /**
  * Como Temporal.PlainDateTime: compara hora de pared, sin zona ni instante (el offset se ignora; `Z` es inválido).
  * Mismos patterns que `PlainDate`. Un límite que es solo fecha compara por día; con hora, por día y hora.
  * Un valor que es solo fecha cuenta como las 00:00.
  */
-const PlainDateTimeSingle: Matcher = plainMatcher(true);
+const PlainDateTimeSingle: Matcher = temporalMatcher<Temporal.PlainDateTime, DayOrMoment>({
+  parseValue: (t) => tryParse(() => Temporal.PlainDateTime.from(t.trim())),
+  parseBound: parseDayOrMoment,
+  compare: (v, b) =>
+    "day" in b ? Temporal.PlainDate.compare(v.toPlainDate(), b.day) : Temporal.PlainDateTime.compare(v, b.moment),
+  partial: (p, v) => yearMonthPartial(p, v.year, v.month),
+});
 
-/** Instante en ms (precisión de milisegundo) de un texto con hora y offset. */
-const instant = (p: Plain): number => Date.parse(`${p.day}T${p.time!.slice(0, 12)}${p.offset}`);
+// ---------------------------------------------------------------------------------------------
+// ZonedDateTime
 
-/** Compara un valor con un límite: por día si es solo fecha, por instante si trae offset, por hora de pared si no. */
-function compareZoned(v: Plain, b: Plain): number {
-  const [x, y] =
-    b.time === undefined ? [v.day, b.day] : b.offset ? [instant(v), instant(b)] : [`${v.day}T${v.time}`, `${b.day}T${b.time}`];
-  return x < y ? -1 : x > y ? 1 : 0;
+interface Zoned {
+  /** Instante. */
+  instant: Temporal.Instant;
+  /** Hora de pared en la zona (u offset) del texto. */
+  wall: Temporal.PlainDateTime;
+}
+
+/** Offset o `Z` al final de la hora, antes de la zona entre corchetes, si el texto lo trae. */
+const OFFSET_AT_END = /(?<=\d)(Z|[+-]\d{2}(?::?\d{2})?)(?:\[[^\]]*\])?$/i;
+
+/** Lee un texto con hora y offset (o `Z`), y opcionalmente zona entre corchetes: un instante con su hora de pared. */
+function parseZoned(text: string): Zoned | undefined {
+  const s = text.trim();
+  if (!hasTime(s)) return undefined;
+  if (s.includes("[")) {
+    const z = tryParse(() => Temporal.ZonedDateTime.from(s));
+    return z && { instant: z.toInstant(), wall: z.toPlainDateTime() };
+  }
+  const offset = OFFSET_AT_END.exec(s)?.[1];
+  if (!offset) return undefined;
+  const instant = tryParse(() => Temporal.Instant.from(s));
+  if (!instant) return undefined;
+  const zone = /^z$/i.test(offset) ? "UTC" : offset.length === 3 ? `${offset}:00` : offset.replace(/^([+-]\d{2})(\d{2})$/, "$1:$2");
+  return { instant, wall: instant.toZonedDateTimeISO(zone).toPlainDateTime() };
+}
+
+type ZonedBound = { day: Temporal.PlainDate } | { instant: Temporal.Instant } | { wall: Temporal.PlainDateTime };
+
+/** Límite: fecha (por día), hora con offset o `Z` (por instante) u hora sin offset (por hora de pared). */
+function parseZonedBound(text: string): ZonedBound | undefined {
+  const s = text.trim();
+  if (!hasTime(s)) return tryParse(() => ({ day: Temporal.PlainDate.from(s) }));
+  const z = parseZoned(s);
+  if (z) return { instant: z.instant };
+  return tryParse(() => ({ wall: Temporal.PlainDateTime.from(s) }));
 }
 
 /**
- * Como Temporal.ZonedDateTime: un instante con su zona. El valor debe traer hora y offset
- * (`2026-12-18T10:30:00-03:00[America/Santiago]`); la zona entre corchetes es opcional.
+ * Como Temporal.ZonedDateTime: un instante con su zona. El valor debe traer hora y offset (o `Z`),
+ * por ejemplo `2026-12-18T23:30:00-03:00[America/Santiago]`; la zona entre corchetes es opcional y, si está, se valida
+ * (el offset debe corresponder a la zona).
  * Pattern: `2026`, `2026-12`, `2026-12-18` (por el día escrito en la zona del valor), rango `a..b`
  * u operador `>`, `>=`, `<`, `<=`. Un límite solo fecha compara por día; con offset o `Z`, por instante
  * (da igual la zona en que esté escrito); con hora y sin offset, por hora de pared de la zona del valor.
  */
-const ZonedDateTimeSingle: Matcher = (pattern, value) => {
-  const v = parseIso(value);
-  if (!v || !v.time || !v.offset) return false;
-  const range = pattern.split("..");
-  if (range.length === 2) {
-    const [lo, hi] = range.map(parseIso);
-    return !!lo && !!hi && compareZoned(v, lo) >= 0 && compareZoned(v, hi) <= 0;
-  }
-  const op = /^(>=|<=|>|<)(.+)$/.exec(pattern);
-  if (op) {
-    const bound = parseIso(op[2]);
-    if (!bound) return false;
-    const c = compareZoned(v, bound);
-    return op[1] === ">" ? c > 0 : op[1] === ">=" ? c >= 0 : op[1] === "<" ? c < 0 : c <= 0;
-  }
-  if (/^\d{4}(?:-\d{2})?$/.test(pattern)) return v.day === pattern || v.day.startsWith(`${pattern}-`);
-  const exact = parseIso(pattern);
-  return !!exact && compareZoned(v, exact) === 0;
-};
+const ZonedDateTimeSingle: Matcher = temporalMatcher<Zoned, ZonedBound>({
+  parseValue: parseZoned,
+  parseBound: parseZonedBound,
+  compare: (v, b) =>
+    "day" in b
+      ? Temporal.PlainDate.compare(v.wall.toPlainDate(), b.day)
+      : "instant" in b
+        ? Temporal.Instant.compare(v.instant, b.instant)
+        : Temporal.PlainDateTime.compare(v.wall, b.wall),
+  partial: (p, v) => yearMonthPartial(p, v.wall.year, v.wall.month),
+});
+
+// ---------------------------------------------------------------------------------------------
+// PlainYearMonth, PlainMonthDay y PlainTime
 
 /**
- * Matcher sobre una clave ordenable como texto (`YYYY-MM` o `MM-DD`).
- * `parse` lee un valor o un límite; `partial` reconoce un pattern parcial (año, mes) y lo compara con la clave.
- * Con `wrap`, un rango cuyo inicio es mayor que su fin cruza el fin de año (`12-20..01-05`).
- */
-function keyedMatcher(
-  parse: (text: string) => string | undefined,
-  partial: (pattern: string, key: string) => boolean | undefined,
-  wrap = false,
-): Matcher {
-  return (pattern, value) => {
-    const v = parse(value);
-    if (v === undefined) return false;
-    const range = pattern.split("..");
-    if (range.length === 2) {
-      const [lo, hi] = range.map(parse);
-      if (lo === undefined || hi === undefined) return false;
-      return wrap && lo > hi ? v >= lo || v <= hi : v >= lo && v <= hi;
-    }
-    const op = /^(>=|<=|>|<)(.+)$/.exec(pattern);
-    if (op) {
-      const bound = parse(op[2]);
-      if (bound === undefined) return false;
-      return op[1] === ">" ? v > bound : op[1] === ">=" ? v >= bound : op[1] === "<" ? v < bound : v <= bound;
-    }
-    const part = partial(pattern, v);
-    if (part !== undefined) return part;
-    const exact = parse(pattern);
-    return exact !== undefined && exact === v;
-  };
-}
-
-/** `YYYY-MM`, o una fecha o fecha con hora cuyo día se ignora (como Temporal.PlainYearMonth.from). */
-function parseYearMonth(text: string): string | undefined {
-  const m = /^(\d{4})-(\d{2})$/.exec(text.trim());
-  if (m) return +m[2] >= 1 && +m[2] <= 12 ? text.trim() : undefined;
-  return parsePlain(text)?.day.slice(0, 7);
-}
-
-/** `MM-DD` o `--MM-DD`, o una fecha o fecha con hora cuyo año se ignora (como Temporal.PlainMonthDay.from). */
-function parseMonthDay(text: string): string | undefined {
-  const m = /^(?:--)?(\d{2})-(\d{2})$/.exec(text.trim());
-  if (!m) return parsePlain(text)?.day.slice(5);
-  const key = `${m[1]}-${m[2]}`;
-  // 2000 es bisiesto: acepta el 29 de febrero, como Temporal.
-  return isRealDate(`2000-${key}`) ? key : undefined;
-}
-
-/**
- * Como Temporal.PlainYearMonth: un mes de un año. Valor: `2026-12` (o una fecha, sin su día).
+ * Como Temporal.PlainYearMonth: un mes de un año. Valor: `2026-12` (o una fecha o fecha con hora, sin su día).
  * Pattern: `2026` (el año), `2026-12`, rango `2026-01..2026-06` u operador `>`, `>=`, `<`, `<=` + mes.
  */
-const PlainYearMonthSingle: Matcher = keyedMatcher(parseYearMonth, (pattern, key) =>
-  /^\d{4}$/.test(pattern) ? key.startsWith(`${pattern}-`) : undefined,
-);
+const PlainYearMonthSingle: Matcher = temporalMatcher<Temporal.PlainYearMonth, Temporal.PlainYearMonth>({
+  parseValue: (t) => tryParse(() => Temporal.PlainYearMonth.from(t.trim())),
+  parseBound: (t) => tryParse(() => Temporal.PlainYearMonth.from(t.trim())),
+  compare: (v, b) => Temporal.PlainYearMonth.compare(v, b),
+  partial: (p, v) => (/^\d{4}$/.test(p) ? v.year === +p : undefined),
+});
+
+/** Clave ordenable de un PlainMonthDay (Temporal no trae `compare` para este tipo): `MM-DD`. */
+const monthDayKey = (md: Temporal.PlainMonthDay) => md.toString().replace(/^--/, "").slice(0, 5);
 
 /**
  * Como Temporal.PlainMonthDay: un día de un mes, sin año. Valor: `12-18` o `--12-18` (o una fecha, sin su año).
  * Pattern: `12` (el mes), `12-18`, rango `12-20..01-05` (si el inicio es mayor que el fin, cruza el fin de año)
  * u operador `>`, `>=`, `<`, `<=` + día. Los operadores comparan dentro del año calendario, sin cruzar.
  */
-const PlainMonthDaySingle: Matcher = keyedMatcher(
-  parseMonthDay,
-  (pattern, key) => (/^(0[1-9]|1[0-2])$/.test(pattern) ? key.startsWith(`${pattern}-`) : undefined),
-  true,
-);
-
-/** `HH:MM[:SS[.f]]` (con `T` opcional), o una fecha con hora cuya fecha se ignora (como Temporal.PlainTime.from). */
-function parseTime(text: string): string | undefined {
-  const m = /^T?(\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?$/.exec(text.trim());
-  if (!m) return parsePlain(text)?.time;
-  const [h, min, sec = "00", frac = ""] = [m[1], m[2], m[3], m[4]];
-  if (+h > 23 || +min > 59 || +sec > 59) return undefined;
-  return `${h}:${min}:${sec}.${frac.padEnd(9, "0")}`;
-}
+const PlainMonthDaySingle: Matcher = temporalMatcher<string, string>({
+  parseValue: (t) => tryParse(() => monthDayKey(Temporal.PlainMonthDay.from(t.trim()))),
+  parseBound: (t) => tryParse(() => monthDayKey(Temporal.PlainMonthDay.from(t.trim()))),
+  compare: (v, b) => (v < b ? -1 : v > b ? 1 : 0),
+  partial: (p, v) => (/^(0[1-9]|1[0-2])$/.test(p) ? v.startsWith(`${p}-`) : undefined),
+  reversed: (lo, hi) => lo > hi,
+});
 
 /**
  * Como Temporal.PlainTime: una hora de pared, sin fecha ni zona. Valor: `10:30`, `10:30:15.5` o una fecha con hora
@@ -234,11 +215,16 @@ function parseTime(text: string): string | undefined {
  * rango `a..b` (si el inicio es mayor que el fin, cruza la medianoche: `22:00..06:00`) u operador `>`, `>=`, `<`, `<=`.
  * Los operadores comparan dentro del día, sin cruzar.
  */
-const PlainTimeSingle: Matcher = keyedMatcher(
-  parseTime,
-  (pattern, key) => (/^([01]\d|2[0-3])$/.test(pattern) ? key.startsWith(`${pattern}:`) : undefined),
-  true,
-);
+const PlainTimeSingle: Matcher = temporalMatcher<Temporal.PlainTime, Temporal.PlainTime>({
+  parseValue: (t) => tryParse(() => Temporal.PlainTime.from(t.trim())),
+  parseBound: (t) => tryParse(() => Temporal.PlainTime.from(t.trim())),
+  compare: (v, b) => Temporal.PlainTime.compare(v, b),
+  partial: (p, v) => (/^([01]\d|2[0-3])$/.test(p) ? v.hour === +p : undefined),
+  reversed: (lo, hi) => Temporal.PlainTime.compare(lo, hi) > 0,
+});
+
+// ---------------------------------------------------------------------------------------------
+// PlainZoned
 
 /** Offset normalizado (`Z` y `UTC` quedan como `+00:00`, `-0300` como `-03:00`), o `undefined` si no es uno. */
 function normOffset(text: string): string | undefined {
@@ -251,11 +237,7 @@ function normOffset(text: string): string | undefined {
 
 /** Zona IANA en su escritura canónica (`america/santiago` → `America/Santiago`), o `undefined` si no existe. */
 function canonicalZone(id: string): string | undefined {
-  try {
-    return new Intl.DateTimeFormat("en", { timeZone: id }).resolvedOptions().timeZone;
-  } catch {
-    return undefined;
-  }
+  return tryParse(() => Temporal.ZonedDateTime.from(`2020-01-01T00:00[${id.trim()}]`).timeZoneId);
 }
 
 interface Zone {
@@ -272,13 +254,14 @@ interface Zone {
  */
 function parseZone(text: string): Zone | undefined {
   const s = text.trim();
-  const bracket = /\[([^\]]+)\]\s*$/.exec(s);
-  if (bracket) {
-    const id = canonicalZone(bracket[1]);
-    return id ? { id, offset: parseIso(s)?.offset && normOffset(parseIso(s)!.offset!) } : undefined;
+  if (s.includes("[")) {
+    const z = tryParse(() => Temporal.ZonedDateTime.from(s));
+    return z && { id: z.timeZoneId, offset: normOffset(z.offset) };
   }
-  const iso = parseIso(s);
-  if (iso) return iso.offset ? { offset: normOffset(iso.offset) } : undefined;
+  if (hasTime(s)) {
+    const offset = OFFSET_AT_END.exec(s)?.[1];
+    return offset && tryParse(() => Temporal.Instant.from(s)) ? { offset: normOffset(offset) } : undefined;
+  }
   const offset = normOffset(s);
   if (offset) return { offset };
   const id = canonicalZone(s);
@@ -302,18 +285,20 @@ const PlainZonedSingle: Matcher = (pattern, value) => {
 /**
  * Lógica en el pattern: `||` es OR y un espacio es AND; AND se evalúa antes que OR.
  * `">=2026-01-01 <=2026-12-31"` pide las dos condiciones; `"es || en"` pide una u otra;
- * `"a b || c"` es `(a AND b) OR c`. Un pattern que coincide entero, tal cual, también vale
- * (así un valor literal con espacios, o una fecha escrita `2026-12-18 10:30`, siguen funcionando).
- * Se tolera un espacio entre un operador y su valor (`> 2026-12-18`) y entre fecha y hora.
+ * `"a b || c"` es `(a AND b) OR c`. En `literal` y `locale`, un pattern que coincide entero, tal cual, también
+ * vale (así un valor con espacios sigue funcionando). Se tolera un espacio entre un operador y su valor
+ * (`> 2026-12-18`) y entre fecha y hora (`2026-12-18 10:30`).
  * Aplica a todos los matchers incluidos; un matcher propio (una función en `type`) recibe el pattern tal cual.
  */
-export function withLogic(matcher: Matcher): Matcher {
+export function withLogic(matcher: Matcher, { whole = false }: { whole?: boolean } = {}): Matcher {
   return (pattern, value) => {
-    if (matcher(pattern, value)) return true;
-    if (!pattern.includes("||") && !/\s/.test(pattern.trim())) return false;
+    // `whole`: el pattern entero también vale tal cual (un texto literal con espacios). Los tipos de fecha no
+    // lo hacen: Temporal lee "2026-12-01 2026" como fecha y hora, y eso taparía el AND.
+    if (whole && matcher(pattern, value)) return true;
     const tidy = pattern
       .replace(/(>=|<=|>|<)\s+/g, "$1")
-      .replace(/(\d{4}-\d{2}-\d{2})\s+(?=\d{2}:)/g, "$1T");
+      .replace(/(\d{4}-\d{2}-\d{2})\s+(?=\d{2}:)/g, "$1T")
+      .trim();
     return tidy
       .split("||")
       .map((term) => term.trim())
@@ -322,8 +307,8 @@ export function withLogic(matcher: Matcher): Matcher {
   };
 }
 
-export const literal: Matcher = withLogic(literalSingle);
-export const locale: Matcher = withLogic(localeSingle);
+export const literal: Matcher = withLogic(literalSingle, { whole: true });
+export const locale: Matcher = withLogic(localeSingle, { whole: true });
 export const PlainDate: Matcher = withLogic(PlainDateSingle);
 export const PlainDateTime: Matcher = withLogic(PlainDateTimeSingle);
 export const ZonedDateTime: Matcher = withLogic(ZonedDateTimeSingle);

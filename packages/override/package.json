@@ -6,7 +6,7 @@
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "build": "bun build src/override.ts --outdir dist --target node && tsc -p tsconfig.build.json"
+    "build": "bun build src/override.ts --outdir dist --target node --packages external && tsc -p tsconfig.build.json"
   },
   "devDependencies": {
     "ajv": "^8.17.1",
@@ -33,5 +33,8 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "dependencies": {
+    "temporal-polyfill": "^1.0.9"
   }
 }

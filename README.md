@@ -501,7 +501,7 @@ El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros n
 
 ## override.js
 
-Implementación de referencia del algoritmo en `packages/override/src/override.ts`, sin dependencias en tiempo de ejecución.
+Implementación de referencia del algoritmo en `packages/override/src/override.ts`. Su única dependencia en tiempo de ejecución es [`temporal-polyfill`](https://github.com/fullcalendar/temporal-polyfill), que usan los matchers de fecha y hora.
 
 ```ts
 import { override } from "./packages/override/src/override.ts";
@@ -587,7 +587,7 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku
 
 #### `type: "PlainDate"` y `type: "PlainDateTime"`
 
-Siguen la semántica de `Temporal.PlainDate` y `Temporal.PlainDateTime`: fechas de calendario y horas de pared, sin zona ni instante. No dependen de Temporal.
+Siguen la semántica de `Temporal.PlainDate` y `Temporal.PlainDateTime`: fechas de calendario y horas de pared, sin zona ni instante.
 
 - Valor: `2026-12-18`, `2026-12-18T10:30:00` o `2026-12-18 08:00`. El offset y la zona entre corchetes se ignoran; `Z` es inválido, porque marca un instante.
 - `PlainDate` compara solo el día: la hora del valor y de los límites no cuenta.
@@ -614,7 +614,7 @@ Sigue a `Temporal.ZonedDateTime`: un instante con su zona. El valor debe traer h
 | `a..b` | Rango con ambos extremos incluidos. |
 | `>x`, `>=x`, `<x`, `<=x` | Comparación contra una fecha o una fecha con hora. |
 
-Un límite que es solo fecha compara por día; con offset o `Z`, por instante; con hora y sin offset, por hora de pared de la zona del valor. Un valor sin hora u offset nunca coincide. La precisión del instante es de milisegundos.
+Un límite que es solo fecha compara por día; con offset o `Z`, por instante; con hora y sin offset, por hora de pared de la zona del valor. Un valor sin hora u offset nunca coincide. La precisión del instante es de nanosegundos.
 
 #### `type: "PlainYearMonth"`, `"PlainMonthDay"` y `"PlainTime"`
 
@@ -654,6 +654,15 @@ En todos los matchers incluidos, un pattern puede combinar condiciones. `||` es 
 - Un pattern que coincide entero, tal cual, también vale: un valor `literal` con espacios (`Talla grande`) sigue funcionando. Un solo `|` no tiene significado especial.
 - AND sirve sobre todo para rangos y operadores: dos textos distintos en `literal` (`a b`) nunca pueden coincidir a la vez.
 - Un matcher propio (una función en `type`) recibe el pattern tal cual. Para darle esta lógica, envuélvelo con `withLogic(matcher)`.
+
+#### Temporal (`temporal-polyfill`)
+
+Los matchers de fecha y hora (`PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime` y `PlainZoned`) leen los textos con Temporal, a través de [`temporal-polyfill`](https://github.com/fullcalendar/temporal-polyfill), y funcionan igual en cualquier entorno, haya o no `Temporal` nativo. Eso les da:
+
+- Calendario real: `2026-02-30`, `2025-02-29` o el mes 13 nunca coinciden; `02-29` sí es un día válido.
+- Precisión de nanosegundos, incluso en `ZonedDateTime`.
+- Formatos ISO completos, incluida la coma decimal y `T` en minúscula.
+- `ZonedDateTime` y `PlainZoned` validan que el offset corresponda a la zona entre corchetes: `2026-12-18T23:30:00-04:00[America/Santiago]` es inválido, porque en diciembre Santiago está en `-03:00`.
 
 ### Tipos exportados
 
