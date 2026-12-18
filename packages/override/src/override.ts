@@ -7,6 +7,19 @@ export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMont
 
 export type Operation = "override" | "replace" | "sum" | "subtract" | "multiply" | "divide" | "customize";
 
+/**
+ * Reducer propio de una dimensión (solo en código: no es JSON). Recibe el valor acumulado
+ * y el operando del override, y devuelve el nuevo valor.
+ */
+export type Reducer = (current: any, operand: any, ctx: ReducerContext) => unknown;
+
+export interface ReducerContext {
+  key: string;
+  /** Tipo simbólico declarado en `entity.types`. */
+  type: string | undefined;
+  when: Record<string, string>;
+}
+
 export interface Option {
   value: string;
   label?: string;
@@ -24,8 +37,9 @@ export interface Dimension {
    * Sin `type`, la comparación es literal.
    */
   type?: string | Matcher;
-  behavior: Operation;
-  operations?: Record<string, Operation>;
+  /** Operación estándar, o un reducer `(a, b) => c` propio (extensión de override.js). */
+  behavior: Operation | Reducer;
+  operations?: Record<string, Operation | Reducer>;
   min: number;
   max: number;
   default?: string[];
@@ -83,6 +97,7 @@ export type TraceStep =
       from: unknown;
       to: unknown;
     }
+  | { step: "reducer"; key: string; when: Record<string, string>; index: number; operand: unknown; from: unknown; to: unknown }
   | { step: "customization"; dimension: string; chosen: string[] };
 
 export interface OverrideResult {
@@ -178,12 +193,15 @@ function completeSelection(
   return { selection, incomplete };
 }
 
-function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key: string): Operation {
+function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key: string): Operation | Reducer {
   const ops = Object.keys(ov.when).map((dk) => {
     const d = behavior.dimensions.find((x) => x.key === dk)!;
     return d.operations?.[key] ?? d.behavior;
   });
-  const arithmetic = ops.find((o) => ARITHMETIC.has(o));
+  // Un reducer propio manda sobre las operaciones estándar.
+  const reducer = ops.find((o): o is Reducer => typeof o === "function");
+  if (reducer) return reducer;
+  const arithmetic = ops.find((o) => ARITHMETIC.has(o as string)) as Operation | undefined;
   const type = entity.types?.[key];
   // Numéricos y tipos personalizados admiten aritmética; text, color, etc. no.
   if (arithmetic && type !== undefined && !PLAIN.has(type)) return arithmetic;
@@ -217,6 +235,7 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
   for (const { ov, index } of bySpecificity) {
     for (const [k, v] of Object.entries(ov.values)) {
       const op = operationFor(entity, behavior, ov, k);
+      if (typeof op === "function") continue;
       const from = structuredClone(values[k]);
       if (op === "replace") values[k] = structuredClone(v);
       else if (op === "override") {
@@ -231,7 +250,7 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
     for (const { ov, index } of matched) {
       for (const [k, v] of Object.entries(ov.values)) {
         const op = operationFor(entity, behavior, ov, k);
-        if (!phase.includes(op)) continue;
+        if (typeof op === "function" || !phase.includes(op)) continue;
         const from = values[k];
         const type = entity.types?.[k];
         let to = options.operate?.({ operation: op as ArithmeticOperation, key: k, type, current: from, operand: v, when: ov.when });
@@ -244,6 +263,17 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
         values[k] = to;
         emit({ step: op as "sum", key: k, when: ov.when, index, operand: v, from, to: values[k] });
       }
+    }
+  }
+
+  // Fase 4: reducers propios, en orden de lista, sobre el resultado de las fases anteriores.
+  for (const { ov, index } of matched) {
+    for (const [k, v] of Object.entries(ov.values)) {
+      const op = operationFor(entity, behavior, ov, k);
+      if (typeof op !== "function") continue;
+      const from = values[k];
+      values[k] = op(from, v, { key: k, type: entity.types?.[k], when: ov.when });
+      emit({ step: "reducer", key: k, when: ov.when, index, operand: v, from, to: values[k] });
     }
   }
 

@@ -228,3 +228,7 @@ override(entity, behavior, picked, {
       : undefined,
 });
 ```
+
+### `behavior` como reducer
+
+En código, `dimensions[].behavior` (y `operations[clave]`) puede ser una función `(current, operand, { key, type, when }) => nuevo` que se usa como reducer de esa dimensión. Se ejecuta después de las operaciones estándar, en el orden de la lista de overrides, y no depende de `types`. Si una dimensión que coincide tiene reducer, manda sobre las operaciones estándar de las otras. No es JSON: el schema sigue exigiendo los nombres de operación.

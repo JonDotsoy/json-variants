@@ -319,3 +319,21 @@ test("operate devuelve undefined: aritmética por defecto con números", () => {
   const e: any = { ...money, defaults: { precio: 10 }, overrides: [{ when: { talla: "L" }, values: { precio: 5 } }] };
   assert.equal(override(e, mb, { talla: ["L"] }, { operate: () => undefined }).values.precio, 15);
 });
+
+test("behavior como función: reducer propio de la dimensión", () => {
+  const b: any = {
+    kind: "override/behavior", id: "mb",
+    dimensions: [{
+      key: "talla", min: 1, max: 1, options: [{ value: "L" }],
+      behavior: (a: any, b: any) => ({ ...a, value: a.value + b.value }),
+    }],
+  };
+  const e: any = {
+    kind: "override/entity", id: "m", behavior: "mb",
+    defaults: { precio: { currency: { currency: "CLT", value: 50000 } }.currency, titulo: "x" },
+    overrides: [{ when: { talla: "L" }, values: { precio: { value: 5000 } } }],
+  };
+  const r = override(e, b, { talla: ["L"] });
+  assert.deepEqual(r.values.precio, { currency: "CLT", value: 55000 });
+  assert.equal(r.trace.some((t) => t.step === "reducer"), true);
+});
