@@ -1,0 +1,341 @@
+// Demos visuales de los casos de uso. Cada demo define sus documentos override.json
+// y los resuelve en vivo con override.js: todo lo que se ve sale de override().
+import { override } from "./lib/override.js";
+
+const h = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const opt = (value, label, extra) => ({ value, label, ...extra });
+const dim = (key, label, behavior, options, def, { max = 1, min = 1, type } = {}) =>
+  ({ key, label, behavior, ...(type ? { type } : {}), min, max, default: def, options });
+const clp = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+
+// Un selector por dimensión, generado desde el documento de comportamiento.
+// decorate(d, o, chip) permite agregar una muestra de color o marcar opciones agotadas.
+function controls(behavior, picked, onChange, decorate) {
+  const root = h("div", "uc-controls");
+  const refresh = () => root.querySelectorAll("input").forEach((i) => (i.checked = (picked[i.dataset.k] ?? []).includes(i.value)));
+  for (const d of behavior.dimensions) {
+    const group = h("fieldset", "uc-group");
+    group.append(h("legend", null, d.label));
+    for (const o of d.options.filter((o) => o.available !== false)) {
+      const multi = d.max > 1;
+      const chip = h("label", "uc-chip");
+      const input = h("input");
+      input.type = multi ? "checkbox" : "radio";
+      input.name = `${behavior.id}-${d.key}`;
+      input.value = o.value;
+      input.dataset.k = d.key;
+      input.addEventListener("change", () => {
+        const now = new Set(multi ? picked[d.key] ?? [] : []);
+        if (input.checked) now.add(o.value);
+        else now.delete(o.value);
+        if (now.size > d.max) { input.checked = false; return; }
+        picked[d.key] = [...now];
+        onChange();
+        refresh();
+      });
+      const span = h("span", null, o.label);
+      chip.append(input, span);
+      decorate?.(d, o, chip);
+      group.append(chip);
+    }
+    root.append(group);
+  }
+  refresh();
+  return root;
+}
+
+// Lista los overrides de la entidad y marca los que coinciden con la selección.
+function matchPanel() {
+  const root = h("div", "uc-matches");
+  root.update = (entity, result) => {
+    root.replaceChildren(h("p", "uc-matches-title", "Overrides de la entidad"));
+    entity.overrides.forEach((o) => {
+      const hit = Object.entries(o.when).every(([k, v]) => (result.selection[k] ?? []).includes(v));
+      const row = h("div", "uc-rule" + (hit ? " hit" : ""));
+      row.append(h("span", "uc-rule-mark", hit ? "✓" : ""));
+      const when = h("span", "uc-rule-when");
+      for (const [k, v] of Object.entries(o.when)) when.append(h("code", null, `${k}: ${v}`));
+      row.append(when, h("span", "uc-rule-arrow", "→"), h("span", "uc-rule-keys", Object.keys(o.values).join(", ")));
+      root.append(row);
+    });
+  };
+  return root;
+}
+
+function docs(entity, behavior) {
+  const det = h("details", "uc-docs");
+  det.append(h("summary", null, "Ver los documentos override.json"));
+  for (const [title, doc] of [["Entidad", entity], ["Comportamiento", behavior]]) {
+    det.append(h("h4", null, title));
+    const pre = h("pre");
+    pre.append(h("code", null, JSON.stringify(doc, null, 2)));
+    det.append(pre);
+  }
+  return det;
+}
+
+/* ---------- 1. Sitio web: región, idioma y tema ---------- */
+function siteDemo(host) {
+  const behavior = {
+    kind: "override/behavior", id: "sitio", label: "Sitio web",
+    dimensions: [
+      dim("idioma", "Idioma", "override", [opt("es", "Español"), opt("en", "English"), opt("pt", "Português")], ["es"], { type: "locale" }),
+      dim("region", "Región", "override", [opt("cl", "🇨🇱 Chile"), opt("es", "🇪🇸 España"), opt("us", "🇺🇸 EE. UU.")], ["cl"]),
+      dim("tema", "Tema", "override", [opt("claro", "☀️ Claro"), opt("oscuro", "🌙 Oscuro")], ["claro"]),
+    ],
+  };
+  const entity = {
+    kind: "override/entity", id: "portada", behavior: "sitio",
+    defaults: {
+      menu: ["Tienda", "Origen", "Contacto"],
+      titulo: "Café de especialidad", bajada: "Tostado en Santiago, directo a tu casa.",
+      producto: "Blend de la casa · 250 g", cta: "Agregar al carro",
+      banner: "Despacho gratis sobre $40.000", precio: 9990, moneda: "CLP",
+      fondo: "#fbf7f2", superficie: "#ffffff", texto: "#2a1d14", suave: "#7a6a5e", acento: "#b4532a",
+    },
+    overrides: [
+      { when: { idioma: "en" }, values: { menu: ["Shop", "Origin", "Contact"], titulo: "Specialty coffee", bajada: "Roasted in Santiago, delivered to your door.", producto: "House blend · 250 g", cta: "Add to cart", banner: "Free shipping over $40,000" } },
+      { when: { idioma: "pt" }, values: { menu: ["Loja", "Origem", "Contato"], titulo: "Café especial", bajada: "Torrado em Santiago, direto na sua casa.", producto: "Blend da casa · 250 g", cta: "Adicionar ao carrinho", banner: "Frete grátis acima de $40.000" } },
+      { when: { region: "es" }, values: { precio: 11.5, moneda: "EUR", banner: "Envío gratis en la península" } },
+      { when: { region: "us" }, values: { precio: 12.9, moneda: "USD", banner: "Free shipping over $50" } },
+      { when: { region: "es", idioma: "en" }, values: { banner: "Free shipping on the peninsula" } },
+      { when: { region: "us", idioma: "es" }, values: { banner: "Envío gratis sobre US$ 50 · Tienda en español" } },
+      { when: { tema: "oscuro" }, values: { fondo: "#17120e", superficie: "#221a14", texto: "#f3ebe3", suave: "#b3a497", acento: "#e8935f" } },
+    ],
+  };
+  const picked = { idioma: ["es"], region: ["cl"], tema: ["claro"] };
+
+  const browser = h("div", "uc-browser");
+  const bar = h("div", "uc-browser-bar");
+  const url = h("span", "uc-browser-url");
+  bar.append(h("i"), h("i"), h("i"), url);
+  const page = h("div", "uc-site");
+  const banner = h("div", "uc-site-banner");
+  const nav = h("div", "uc-site-nav");
+  const hero = h("div", "uc-site-hero");
+  const text = h("div");
+  const title = h("h4", "uc-site-title"), lead = h("p", "uc-site-lead");
+  const card = h("div", "uc-site-card");
+  const prod = h("span"), price = h("strong", "uc-site-price"), cta = h("span", "uc-site-cta");
+  card.append(prod, price, cta);
+  text.append(title, lead, card);
+  const art = h("div", "uc-site-art");
+  art.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M40 22c-6 8 6 10 0 18M58 18c-6 8 6 10 0 18M76 22c-6 8 6 10 0 18" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/><path d="M22 50h76v20a32 32 0 0 1-32 32h-12a32 32 0 0 1-32-32z" fill="currentColor"/><path d="M98 56h6a12 12 0 0 1 0 24h-8" stroke="currentColor" stroke-width="7" fill="none"/><ellipse cx="60" cy="108" rx="44" ry="5" fill="currentColor" opacity=".25"/></svg>`;
+  hero.append(text, art);
+  page.append(banner, nav, hero);
+  browser.append(bar, page);
+  const matches = matchPanel();
+
+  const render = () => {
+    const r = override(entity, behavior, picked);
+    const v = r.values, s = r.selection;
+    const locale = `${s.idioma[0]}-${s.region[0].toUpperCase()}`;
+    let p = String(v.precio);
+    try { p = new Intl.NumberFormat(locale, { style: "currency", currency: v.moneda }).format(v.precio); } catch {}
+    url.textContent = `cafesur.com/${s.region[0]}/${s.idioma[0]}`;
+    browser.style.cssText = `--bg:${v.fondo};--sf:${v.superficie};--tx:${v.texto};--mu:${v.suave};--ac:${v.acento}`;
+    banner.textContent = v.banner;
+    nav.replaceChildren(h("b", null, "☕ Café Sur"), ...v.menu.map((m) => h("span", null, m)));
+    title.textContent = v.titulo;
+    lead.textContent = v.bajada;
+    prod.textContent = v.producto;
+    price.textContent = p;
+    cta.textContent = v.cta;
+    matches.update(entity, r);
+  };
+  host.append(controls(behavior, picked, render), browser, matches, docs(entity, behavior));
+  render();
+}
+
+/* ---------- 2. Galería de productos ---------- */
+const SHAPES = {
+  camisa: (c) => `<path d="M60 40 L92 24 Q120 44 148 24 L180 40 L206 86 L178 100 L170 82 L170 196 L70 196 L70 82 L62 100 L34 86 Z" fill="${c}" stroke="rgba(0,0,0,.22)" stroke-width="2"/><path d="M92 24 L120 60 L148 24" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/><path d="M120 60 V190" stroke="rgba(0,0,0,.15)" stroke-width="2"/><g fill="rgba(0,0,0,.3)"><circle cx="126" cy="80" r="2.5"/><circle cx="126" cy="105" r="2.5"/><circle cx="126" cy="130" r="2.5"/><circle cx="126" cy="155" r="2.5"/></g><rect x="138" y="76" width="20" height="18" rx="2" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="2"/>`,
+  zapato: (c) => `<path d="M28 150 L30 100 Q78 108 104 80 L126 98 Q162 104 196 128 Q216 140 216 160 L216 168 L28 168 Z" fill="${c}" stroke="rgba(0,0,0,.22)" stroke-width="2"/><path d="M104 80 L126 98 M98 92 L120 104 M92 100 L114 110" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"/><path d="M30 140 Q120 146 214 150" stroke="rgba(0,0,0,.18)" stroke-width="2" fill="none"/><rect x="26" y="166" width="192" height="14" rx="5" fill="#3a2e28"/>`,
+  cama: (c) => `<rect x="22" y="56" width="196" height="50" rx="10" fill="${c}" stroke="rgba(0,0,0,.22)" stroke-width="2"/><rect x="22" y="100" width="196" height="58" rx="6" fill="${c}" stroke="rgba(0,0,0,.22)" stroke-width="2" filter="brightness(1.08)"/><path d="M22 120 H218" stroke="rgba(255,255,255,.5)" stroke-width="10"/><rect x="34" y="70" width="58" height="24" rx="10" fill="rgba(255,255,255,.75)"/><rect x="100" y="70" width="58" height="24" rx="10" fill="rgba(255,255,255,.75)"/><rect x="26" y="158" width="10" height="24" rx="2" fill="#5b4636"/><rect x="204" y="158" width="10" height="24" rx="2" fill="#5b4636"/>`,
+};
+// Cada vista de la galería encuadra la misma ilustración de otra forma.
+const FRAMES = { Frente: "", Detalle: "translate(120 100) scale(2.1) translate(-135 -95)", Espalda: "translate(240 0) scale(-1 1)" };
+const shade = (hex, n) => "#" + [1, 3, 5].map((i) => Math.max(0, Math.min(255, parseInt(hex.slice(i, i + 2), 16) + n)).toString(16).padStart(2, "0")).join("");
+const COLORS = {
+  camisa: { blanco: ["Blanco", "#f1f1ee"], celeste: ["Celeste", "#a9c8e8"], azul: ["Azul marino", "#2c3e66"], rojo: ["Burdeo", "#8e2a35"] },
+  zapato: { negro: ["Negro", "#2a2a2e"], cafe: ["Café", "#7a4b2a"], blanco: ["Blanco", "#f1f1ee"] },
+  cama: { gris: ["Gris", "#9aa0a8"], beige: ["Beige", "#dcc8a6"], verde: ["Verde salvia", "#7fa28c"] },
+};
+// Un override por color: cambia el tono, el sku y la galería de imágenes.
+const colorOverrides = (p, sku) =>
+  Object.entries(COLORS[p]).map(([value, [, hex]]) => ({
+    when: { color: value },
+    values: { tono: hex, sku: `${sku}-${value.slice(0, 3).toUpperCase()}`, galeria: Object.keys(FRAMES).map((vista, i) => ({ vista, src: `${p}/${value}-${i + 1}.jpg`, tono: shade(hex, i ? -10 * i : 0) })) },
+  }));
+const colorDim = (p) => dim("color", "Color", "override", Object.entries(COLORS[p]).map(([v, [l, hex]]) => opt(v, l, { hex })), [Object.keys(COLORS[p])[0]]);
+const sizes = (list) => list.map((s) => opt(s, s));
+const PRODUCTS = {
+  camisa: {
+    label: "👔 Camisa",
+    behavior: { kind: "override/behavior", id: "ropa", label: "Ropa", dimensions: [colorDim("camisa"), dim("talla", "Talla", "override", sizes(["S", "M", "L", "XL"]), ["M"])] },
+    entity: { kind: "override/entity", id: "camisa-oxford", behavior: "ropa",
+      defaults: { forma: "camisa", titulo: "Camisa oxford", precio: 24990, stock: 14, escala: 1, medidas: "Pecho 102 cm · Largo 74 cm", material: "100% algodón" },
+      overrides: [...colorOverrides("camisa", "CAM-OXF"),
+        { when: { talla: "S" }, values: { escala: 0.88, medidas: "Pecho 96 cm · Largo 71 cm" } },
+        { when: { talla: "L" }, values: { escala: 1.06, medidas: "Pecho 108 cm · Largo 76 cm" } },
+        { when: { talla: "XL" }, values: { precio: 26990, stock: 3, escala: 1.12, medidas: "Pecho 114 cm · Largo 78 cm" } },
+        { when: { color: "azul", talla: "S" }, values: { stock: 0 } },
+        { when: { color: "rojo", talla: "XL" }, values: { stock: 0 } }] },
+  },
+  zapato: {
+    label: "👞 Zapato",
+    behavior: { kind: "override/behavior", id: "calzado", label: "Calzado", dimensions: [colorDim("zapato"), dim("talla", "Talla", "override", sizes(["38", "40", "42", "44"]), ["40"])] },
+    entity: { kind: "override/entity", id: "zapato-cuero", behavior: "calzado",
+      defaults: { forma: "zapato", titulo: "Zapato de cuero", precio: 49990, stock: 8, escala: 1, medidas: "Plantilla 26 cm", material: "Cuero vacuno, suela de goma" },
+      overrides: [...colorOverrides("zapato", "ZAP-CUE"),
+        { when: { talla: "38" }, values: { escala: 0.9, medidas: "Plantilla 24,5 cm" } },
+        { when: { talla: "42" }, values: { escala: 1.05, medidas: "Plantilla 27,5 cm" } },
+        { when: { talla: "44" }, values: { escala: 1.1, stock: 2, medidas: "Plantilla 29 cm" } },
+        { when: { color: "cafe" }, values: { precio: 52990, material: "Cuero engrasado, suela de goma" } },
+        { when: { color: "blanco", talla: "42" }, values: { stock: 0 } }] },
+  },
+  cama: {
+    label: "🛏️ Cama",
+    behavior: { kind: "override/behavior", id: "cama", label: "Camas", dimensions: [dim("tamano", "Tamaño", "override", [opt("1-plaza", "1 plaza"), opt("2-plazas", "2 plazas"), opt("king", "King")], ["2-plazas"]), colorDim("cama")] },
+    entity: { kind: "override/entity", id: "cama-nordica", behavior: "cama",
+      defaults: { forma: "cama", titulo: "Cama nórdica 2 plazas", precio: 289990, stock: 5, escala: 1, medidas: "150 × 200 cm", material: "Tapiz de lino, base de pino" },
+      overrides: [...colorOverrides("cama", "CAM-NOR"),
+        { when: { tamano: "1-plaza" }, values: { titulo: "Cama nórdica 1 plaza", precio: 189990, escala: 0.72, medidas: "90 × 190 cm" } },
+        { when: { tamano: "king" }, values: { titulo: "Cama nórdica king", precio: 389990, stock: 2, escala: 1.12, medidas: "200 × 200 cm" } },
+        { when: { tamano: "king", color: "verde" }, values: { stock: 0 } }] },
+  },
+};
+
+function galleryDemo(host) {
+  let current = "camisa", view = 0;
+  const picks = Object.fromEntries(Object.entries(PRODUCTS).map(([k, p]) => [k, Object.fromEntries(p.behavior.dimensions.map((d) => [d.key, [...d.default]]))]));
+  const tabs = h("div", "uc-tabs");
+  const slot = h("div");
+  const svg = (forma, tono, frame, escala = 1) =>
+    `<svg viewBox="0 0 240 200" aria-hidden="true"><g transform="${frame}"><g transform="translate(120 104) scale(${escala}) translate(-120 -104)">${SHAPES[forma](tono)}</g></g></svg>`;
+
+  const mount = () => {
+    const { behavior, entity } = PRODUCTS[current];
+    const picked = picks[current];
+    const matches = matchPanel();
+    const photo = h("div", "uc-photo"), thumbs = h("div", "uc-thumbs"), info = h("div", "uc-info");
+    const grid = h("div", "uc-gallery");
+    const col = h("div");
+    col.append(photo, thumbs);
+    grid.append(col, info);
+    // Marca las opciones que, con el resto de la selección, quedarían agotadas.
+    const marks = [];
+    const decorate = (d, o, chip) => {
+      if (o.hex) { chip.classList.add("sw"); chip.style.setProperty("--sw", o.hex); chip.title = o.label; }
+      marks.push(() => chip.classList.toggle("out", override(entity, behavior, { ...picked, [d.key]: [o.value] }).soldOut));
+    };
+    const render = () => {
+      const r = override(entity, behavior, picked);
+      const v = r.values;
+      const g = v.galeria[view] ?? v.galeria[0];
+      photo.innerHTML = svg(v.forma, g.tono, FRAMES[g.vista], v.escala);
+      photo.append(h("span", "uc-photo-tag", `${g.vista} · ${g.src}`));
+      if (r.soldOut) photo.append(h("span", "uc-photo-out", "Agotado"));
+      thumbs.replaceChildren(...v.galeria.map((t, i) => {
+        const b = h("button", "uc-thumb" + (i === view ? " on" : ""));
+        b.type = "button"; b.title = t.vista;
+        b.innerHTML = svg(v.forma, t.tono, FRAMES[t.vista]);
+        b.addEventListener("click", () => { view = i; render(); });
+        return b;
+      }));
+      const color = behavior.dimensions.find((d) => d.key === "color").options.find((o) => o.value === r.selection.color[0]);
+      info.replaceChildren(
+        h("p", "uc-eyebrow", `SKU ${v.sku}`), h("h4", null, v.titulo), h("div", "uc-price", clp.format(v.precio)),
+        h("span", "badge " + (r.soldOut ? "bad" : v.stock <= 3 ? "warn" : "ok"), r.soldOut ? "Agotado" : v.stock <= 3 ? `¡Quedan ${v.stock}!` : `En stock: ${v.stock}`),
+      );
+      const spec = h("dl", "uc-spec");
+      for (const [k, val] of [["Color", color.label], ["Medidas", v.medidas], ["Material", v.material]]) spec.append(h("dt", null, k), h("dd", null, val));
+      info.append(spec);
+      marks.forEach((m) => m());
+      matches.update(entity, r);
+    };
+    slot.replaceChildren(controls(behavior, picked, () => { view = 0; render(); }, decorate), grid, matches, docs(entity, behavior));
+    render();
+    [...tabs.children].forEach((b) => b.setAttribute("aria-selected", String(b.dataset.p === current)));
+  };
+  for (const [k, p] of Object.entries(PRODUCTS)) {
+    const b = h("button", null, p.label);
+    b.type = "button"; b.dataset.p = k;
+    b.addEventListener("click", () => { current = k; view = 0; mount(); });
+    tabs.append(b);
+  }
+  host.append(tabs, slot);
+  mount();
+}
+
+/* ---------- 3. Restaurante: ingredientes que entran y salen ---------- */
+const INGREDIENTS = { tomate: "Tomate", lechuga: "Lechuga", cebolla: "Cebolla", tocino: "Tocino", queso: "Queso cheddar", huevo: "Huevo frito", palta: "Palta" };
+// Orden de las capas, de arriba hacia abajo.
+const STACK = ["pan-arriba", "lechuga", "tomate", "cebolla", "palta", "huevo", "tocino", "queso", "carne-2", "carne", "pan-abajo"];
+
+function burgerDemo(host) {
+  const behavior = {
+    kind: "override/behavior", id: "hamburguesa", label: "Hamburguesas",
+    dimensions: [
+      { ...dim("tamano", "Tamaño", "multiply", [opt("simple", "Simple"), opt("doble", "Doble")], ["simple"]), operations: { titulo: "replace" } },
+      dim("sin", "Sin (salen)", "customize", [opt("tomate", "🍅 Tomate"), opt("lechuga", "🥬 Lechuga"), opt("cebolla", "🧅 Cebolla")], [], { min: 0, max: 3 }),
+      dim("extras", "Extras (entran)", "sum", [opt("tocino", "🥓 Tocino"), opt("queso", "🧀 Queso cheddar"), opt("huevo", "🍳 Huevo"), opt("palta", "🥑 Palta")], [], { min: 0, max: 3 }),
+    ],
+  };
+  const entity = {
+    kind: "override/entity", id: "hamburguesa-clasica", behavior: "hamburguesa",
+    defaults: { titulo: "Hamburguesa clásica", precio: 6990, calorias: 650 },
+    overrides: [
+      { when: { tamano: "doble" }, values: { titulo: "Hamburguesa clásica doble", precio: 1.5, calorias: 1.7 } },
+      { when: { extras: "tocino" }, values: { precio: 1290, calorias: 180 } },
+      { when: { extras: "queso" }, values: { precio: 790, calorias: 110 } },
+      { when: { extras: "huevo" }, values: { precio: 690, calorias: 90 } },
+      { when: { extras: "palta" }, values: { precio: 990, calorias: 90 } },
+    ],
+  };
+  const picked = { tamano: ["simple"], sin: [], extras: [] };
+  const stage = h("div", "uc-burger");
+  const plate = h("div", "uc-plate");
+  const layers = Object.fromEntries(STACK.map((k) => {
+    const l = h("div", `uc-ing ing-${k}`);
+    l.title = INGREDIENTS[k] ?? (k.startsWith("pan") ? "Pan brioche" : "Carne 180 g");
+    plate.append(l);
+    return [k, l];
+  }));
+  const ticket = h("div", "uc-ticket");
+  stage.append(plate, ticket);
+  const matches = matchPanel();
+
+  const render = () => {
+    const r = override(entity, behavior, picked);
+    const sin = r.customization.sin ?? [];
+    const extras = r.selection.extras ?? [];
+    const doble = r.selection.tamano[0] === "doble";
+    const on = new Set(["pan-arriba", "carne", "pan-abajo", ...extras, ...["tomate", "lechuga", "cebolla"].filter((k) => !sin.includes(k))]);
+    if (doble) on.add("carne-2");
+    for (const [k, l] of Object.entries(layers)) l.classList.toggle("off", !on.has(k));
+
+    // Boleta: el mismo cálculo que hace override(), paso a paso.
+    const rule = (k, v) => entity.overrides.find((o) => o.when[k] === v).values;
+    const line = (a, b, cls = "") => { const row = h("div", "uc-line " + cls); row.append(h("span", null, a), h("span", null, b)); return row; };
+    ticket.replaceChildren(h("p", "uc-ticket-head", "Pedido"), h("h4", null, r.values.titulo));
+    ticket.append(line("Base", clp.format(entity.defaults.precio)));
+    if (doble) ticket.append(line("Doble (multiply)", `× ${String(rule("tamano", "doble").precio).replace(".", ",")}`, "mult"));
+    for (const e of extras) ticket.append(line(`+ ${INGREDIENTS[e]} (sum)`, clp.format(rule("extras", e).precio), "add"));
+    for (const s of sin) ticket.append(line(`Sin ${INGREDIENTS[s].toLowerCase()} (customize)`, "—", "rem"));
+    ticket.append(line("Total", clp.format(r.values.precio), "total"), h("p", "uc-caption", `${Math.round(r.values.calorias)} kcal`));
+    matches.update(entity, r);
+  };
+  host.append(controls(behavior, picked, render), stage, matches, docs(entity, behavior));
+  render();
+}
+
+for (const [id, fn] of [["uc-site", siteDemo], ["uc-gallery", galleryDemo], ["uc-burger", burgerDemo]]) {
+  const host = document.getElementById(id);
+  if (host) fn(host);
+}
