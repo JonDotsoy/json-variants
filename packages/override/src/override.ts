@@ -43,6 +43,30 @@ export interface Entity {
 
 export type Selection = Record<string, string[]>;
 
+/** Un paso de la resolución: cómo se obtuvo cada valor seleccionado o calculado. */
+export type TraceStep =
+  | {
+      step: "selection";
+      dimension: string;
+      /** De dónde salió la elección: lo pedido, los `default` del comportamiento o nada. */
+      source: "picked" | "default" | "none";
+      requested: string[];
+      chosen: string[];
+      discarded: { value: string; reason: "unknown" | "unavailable" }[];
+    }
+  | { step: "defaults"; keys: string[] }
+  | {
+      step: "override" | "replace" | "sum" | "subtract" | "multiply" | "divide";
+      key: string;
+      when: Record<string, string>;
+      /** Posición del override en `entity.overrides`. */
+      index: number;
+      operand: unknown;
+      from: unknown;
+      to: unknown;
+    }
+  | { step: "customization"; dimension: string; chosen: string[] };
+
 export interface OverrideResult {
   values: Record<string, any>;
   selection: Selection;
@@ -50,6 +74,8 @@ export interface OverrideResult {
   complete: boolean;
   incomplete: string[];
   soldOut: boolean;
+  /** Pasos en el orden en que se aplicaron. */
+  trace: TraceStep[];
 }
 
 const NUMERIC = new Set(["money", "number", "integer"]);
@@ -57,12 +83,27 @@ const ARITHMETIC = new Set<string>(["sum", "subtract", "multiply", "divide"]);
 const isObject = (x: unknown): x is Record<string, unknown> =>
   x !== null && typeof x === "object" && !Array.isArray(x);
 
-function completeSelection(behavior: Behavior, picked: Selection) {
+function completeSelection(behavior: Behavior, picked: Selection, trace: TraceStep[]) {
   const selection: Selection = {};
   const incomplete: string[] = [];
   for (const d of behavior.dimensions) {
     const valid = (v: string) => d.options.some((o) => o.value === v && o.available !== false);
-    const chosen = [...new Set(picked[d.key] ?? d.default ?? [])].filter(valid);
+    const source = picked[d.key] ? "picked" : d.default ? "default" : "none";
+    const requested = [...new Set(picked[d.key] ?? d.default ?? [])];
+    const chosen = requested.filter(valid);
+    trace.push({
+      step: "selection",
+      dimension: d.key,
+      source,
+      requested,
+      chosen,
+      discarded: requested
+        .filter((v) => !valid(v))
+        .map((value) => ({
+          value,
+          reason: d.options.some((o) => o.value === value) ? ("unavailable" as const) : ("unknown" as const),
+        })),
+    });
     if (chosen.length > d.max) {
       throw new RangeError(`${d.key}: se eligieron ${chosen.length} opciones y el máximo es ${d.max}`);
     }
@@ -87,8 +128,10 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
   if (entity.behavior !== behavior.id) {
     throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
   }
-  const { selection, incomplete } = completeSelection(behavior, picked);
+  const trace: TraceStep[] = [];
+  const { selection, incomplete } = completeSelection(behavior, picked, trace);
   const values: Record<string, any> = structuredClone(entity.defaults);
+  trace.push({ step: "defaults", keys: Object.keys(values) });
 
   const matched = (entity.overrides ?? [])
     .map((ov, index) => ({ ov, index }))
@@ -98,27 +141,31 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
   const bySpecificity = [...matched].sort(
     (a, b) => Object.keys(a.ov.when).length - Object.keys(b.ov.when).length || a.index - b.index,
   );
-  for (const { ov } of bySpecificity) {
+  for (const { ov, index } of bySpecificity) {
     for (const [k, v] of Object.entries(ov.values)) {
       const op = operationFor(entity, behavior, ov, k);
+      const from = structuredClone(values[k]);
       if (op === "replace") values[k] = structuredClone(v);
       else if (op === "override") {
         values[k] = isObject(values[k]) && isObject(v) ? { ...values[k], ...structuredClone(v) } : structuredClone(v);
-      }
+      } else continue;
+      trace.push({ step: op, key: k, when: ov.when, index, operand: v, from, to: structuredClone(values[k]) });
     }
   }
 
   // Fases 2 y 3: aritmética, en orden de lista; los agregados se acumulan.
   for (const phase of [["multiply", "divide"], ["sum", "subtract"]]) {
-    for (const { ov } of matched) {
+    for (const { ov, index } of matched) {
       for (const [k, v] of Object.entries(ov.values)) {
         const op = operationFor(entity, behavior, ov, k);
         if (!phase.includes(op)) continue;
         const n = v as number;
+        const from = values[k];
         if (op === "multiply") values[k] *= n;
         else if (op === "divide") values[k] /= n;
         else if (op === "sum") values[k] += n;
         else values[k] -= n;
+        trace.push({ step: op as "sum", key: k, when: ov.when, index, operand: v, from, to: values[k] });
       }
     }
   }
@@ -126,7 +173,10 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
   const customization: Selection = {};
 
   for (const d of behavior.dimensions) {
-    if (d.behavior === "customize") customization[d.key] = selection[d.key];
+    if (d.behavior === "customize") {
+      customization[d.key] = selection[d.key];
+      trace.push({ step: "customization", dimension: d.key, chosen: selection[d.key] });
+    }
   }
 
   return {
@@ -136,6 +186,7 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
     complete: incomplete.length === 0,
     incomplete,
     soldOut: typeof values.stock === "number" && values.stock <= 0,
+    trace,
   };
 }
 

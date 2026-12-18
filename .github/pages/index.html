@@ -221,6 +221,7 @@ result.soldOut;       // true (stock 0)</code></pre>
             <tr><td><code>customization</code></td><td>Opciones elegidas en dimensiones <code>customize</code>.</td></tr>
             <tr><td><code>complete</code> / <code>incomplete</code></td><td>Si alguna dimensión quedó bajo su <code>min</code>, y cuáles.</td></tr>
             <tr><td><code>soldOut</code></td><td><code>true</code> si <code>values.stock</code> es 0 o menos.</td></tr>
+            <tr><td><code>trace</code></td><td>Pasos de la resolución, en orden: <code>selection</code> (de dónde salió cada elección y qué se descartó), <code>defaults</code>, <code>override</code>/<code>replace</code>/<code>sum</code>/<code>subtract</code>/<code>multiply</code>/<code>divide</code> (qué override, con qué <code>when</code> e <code>index</code>, valor <code>from</code> → <code>to</code>) y <code>customization</code>.</td></tr>
           </tbody>
         </table>
         <p>Lanza <code>RangeError</code> si se eligen más opciones que el <code>max</code> de una dimensión, y <code>Error</code> si <code>entity.behavior</code> no coincide con <code>behavior.id</code>.</p>
@@ -247,6 +248,11 @@ result.soldOut;       // true (stock 0)</code></pre>
               <h3>Resultado</h3>
               <div id="result"></div>
             </div>
+          </div>
+
+          <div class="panel">
+            <h3>Traza de pasos <span class="muted">cómo se obtuvo cada valor</span></h3>
+            <ol class="trace" id="trace"></ol>
           </div>
 
           <details class="panel" open>

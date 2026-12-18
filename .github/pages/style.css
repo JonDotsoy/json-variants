@@ -150,3 +150,7 @@ textarea.invalid { border-color: var(--bad); }
   .menu-toggle { margin-left: auto; }
   h1 { font-size: 34px; }
 }
+
+.trace { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.6; }
+.trace li { margin-bottom: 4px; }
+.trace .muted, .trace .when { color: var(--muted, #6b7280); }
