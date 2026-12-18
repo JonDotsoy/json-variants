@@ -117,22 +117,38 @@ export const PlainDateTime: Matcher = plainMatcher(true);
 /** Instante en ms (precisión de milisegundo) de un texto con hora y offset. */
 const instant = (p: Plain): number => Date.parse(`${p.day}T${p.time!.slice(0, 12)}${p.offset}`);
 
-/** Zona entre corchetes (`America/Santiago`), si el texto la trae. */
-const zoneOf = (text: string): string | undefined => /\[([^\]]+)\]\s*$/.exec(text)?.[1];
+/** Compara un valor con un límite: por día si es solo fecha, por instante si trae offset, por hora de pared si no. */
+function compareZoned(v: Plain, b: Plain): number {
+  const [x, y] =
+    b.time === undefined ? [v.day, b.day] : b.offset ? [instant(v), instant(b)] : [`${v.day}T${v.time}`, `${b.day}T${b.time}`];
+  return x < y ? -1 : x > y ? 1 : 0;
+}
 
 /**
- * Como Temporal.ZonedDateTime.prototype.equals: solo igualdad, sin rangos, operadores ni parciales.
- * Valor y pattern se interpretan como un instante con su zona: ambos deben traer hora y offset (o `Z`),
- * por ejemplo `2026-12-18T23:30:00-03:00[America/Santiago]`. Coinciden si son el mismo instante
- * (da igual en qué offset estén escritos) y, cuando los dos traen zona entre corchetes, la misma zona.
+ * Como Temporal.ZonedDateTime: un instante con su zona. El valor debe traer hora y offset
+ * (`2026-12-18T10:30:00-03:00[America/Santiago]`); la zona entre corchetes es opcional.
+ * Pattern: `2026`, `2026-12`, `2026-12-18` (por el día escrito en la zona del valor), rango `a..b`
+ * u operador `>`, `>=`, `<`, `<=`. Un límite solo fecha compara por día; con offset o `Z`, por instante
+ * (da igual la zona en que esté escrito); con hora y sin offset, por hora de pared de la zona del valor.
  */
 export const ZonedDateTime: Matcher = (pattern, value) => {
-  const p = parseIso(pattern);
   const v = parseIso(value);
-  if (!p?.time || !p.offset || !v?.time || !v.offset) return false;
-  const zp = zoneOf(pattern), zv = zoneOf(value);
-  if (zp && zv && zp !== zv) return false;
-  return instant(p) === instant(v);
+  if (!v || !v.time || !v.offset) return false;
+  const range = pattern.split("..");
+  if (range.length === 2) {
+    const [lo, hi] = range.map(parseIso);
+    return !!lo && !!hi && compareZoned(v, lo) >= 0 && compareZoned(v, hi) <= 0;
+  }
+  const op = /^(>=|<=|>|<)(.+)$/.exec(pattern);
+  if (op) {
+    const bound = parseIso(op[2]);
+    if (!bound) return false;
+    const c = compareZoned(v, bound);
+    return op[1] === ">" ? c > 0 : op[1] === ">=" ? c >= 0 : op[1] === "<" ? c < 0 : c <= 0;
+  }
+  if (/^\d{4}(?:-\d{2})?$/.test(pattern)) return v.day === pattern || v.day.startsWith(`${pattern}-`);
+  const exact = parseIso(pattern);
+  return !!exact && compareZoned(v, exact) === 0;
 };
 
 /**
