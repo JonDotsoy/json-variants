@@ -1,0 +1,62 @@
+{
+  "$schema": "../../schema/behavior.schema.json",
+  "kind": "override/behavior",
+  "id": "hamburguesa",
+  "label": "Hamburguesas",
+  "dimensions": [
+    {
+      "key": "tamano",
+      "label": "Tamaño",
+      "behavior": "multiply",
+      "operations": { "titulo": "replace" },
+      "min": 1,
+      "max": 1,
+      "default": ["simple"],
+      "options": [
+        { "value": "simple", "label": "Simple" },
+        { "value": "doble", "label": "Doble" }
+      ]
+    },
+    {
+      "key": "punto",
+      "label": "Punto de la carne",
+      "behavior": "override",
+      "min": 1,
+      "max": 1,
+      "default": ["tres-cuartos"],
+      "options": [
+        { "value": "jugoso", "label": "Jugoso" },
+        { "value": "tres-cuartos", "label": "Tres cuartos" },
+        { "value": "bien-cocido", "label": "Bien cocido" }
+      ]
+    },
+    {
+      "key": "sin",
+      "label": "Sin",
+      "behavior": "customize",
+      "min": 0,
+      "max": 4,
+      "default": [],
+      "options": [
+        { "value": "tomate", "label": "Tomate" },
+        { "value": "lechuga", "label": "Lechuga" },
+        { "value": "cebolla", "label": "Cebolla" },
+        { "value": "pepinillos", "label": "Pepinillos" }
+      ]
+    },
+    {
+      "key": "extras",
+      "label": "Extras",
+      "behavior": "sum",
+      "min": 0,
+      "max": 3,
+      "default": [],
+      "options": [
+        { "value": "tocino", "label": "Tocino" },
+        { "value": "queso", "label": "Queso cheddar" },
+        { "value": "huevo", "label": "Huevo" },
+        { "value": "palta", "label": "Palta", "available": false }
+      ]
+    }
+  ]
+}

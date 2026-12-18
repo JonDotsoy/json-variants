@@ -1,0 +1,12 @@
+{
+  "name": "override.json",
+  "private": true,
+  "description": "override.json: formato JSON para describir entidades con variaciones por dimensiones.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1"
+  }
+}

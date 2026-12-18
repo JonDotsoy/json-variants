@@ -1,0 +1,21 @@
+{
+  "$schema": "../../schema/entity.schema.json",
+  "kind": "override/entity",
+  "id": "hamburguesa-clasica",
+  "behavior": "hamburguesa",
+  "types": { "titulo": "text", "descripcion": "text", "precio": "money", "calorias": "number", "sku": "text" },
+  "defaults": {
+    "titulo": "Hamburguesa clásica",
+    "descripcion": "Carne 180 g, pan brioche, tomate, lechuga y cebolla.",
+    "precio": 6990,
+    "calorias": 650,
+    "sku": "BUR-CLA"
+  },
+  "overrides": [
+    { "when": { "tamano": "doble" }, "values": { "titulo": "Hamburguesa clásica doble", "precio": 1.5, "calorias": 1.7 } },
+    { "when": { "extras": "tocino" }, "values": { "precio": 1290, "calorias": 180 } },
+    { "when": { "extras": "queso" }, "values": { "precio": 790, "calorias": 110 } },
+    { "when": { "extras": "huevo" }, "values": { "precio": 690, "calorias": 90 } },
+    { "when": { "extras": "palta" }, "values": { "precio": 990, "calorias": 90 } }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JonDotsoy/override/schema/behavior.schema.json",
+  "title": "override.json: documento de comportamiento",
+  "description": "Define las dimensiones de variación (qué se elige) y cómo cada elección afecta los valores de una entidad. Es reutilizable entre muchas entidades.",
+  "type": "object",
+  "required": ["kind", "id", "dimensions"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "kind": { "const": "override/behavior" },
+    "id": {
+      "$ref": "#/$defs/key",
+      "description": "Identificador del comportamiento. Las entidades lo referencian en su campo behavior."
+    },
+    "label": { "type": "string", "description": "Nombre legible del comportamiento." },
+    "description": { "type": "string" },
+    "dimensions": {
+      "type": "array",
+      "description": "Dimensiones en el orden en que se presentan (por ejemplo en un formulario).",
+      "items": { "$ref": "#/$defs/dimension" }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+      "description": "Identificador sin espacios ni tildes: letras ASCII, dígitos y guiones."
+    },
+    "operation": {
+      "enum": ["override", "replace", "sum", "subtract", "multiply", "divide", "customize"],
+      "description": "override: sobrescribe (los objetos se combinan clave a clave, el resto se reemplaza). replace: reemplaza el valor completo. sum, subtract, multiply, divide: operan sobre valores numéricos. customize: no cambia valores, solo registra la elección como personalización."
+    },
+    "valueOperation": {
+      "enum": ["override", "replace", "sum", "subtract", "multiply", "divide"]
+    },
+    "option": {
+      "type": "object",
+      "required": ["value", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "$ref": "#/$defs/key", "description": "Clave de la opción. La usan los overrides en when." },
+        "label": { "type": "string", "description": "Nombre visible de la opción." },
+        "available": {
+          "const": false,
+          "description": "Solo se escribe para apagar la opción sin borrarla."
+        }
+      }
+    },
+    "dimension": {
+      "type": "object",
+      "required": ["key", "label", "behavior", "min", "max", "options"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/key", "description": "Clave única de la dimensión (talla, color, extras)." },
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "behavior": { "$ref": "#/$defs/operation" },
+        "operations": {
+          "type": "object",
+          "description": "Operación por clave de valor que reemplaza a behavior para esa clave. Ej.: en una dimensión sum, { \"imagen\": \"replace\" }.",
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": { "$ref": "#/$defs/valueOperation" }
+        },
+        "min": { "type": "integer", "minimum": 0, "description": "Mínimo de opciones a elegir. 0 = opcional." },
+        "max": { "type": "integer", "minimum": 1, "description": "Máximo de opciones. 1 = una sola." },
+        "default": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/key" },
+          "description": "Opciones preelegidas (sus value)."
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/option" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "behavior": { "const": "customize" } } },
+          "then": { "properties": { "operations": false } }
+        }
+      ]
+    }
+  }
+}

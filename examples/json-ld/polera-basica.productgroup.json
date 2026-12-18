@@ -1,0 +1,258 @@
+{
+  "@context": "https://schema.org/",
+  "@type": "ProductGroup",
+  "name": "Polera básica",
+  "description": "Algodón peinado, cuello redondo.",
+  "productGroupID": "polera-basica",
+  "url": "https://tienda.example.com/poleras/polera-basica",
+  "brand": {
+    "@type": "Brand",
+    "name": "[TU MARCA]"
+  },
+  "variesBy": [
+    "https://schema.org/color",
+    "https://schema.org/size"
+  ],
+  "hasVariant": [
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-BLA-S",
+      "name": "Polera básica blanca, talla S",
+      "color": "Blanco",
+      "size": "S",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/blanco.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=blanco&talla=S",
+        "price": 9990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-BLA-M",
+      "name": "Polera básica blanca, talla M",
+      "color": "Blanco",
+      "size": "M",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/blanco.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=blanco&talla=M",
+        "price": 9990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-BLA-L",
+      "name": "Polera básica blanca, talla L",
+      "color": "Blanco",
+      "size": "L",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/blanco.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=blanco&talla=L",
+        "price": 9990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-BLA-XL",
+      "name": "Polera básica blanca, talla XL",
+      "color": "Blanco",
+      "size": "XL",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/blanco.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=blanco&talla=XL",
+        "price": 10990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-NEG-S",
+      "name": "Polera básica negra, talla S",
+      "color": "Negro",
+      "size": "S",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/negro.jpg",
+        "https://tienda.example.com/img/polera-basica/negro-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/negro-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=negro&talla=S",
+        "price": 9990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/OutOfStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-NEG-M",
+      "name": "Polera básica negra, talla M",
+      "color": "Negro",
+      "size": "M",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/negro.jpg",
+        "https://tienda.example.com/img/polera-basica/negro-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/negro-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=negro&talla=M",
+        "price": 9990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-NEG-L",
+      "name": "Polera básica negra, talla L",
+      "color": "Negro",
+      "size": "L",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/negro.jpg",
+        "https://tienda.example.com/img/polera-basica/negro-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/negro-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=negro&talla=L",
+        "price": 9990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-NEG-XL",
+      "name": "Polera básica negra, talla XL",
+      "color": "Negro",
+      "size": "XL",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/negro.jpg",
+        "https://tienda.example.com/img/polera-basica/negro-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/negro-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=negro&talla=XL",
+        "price": 10990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-ROJ-S",
+      "name": "Polera básica roja, talla S",
+      "color": "Rojo",
+      "size": "S",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/rojo.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=rojo&talla=S",
+        "price": 9990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-ROJ-M",
+      "name": "Polera básica roja, talla M",
+      "color": "Rojo",
+      "size": "M",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/rojo.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=rojo&talla=M",
+        "price": 9990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-ROJ-L",
+      "name": "Polera básica roja, talla L",
+      "color": "Rojo",
+      "size": "L",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/rojo.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=rojo&talla=L",
+        "price": 9990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    },
+    {
+      "@type": "Product",
+      "sku": "POL-BAS-ROJ-XL",
+      "name": "Polera básica roja, talla XL",
+      "color": "Rojo",
+      "size": "XL",
+      "image": [
+        "https://tienda.example.com/img/polera-basica/rojo.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-frente.jpg",
+        "https://tienda.example.com/img/polera-basica/blanco-espalda.jpg"
+      ],
+      "material": "100% algodón",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/poleras/polera-basica?color=rojo&talla=XL",
+        "price": 10990,
+        "priceCurrency": "CLP",
+        "availability": "https://schema.org/InStock"
+      }
+    }
+  ]
+}

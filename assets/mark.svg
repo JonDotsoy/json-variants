@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="Override">
+  <rect x="8" y="8" width="64" height="64" rx="14" fill="none" stroke="#12141A" stroke-width="6" opacity="0.35"/>
+  <rect x="24" y="24" width="64" height="64" rx="14" fill="none" stroke="#12141A" stroke-width="6" opacity="0.65"/>
+  <rect x="40" y="40" width="64" height="64" rx="14" fill="#3D5AFE"/>
+</svg>
