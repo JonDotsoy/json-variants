@@ -2,6 +2,7 @@
 // La evaluación la hace override.js, compilado para el navegador en lib/override.js
 // por .github/pages/build.sh a partir de packages/override/src/override.ts.
 import { override, matcherFor, defaultMatchers } from "./lib/override.js";
+import { highlight, highlightAll } from "./highlight.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -247,6 +248,7 @@ ui.form.addEventListener("change", (e) => {
 function evaluate() {
   const { entity, behavior, picked } = state;
   ui.call.textContent = `override(${entity?.id ?? "entity"}, ${behavior?.id ?? "behavior"}, ${JSON.stringify(picked)})`;
+  highlight(ui.call);
   let result;
   try {
     result = override(entity, behavior, picked);
@@ -254,10 +256,12 @@ function evaluate() {
     ui.result.innerHTML = "";
     ui.result.append(el("div", "error-box", `${e.name}: ${e.message}`));
     ui.output.textContent = `// ${e.name}: ${e.message}`;
+    highlight(ui.output);
     ui.trace.replaceChildren();
     return;
   }
   ui.output.textContent = JSON.stringify(result, null, 2);
+  highlight(ui.output);
   renderResult(result);
   renderTrace(result.trace);
 }
@@ -353,7 +357,9 @@ function formatValue(value, type) {
     frag.append(type === "image" || type === "color" ? el("code", "", value) : value);
   } else {
     const pre = document.createElement("pre");
-    pre.textContent = JSON.stringify(value, null, 2);
+    const code = el("code", "", JSON.stringify(value, null, 2));
+    highlight(code);
+    pre.append(code);
     frag.append(pre);
   }
   return frag;
@@ -641,3 +647,6 @@ loadExample(state.example)
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   })
   .catch(showLoadError);
+
+// Resalta los bloques de código estáticos de la documentación.
+highlightAll();
