@@ -17,7 +17,7 @@ override(entity, behavior, { idioma: ["es-CL"] }); // aplica el override de when
 
 El matcher se usa en dos lugares: para validar lo elegido contra las `options` de la dimensión, y para ver si un `when` coincide con la selección.
 
-> El JSON Schema del formato no declara `type` en las dimensiones (`additionalProperties: false`), así que un documento que lo use no valida contra `schemas/behavior.json`. Es un campo que solo entiende override.js.
+> El JSON Schema del formato no declara `type` en las dimensiones (`additionalProperties: false`), así que un documento que lo use no valida contra `schemas/behavior.schema.json`. Es un campo que solo entiende override.js.
 
 ## Los tipos
 

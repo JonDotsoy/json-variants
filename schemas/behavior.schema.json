@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jondotsoy.github.io/override/schemas/behavior.json",
+  "$id": "https://jondotsoy.github.io/override/schemas/behavior.schema.json",
   "title": "override.json: documento de comportamiento",
   "description": "Define las dimensiones de variación (qué se elige) y cómo cada elección afecta los valores de una entidad. Es reutilizable entre muchas entidades.",
   "type": "object",

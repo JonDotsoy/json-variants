@@ -1,5 +1,5 @@
 {
-  "$schema": "../../schemas/entity.json",
+  "$schema": "../../schemas/entity.schema.json",
   "kind": "override/entity",
   "id": "polera-basica",
   "behavior": "ropa",
