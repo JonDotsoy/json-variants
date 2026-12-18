@@ -576,7 +576,7 @@ override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] 
 
 > Esto **no es parte del estándar**: es una extensión exclusiva de la librería. Los documentos con `type` en una dimensión pueden no validar contra el JSON Schema si lo restringís.
 
-Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que incluye cinco matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime` y `ZonedDateTime` (también exportados).
+Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que incluye ocho matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay` y `PlainTime` (también exportados).
 
 Para un matcher propio, pon una función en el `type` de la dimensión: `(pattern, value) => boolean`, donde `pattern` es el valor del documento (opción o `when`) y `value` lo elegido. Solo se puede desde código, no desde JSON. Un `type` con nombre desconocido lanza `Error`.
 
@@ -615,6 +615,18 @@ Sigue a `Temporal.ZonedDateTime`: un instante con su zona. El valor debe traer h
 | `>x`, `>=x`, `<x`, `<=x` | Comparación contra una fecha o una fecha con hora. |
 
 Un límite que es solo fecha compara por día; con offset o `Z`, por instante; con hora y sin offset, por hora de pared de la zona del valor. Un valor sin hora u offset nunca coincide. La precisión del instante es de milisegundos.
+
+#### `type: "PlainYearMonth"`, `"PlainMonthDay"` y `"PlainTime"`
+
+Siguen a `Temporal.PlainYearMonth`, `Temporal.PlainMonthDay` y `Temporal.PlainTime`. Como los demás, aceptan un rango `a..b` (extremos incluidos) y los operadores `>`, `>=`, `<`, `<=`. Todos aceptan como valor una fecha o fecha con hora y se quedan con la parte que les toca.
+
+| Type | Valor | Pattern |
+| --- | --- | --- |
+| `PlainYearMonth` | `2026-12` | `2026` (el año), `2026-12`, `2026-01..2026-06`, `>=2026-06` |
+| `PlainMonthDay` | `12-18` o `--12-18` | `12` (el mes), `12-18`, `12-20..01-05`, `>=12-18` |
+| `PlainTime` | `10:30`, `10:30:15.5`, `T10:30` | `10` (la hora), `10:30` (esa hora exacta), `22:00..06:00`, `>=10:00` |
+
+En `PlainMonthDay` y `PlainTime`, un rango cuyo inicio es mayor que su fin cruza el límite (fin de año o medianoche): `12-20..01-05` cubre del 20 de diciembre al 5 de enero, y `22:00..06:00` la noche. Los operadores comparan dentro del año o del día, sin cruzar. `02-29` es válido en `PlainMonthDay`; `Z` es inválido en `PlainTime`.
 
 ### Tipos exportados
 
