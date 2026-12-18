@@ -576,7 +576,7 @@ override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] 
 
 > Esto **no es parte del estándar**: es una extensión exclusiva de la librería. Los documentos con `type` en una dimensión pueden no validar contra el JSON Schema si lo restringís.
 
-Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. También se exporta `localeMatches(pattern, value)`.
+Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que hoy solo tiene dos matchers: `literal` y `locale` (también exportados).
 
 ```ts
 override(entity, behavior, { idioma: ["es-CL"] }); // aplica el override de when: { idioma: "es" }

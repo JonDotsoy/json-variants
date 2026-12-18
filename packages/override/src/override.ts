@@ -1,6 +1,10 @@
 // override.js: resuelve una entidad override/entity con su override/behavior
 // siguiendo el algoritmo del README (secciones «Paso 1» a «Paso 6»).
 
+import { matcherFor } from "./matchers.ts";
+
+export { literal, locale, matcherFor, type Matcher } from "./matchers.ts";
+
 export type Operation = "override" | "replace" | "sum" | "subtract" | "multiply" | "divide" | "customize";
 
 export interface Option {
@@ -89,20 +93,8 @@ const ARITHMETIC = new Set<string>(["sum", "subtract", "multiply", "divide"]);
 const isObject = (x: unknown): x is Record<string, unknown> =>
   x !== null && typeof x === "object" && !Array.isArray(x);
 
-/** ¿`pattern` (p. ej. `es`) cubre a `value` (p. ej. `es-CL`)? Idioma igual y, si el patrón fija script o región, también iguales. */
-export function localeMatches(pattern: string, value: string): boolean {
-  if (pattern === value) return true;
-  try {
-    const p = new Intl.Locale(pattern);
-    const v = new Intl.Locale(value);
-    return p.language === v.language && (!p.script || p.script === v.script) && (!p.region || p.region === v.region);
-  } catch {
-    return false;
-  }
-}
-
 const valueMatches = (d: Dimension | undefined, pattern: string, value: string) =>
-  d?.type === "locale" ? localeMatches(pattern, value) : pattern === value;
+  matcherFor(d?.type)(pattern, value);
 
 const OFF = new Set(["0", "false", "off", "no"]);
 
