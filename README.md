@@ -486,6 +486,7 @@ Por qué conviene separarlos:
 ## Guías
 
 - [De override a JSON-LD `ProductGroup`](./docs/json-ld-product-group.md): cómo publicar una entidad y sus variaciones como datos estructurados de schema.org para buscadores ([ejemplo de salida](./examples/json-ld/polera-basica.productgroup.json)).
+- [Matchers](./docs/matchers.md): el `type` de una dimensión de override.js, con la sintaxis y los formatos de valor de cada tipo (idiomas, fechas y horas, zonas, versiones y matchers propios).
 
 ## Relación con el editor de variaciones
 
@@ -572,109 +573,41 @@ override(polera, ropa, { empaque: ["regalo"] }).customization; // { empaque: ["r
 override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] }).values.precio; // 12565
 ```
 
-### Dimensiones `locale` (extensión de override.js)
+### Matchers: el `type` de una dimensión
 
-> Esto **no es parte del estándar**: es una extensión exclusiva de la librería. Los documentos con `type` en una dimensión pueden no validar contra el JSON Schema si lo restringís.
+> Esto **no es parte del estándar**: es una extensión exclusiva de override.js. El formato solo define la comparación exacta.
 
-Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que incluye diez matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned` y `semver` (también exportados).
+Cada dimensión elige cómo se comparan sus valores con `type`. Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es`, y una fecha elegida `2026-12-18T10:30` con un `when` `2026-12`. Sin `type`, la comparación es exacta.
 
-Para un matcher propio, pon una función en el `type` de la dimensión: `(pattern, value) => boolean`, donde `pattern` es el valor del documento (opción o `when`) y `value` lo elegido. Solo se puede desde código, no desde JSON. Un `type` con nombre desconocido lanza `Error`.
+| `type` | Compara | Ejemplo de pattern |
+| --- | --- | --- |
+| *(sin type)* | Texto exacto | `POL` |
+| `"locale"` | Idiomas, con `Intl.Locale` | `es` cubre a `es-CL` |
+| `"PlainDate"` | Días | `2026-12`, `2026-01-01..2026-01-31`, `>=2026-12-01` |
+| `"PlainDateTime"` | Fecha y hora de pared | `>=2026-12-18T09:00 <2026-12-18T17:00` |
+| `"ZonedDateTime"` | Un instante con su zona | `2026-12-19T02:30:00Z`, `>2026-12-18` |
+| `"PlainYearMonth"` | Meses de un año | `2026-01..2026-06` |
+| `"PlainMonthDay"` | Día y mes, sin año | `12-20..01-05` |
+| `"PlainTime"` | Horas del día | `22:00..06:00` |
+| `"PlainZoned"` | Solo la zona horaria | `America/Santiago`, `-03:00`, `UTC` |
+| `"semver"` | Versiones | `^1.2.0`, `>=1.0.0 <2.0.0 \|\| 3.x` |
+| una función | Lo que definas, solo desde código | `(pattern, value) => boolean` |
+
+Todos los matchers incluidos aceptan lógica en el pattern: `||` es OR y un espacio es AND (`es || en-US`, `>=06:00 <09:00`). Un texto que el matcher no entiende nunca coincide.
+
+**Documentación completa de cada type, con valores aceptados, sintaxis y ejemplos: [docs/matchers.md](./docs/matchers.md).**
 
 ```ts
+// una dimensión con un matcher propio
 const prefijo = (pattern: string, value: string) => value.startsWith(pattern);
 override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });
 ```
 
-#### `type: "PlainDate"` y `type: "PlainDateTime"`
-
-Siguen la semántica de `Temporal.PlainDate` y `Temporal.PlainDateTime`: fechas de calendario y horas de pared, sin zona ni instante.
-
-- Valor: `2026-12-18`, `2026-12-18T10:30:00` o `2026-12-18 08:00`. El offset y la zona entre corchetes se ignoran; `Z` es inválido, porque marca un instante.
-- `PlainDate` compara solo el día: la hora del valor y de los límites no cuenta.
-- `PlainDateTime` compara día y hora. Un valor que es solo fecha cuenta como las 00:00, y un límite que es solo fecha compara por día.
-
-| Pattern | Regla |
-| --- | --- |
-| `2026`, `2026-12` | Año o mes del valor. |
-| `2026-12-18` | Ese día. En `PlainDateTime` con hora (`2026-12-18T10:30`), esa hora exacta. |
-| `a..b` | Rango con ambos extremos incluidos. |
-| `>x`, `>=x`, `<x`, `<=x` | Comparación contra una fecha (y hora en `PlainDateTime`). |
-
-Una fecha u hora inválida nunca coincide.
-
-#### `type: "ZonedDateTime"`
-
-Sigue a `Temporal.ZonedDateTime`: un instante con su zona. El valor debe traer hora y offset (o `Z`), como `2026-12-18T23:30:00-03:00[America/Santiago]`; la zona entre corchetes es opcional y no se usa para convertir, porque el offset ya fija el instante.
-
-| Pattern | Regla |
-| --- | --- |
-| `2026`, `2026-12`, `2026-12-18` | Año, mes o día **escrito en la zona del valor**: `2026-12-19T01:00:00+09:00[Asia/Tokyo]` es del 19. |
-| `2026-12-19T02:30:00Z` | Ese instante exacto, aunque el valor esté escrito en otra zona. |
-| `2026-12-18T23:30` | Esa hora de pared en la zona del valor (sin offset). |
-| `a..b` | Rango con ambos extremos incluidos. |
-| `>x`, `>=x`, `<x`, `<=x` | Comparación contra una fecha o una fecha con hora. |
-
-Un límite que es solo fecha compara por día; con offset o `Z`, por instante; con hora y sin offset, por hora de pared de la zona del valor. Un valor sin hora u offset nunca coincide. La precisión del instante es de nanosegundos.
-
-#### `type: "PlainYearMonth"`, `"PlainMonthDay"` y `"PlainTime"`
-
-Siguen a `Temporal.PlainYearMonth`, `Temporal.PlainMonthDay` y `Temporal.PlainTime`. Como los demás, aceptan un rango `a..b` (extremos incluidos) y los operadores `>`, `>=`, `<`, `<=`. Todos aceptan como valor una fecha o fecha con hora y se quedan con la parte que les toca.
-
-| Type | Valor | Pattern |
-| --- | --- | --- |
-| `PlainYearMonth` | `2026-12` | `2026` (el año), `2026-12`, `2026-01..2026-06`, `>=2026-06` |
-| `PlainMonthDay` | `12-18` o `--12-18` | `12` (el mes), `12-18`, `12-20..01-05`, `>=12-18` |
-| `PlainTime` | `10:30`, `10:30:15.5`, `T10:30` | `10` (la hora), `10:30` (esa hora exacta), `22:00..06:00`, `>=10:00` |
-
-En `PlainMonthDay` y `PlainTime`, un rango cuyo inicio es mayor que su fin cruza el límite (fin de año o medianoche): `12-20..01-05` cubre del 20 de diciembre al 5 de enero, y `22:00..06:00` la noche. Los operadores comparan dentro del año o del día, sin cruzar. `02-29` es válido en `PlainMonthDay`; `Z` es inválido en `PlainTime`.
-
-#### `type: "PlainZoned"`
-
-Compara **solo la zona horaria**, con igualdad. Extrae la zona del valor y la compara con el pattern.
-
-- **Valor**: un ZonedDateTime (`2026-12-18T23:30:00-03:00[America/Santiago]`), una fecha con offset (`2026-12-18T10:00:00-03:00`, `...Z`) o una zona suelta (`America/Santiago`, `-03:00`).
-- **Pattern**: una zona IANA (`America/Santiago`) o un offset (`-03:00`, `-0300`, `-03`, `Z`) o la palabra `UTC`.
-- Con una zona IANA, el valor debe traer esa zona entre corchetes (o ser esa zona): el offset solo no basta, porque varias zonas comparten offset. No distingue mayúsculas (`america/santiago`).
-- Con un offset, basta el offset del valor; `Z`, `UTC` y `+00:00` son lo mismo (`UTC` sin distinguir mayúsculas).
-- Un valor sin zona (`2026-12-18`, `2026-12-18T23:30:00`) o una zona inexistente nunca coincide. Sin rangos ni operadores.
-
-#### Lógica en el pattern: `||` (OR) y espacio (AND)
-
-En todos los matchers incluidos, un pattern puede combinar condiciones. `||` es OR y un espacio es AND; AND se evalúa antes que OR. Vale en un `when` y en el `value` de una opción.
-
-| Pattern | Significa |
-| --- | --- |
-| `1 \|\| 2` | 1 o 2. |
-| `es \|\| en-US` | español de cualquier región, o inglés de EE. UU. |
-| `>=2026-01-01 <=2026-12-31` | desde el 1 de enero y hasta el 31 de diciembre (las dos condiciones). |
-| `>=06:00 <09:00 \|\| >=18:00 <22:00` | de 06 a 09, o de 18 a 22. |
-
-- Cada término usa toda la sintaxis del type: rangos, operadores y parciales. Un término inválido no rompe a los demás; los vacíos se descartan (`1 ||` equivale a `1`).
-- Se tolera un espacio entre un operador y su valor (`> 2026-12-18`) y entre fecha y hora (`2026-12-18 10:30`).
-- Un pattern que coincide entero, tal cual, también vale: un valor `literal` con espacios (`Talla grande`) sigue funcionando. Un solo `|` no tiene significado especial.
-- AND sirve sobre todo para rangos y operadores: dos textos distintos en `literal` (`a b`) nunca pueden coincidir a la vez.
-- Un matcher propio (una función en `type`) recibe el pattern tal cual. Para darle esta lógica, envuélvelo con `withLogic(matcher)`.
-
-#### `type: "semver"`
-
-Versiones y rangos de [semver](https://semver.org), con el paquete [`semver`](https://github.com/npm/node-semver). El valor es una versión y el pattern es un rango.
-
-- **Valor**: `1.2.3`, `v1.2.3`, `1.2.3-beta.1`, `1.2.3+build.5`. Una versión inválida (`1.2`, `01.2.3`) nunca coincide.
-- **Pattern**: una versión exacta (`1.2.3`), comparadores (`>=1.2.3`, `<2.0.0`), `~1.2.3`, `^1.2.3`, rangos x (`1.x`, `1.2.*`), de guion (`1.2.3 - 2.3.4`) y combinaciones. Un espacio es AND y `||` es OR, igual que en la lógica de los otros matchers: `>=1.0.0 <2.0.0 || 3.x`. Un pattern vacío o inválido nunca coincide.
-- Un prerelease (`1.2.3-beta.1`) solo coincide con un rango que nombre un prerelease de esa misma versión (`>=1.2.3-alpha`); `^1.0.0` o `*` no lo cubren. Es el comportamiento de `semver.satisfies`.
-
-#### Temporal (`temporal-polyfill`)
-
-Los matchers de fecha y hora (`PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime` y `PlainZoned`) leen los textos con Temporal, a través de [`temporal-polyfill`](https://github.com/fullcalendar/temporal-polyfill), y funcionan igual en cualquier entorno, haya o no `Temporal` nativo. Eso les da:
-
-- Calendario real: `2026-02-30`, `2025-02-29` o el mes 13 nunca coinciden; `02-29` sí es un día válido.
-- Precisión de nanosegundos, incluso en `ZonedDateTime`.
-- Formatos ISO completos, incluida la coma decimal y `T` en minúscula.
-- `ZonedDateTime` y `PlainZoned` validan que el offset corresponda a la zona entre corchetes: `2026-12-18T23:30:00-04:00[America/Santiago]` es inválido, porque en diciembre Santiago está en `-03:00`.
+Los matchers viven en `src/matchers.ts`. Los de fecha y hora usan [Temporal](https://tc39.es/proposal-temporal/) a través de `temporal-polyfill`, y `semver` el paquete del mismo nombre. El JSON Schema del formato no declara `type` en las dimensiones, así que un documento que lo use no valida contra `schema/behavior.schema.json`.
 
 ### Tipos exportados
 
-`Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`, `Selection`, `OverrideResult` y `Matcher`. `override` también se exporta por defecto.
+`Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`, `Selection`, `OverrideResult` y `Matcher`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. `override` también se exporta por defecto.
 
 ### Con bun
 
