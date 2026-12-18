@@ -3,7 +3,7 @@
 
 import { matcherFor, type Matcher } from "./matchers.ts";
 
-export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, matcherFor, withLogic, defaultMatchers, type Matcher } from "./matchers.ts";
+export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, semver, matcherFor, withLogic, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export type Operation = "override" | "replace" | "sum" | "subtract" | "multiply" | "divide" | "customize";
 
@@ -19,7 +19,7 @@ export interface Dimension {
   /**
    * Extensión exclusiva de override.js (no es parte del estándar).
    * Elige el matcher de la dimensión: `"locale"` (Intl.Locale: `es-CL` hace match
-   * con `es`), `"PlainDate"`, `"PlainDateTime"`, `"ZonedDateTime"`, `"PlainYearMonth"`, `"PlainMonthDay"`, `"PlainTime"` (como Temporal, con rangos y operadores) y `"PlainZoned"` (compara solo la zona), directamente
+   * con `es`), `"PlainDate"`, `"PlainDateTime"`, `"ZonedDateTime"`, `"PlainYearMonth"`, `"PlainMonthDay"`, `"PlainTime"` (como Temporal, con rangos y operadores), `"PlainZoned"` (compara solo la zona) y `"semver"` (versiones y rangos de semver), directamente
    * una función `Matcher` propia (solo en código: no es JSON).
    * Sin `type`, la comparación es literal.
    */

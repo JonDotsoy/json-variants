@@ -5,6 +5,7 @@
 // Temporal.PlainDate, PlainDateTime, PlainYearMonth, PlainMonthDay, PlainTime, Instant y ZonedDateTime.
 // Cada `...Single` es la regla de un matcher; el exportado le agrega la lógica.
 
+import { satisfies, validRange } from "semver";
 import { Temporal } from "temporal-polyfill";
 
 /** `pattern` es el valor del documento (opción o `when`); `value` es lo elegido. */
@@ -282,6 +283,26 @@ const PlainZonedSingle: Matcher = (pattern, value) => {
   return v.offset !== undefined && v.offset === p.offset;
 };
 
+// ---------------------------------------------------------------------------------------------
+// semver
+
+/**
+ * Versiones y rangos de semver, con el paquete `semver`. El valor es una versión (`1.2.3`, `v1.2.3`,
+ * `1.2.3-beta.1`, con metadatos `+build`); el pattern es un rango: una versión exacta (`1.2.3`), comparadores
+ * (`>=1.2.3`, `<2`), `~1.2.3`, `^1.2.3`, rangos x (`1.x`, `1.2.*`), de guion (`1.2.3 - 2.3.4`) y combinaciones:
+ * un espacio es AND y `||` es OR, igual que en la lógica de los demás matchers.
+ * Una versión con prerelease (`1.2.3-beta.1`) solo coincide con un rango que nombre prerelease de esa misma
+ * versión (`>=1.2.3-alpha`): es el comportamiento de `semver.satisfies`. Un valor o rango inválido nunca coincide.
+ */
+export const semver: Matcher = (pattern, value) => {
+  try {
+    // `semver` toma un rango vacío como `*`; aquí un pattern vacío es inválido.
+    return pattern.trim() !== "" && validRange(pattern) !== null && satisfies(value.trim(), pattern.trim());
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Lógica en el pattern: `||` es OR y un espacio es AND; AND se evalúa antes que OR.
  * `">=2026-01-01 <=2026-12-31"` pide las dos condiciones; `"es || en"` pide una u otra;
@@ -318,7 +339,7 @@ export const PlainTime: Matcher = withLogic(PlainTimeSingle);
 export const PlainZoned: Matcher = withLogic(PlainZonedSingle);
 
 /** Los matchers incluidos, por nombre. `literal` se usa cuando la dimensión no tiene `type`. */
-export const defaultMatchers: Record<string, Matcher> = { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned };
+export const defaultMatchers: Record<string, Matcher> = { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, semver };
 
 /**
  * Matcher para `type`: si es una función, es un matcher propio; si es un nombre,

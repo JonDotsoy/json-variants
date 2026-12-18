@@ -501,7 +501,7 @@ El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros n
 
 ## override.js
 
-Implementación de referencia del algoritmo en `packages/override/src/override.ts`. Su única dependencia en tiempo de ejecución es [`temporal-polyfill`](https://github.com/fullcalendar/temporal-polyfill), que usan los matchers de fecha y hora.
+Implementación de referencia del algoritmo en `packages/override/src/override.ts`. Sus dependencias en tiempo de ejecución son [`temporal-polyfill`](https://github.com/fullcalendar/temporal-polyfill), que usan los matchers de fecha y hora, y [`semver`](https://github.com/npm/node-semver), para el matcher de versiones.
 
 ```ts
 import { override } from "./packages/override/src/override.ts";
@@ -576,7 +576,7 @@ override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] 
 
 > Esto **no es parte del estándar**: es una extensión exclusiva de la librería. Los documentos con `type` en una dimensión pueden no validar contra el JSON Schema si lo restringís.
 
-Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que incluye nueve matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime` y `PlainZoned` (también exportados).
+Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que incluye diez matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned` y `semver` (también exportados).
 
 Para un matcher propio, pon una función en el `type` de la dimensión: `(pattern, value) => boolean`, donde `pattern` es el valor del documento (opción o `when`) y `value` lo elegido. Solo se puede desde código, no desde JSON. Un `type` con nombre desconocido lanza `Error`.
 
@@ -654,6 +654,14 @@ En todos los matchers incluidos, un pattern puede combinar condiciones. `||` es 
 - Un pattern que coincide entero, tal cual, también vale: un valor `literal` con espacios (`Talla grande`) sigue funcionando. Un solo `|` no tiene significado especial.
 - AND sirve sobre todo para rangos y operadores: dos textos distintos en `literal` (`a b`) nunca pueden coincidir a la vez.
 - Un matcher propio (una función en `type`) recibe el pattern tal cual. Para darle esta lógica, envuélvelo con `withLogic(matcher)`.
+
+#### `type: "semver"`
+
+Versiones y rangos de [semver](https://semver.org), con el paquete [`semver`](https://github.com/npm/node-semver). El valor es una versión y el pattern es un rango.
+
+- **Valor**: `1.2.3`, `v1.2.3`, `1.2.3-beta.1`, `1.2.3+build.5`. Una versión inválida (`1.2`, `01.2.3`) nunca coincide.
+- **Pattern**: una versión exacta (`1.2.3`), comparadores (`>=1.2.3`, `<2.0.0`), `~1.2.3`, `^1.2.3`, rangos x (`1.x`, `1.2.*`), de guion (`1.2.3 - 2.3.4`) y combinaciones. Un espacio es AND y `||` es OR, igual que en la lógica de los otros matchers: `>=1.0.0 <2.0.0 || 3.x`. Un pattern vacío o inválido nunca coincide.
+- Un prerelease (`1.2.3-beta.1`) solo coincide con un rango que nombre un prerelease de esa misma versión (`>=1.2.3-alpha`); `^1.0.0` o `*` no lo cubren. Es el comportamiento de `semver.satisfies`.
 
 #### Temporal (`temporal-polyfill`)
 

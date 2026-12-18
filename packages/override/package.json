@@ -9,10 +9,11 @@
     "build": "bun build src/override.ts --outdir dist --target node --packages external && tsc -p tsconfig.build.json"
   },
   "devDependencies": {
-    "ajv": "^8.17.1",
-    "typescript": "^5.6.0",
+    "@types/bun": "latest",
     "@types/node": "^22.0.0",
-    "@types/bun": "latest"
+    "@types/semver": "^7.8.0",
+    "ajv": "^8.17.1",
+    "typescript": "^5.6.0"
   },
   "main": "./dist/override.js",
   "types": "./dist/override.d.ts",
@@ -35,6 +36,7 @@
     "access": "public"
   },
   "dependencies": {
+    "semver": "^7.8.6",
     "temporal-polyfill": "^1.0.9"
   }
 }
