@@ -576,7 +576,7 @@ override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] 
 
 > Esto **no es parte del estándar**: es una extensión exclusiva de la librería. Los documentos con `type` en una dimensión pueden no validar contra el JSON Schema si lo restringís.
 
-Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que incluye tres matchers: `literal`, `locale` y `datetime` (también exportados).
+Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que incluye cuatro matchers: `literal`, `locale`, `PlainDate` y `PlainDateTime` (también exportados).
 
 Para un matcher propio, pon una función en el `type` de la dimensión: `(pattern, value) => boolean`, donde `pattern` es el valor del documento (opción o `when`) y `value` lo elegido. Solo se puede desde código, no desde JSON. Un `type` con nombre desconocido lanza `Error`.
 
@@ -585,19 +585,22 @@ const prefijo = (pattern: string, value: string) => value.startsWith(pattern);
 override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });
 ```
 
-#### `type: "datetime"`
+#### `type: "PlainDate"` y `type: "PlainDateTime"`
 
-Fechas y fechas con hora ISO (`2026-12-18`, `2026-12-18T10:30:00`, `2026-12-18 08:00`, `2026-12-18T23:30:00-03:00[America/Santiago]`). Sin offset, la hora se toma como UTC; la zona entre corchetes se ignora porque el offset ya fija el instante.
+Siguen la semántica de `Temporal.PlainDate` y `Temporal.PlainDateTime`: fechas de calendario y horas de pared, sin zona ni instante. No dependen de Temporal.
+
+- Valor: `2026-12-18`, `2026-12-18T10:30:00` o `2026-12-18 08:00`. El offset y la zona entre corchetes se ignoran; `Z` es inválido, porque marca un instante.
+- `PlainDate` compara solo el día: la hora del valor y de los límites no cuenta.
+- `PlainDateTime` compara día y hora. Un valor que es solo fecha cuenta como las 00:00, y un límite que es solo fecha compara por día.
 
 | Pattern | Regla |
 | --- | --- |
-| `2026`, `2026-12` | Año o mes, según el día escrito del valor. |
-| `2026-12-18` | Ese día escrito (en la zona del texto). |
-| `2026-12-18T10:30:00Z` | Ese instante exacto. |
+| `2026`, `2026-12` | Año o mes del valor. |
+| `2026-12-18` | Ese día. En `PlainDateTime` con hora (`2026-12-18T10:30`), esa hora exacta. |
 | `a..b` | Rango con ambos extremos incluidos. |
-| `>x`, `>=x`, `<x`, `<=x` | Comparación contra una fecha o fecha con hora. |
+| `>x`, `>=x`, `<x`, `<=x` | Comparación contra una fecha (y hora en `PlainDateTime`). |
 
-Un límite que es solo fecha compara por día; si trae hora, por instante. Una fecha inválida nunca coincide.
+Una fecha u hora inválida nunca coincide.
 
 ### Tipos exportados
 
