@@ -528,7 +528,7 @@ const conIva = (precio, tasa = 0.21) => precio * (1 + tasa);
 conIva(values.precio); // 121
 ```
 
-No guardes el IVA como un override con `multiply` ni como una dimensión `pais`: mezclaría una regla fiscal con los datos del producto, y un cambio de tasa obligaría a editar cada entidad. La [demo del restaurante](https://jondotsoy.github.io/override/#caso-restaurante) muestra el subtotal que entrega override.json y, aparte, el componente que aplica el IVA.
+Técnicamente el impuesto se podría construir dentro de la misma entidad, con un override `multiply` o una dimensión `pais`, pero hay que considerar dos cosas. Primero, el negocio normalmente tiene un impuesto que abarca a todos y cada uno de sus productos: guardarlo en cada entidad mezclaría una regla fiscal con los datos del producto, y un cambio de tasa obligaría a editarlas todas. Segundo, el impuesto siempre se aplica, mientras que la personalización se aplica solo según la dimensión elegida. Por eso es mucho mejor gestionar el impuesto aparte y dejar en la entidad solo lo que cambia con cada variación. La [demo del restaurante](https://jondotsoy.github.io/override/#caso-restaurante) muestra el subtotal que entrega override.json y, aparte, el componente que aplica el IVA.
 
 ### Si tu app usa i18n, resuelve en dos procesos
 

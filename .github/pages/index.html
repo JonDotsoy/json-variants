@@ -274,7 +274,7 @@
 // Otro componente, fuera de override.json:
 const conIva = (precio, tasa = 0.21) =&gt; precio * (1 + tasa);
 conIva(values.precio); // 121</code></pre>
-        <p>No guardes el IVA como un override con <code>multiply</code> ni como una dimensión <code>pais</code>: mezclaría una regla fiscal con los datos del producto. La <a href="#caso-restaurante">demo del restaurante</a> muestra el subtotal que entrega override.json y, aparte, el componente que aplica el IVA.</p>
+        <p>Técnicamente el impuesto se podría construir dentro de la misma entidad, con un override <code>multiply</code> o una dimensión <code>pais</code>, pero hay que considerar dos cosas. Primero, el negocio normalmente tiene un impuesto que abarca a <strong>todos y cada uno de sus productos</strong>: guardarlo en cada entidad mezclaría una regla fiscal con los datos del producto, y un cambio de tasa obligaría a editarlas todas. Segundo, el impuesto <strong>siempre se aplica</strong>, mientras que la personalización se aplica solo según la dimensión elegida. Por eso es mucho mejor gestionar el impuesto aparte y dejar en la entidad solo lo que cambia con cada variación. La <a href="#caso-restaurante">demo del restaurante</a> muestra el subtotal que entrega override.json y, aparte, el componente que aplica el IVA.</p>
         <p class="note">No todo vale la pena tenerlo en una misma entidad dividida por dimensiones: revisa cada caso según la necesidad del negocio.</p>
       </section>
 
