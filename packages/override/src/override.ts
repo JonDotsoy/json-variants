@@ -15,8 +15,6 @@ export type Reducer = (current: any, operand: any, ctx: ReducerContext) => unkno
 
 export interface ReducerContext {
   key: string;
-  /** Tipo simbólico declarado en `entity.types`. */
-  type: string | undefined;
   when: Record<string, string>;
 }
 
@@ -62,13 +60,6 @@ export interface Entity {
   kind: "override/entity";
   id: string;
   behavior: string;
-  /**
-   * Pista simbólica del tipo de cada clave. Los tipos conocidos son `money`, `number`,
-   * `integer`, `text`, `color`, `image`, `boolean`, `list` y `object`, pero puede ser
-   * cualquier nombre que defina la app (p. ej. `currency` para un valor
-   * `{ "$type": "currency", "currency": "CLP", "value": 50000 }`).
-   */
-  types?: Record<string, string>;
   defaults: Record<string, any>;
   overrides?: OverrideRule[];
 }
@@ -111,8 +102,6 @@ export interface OverrideResult {
   trace: TraceStep[];
 }
 
-const PLAIN = new Set(["text", "color", "image", "boolean", "list", "object"]);
-
 export type ArithmeticOperation = "sum" | "subtract" | "multiply" | "divide";
 
 const isObj = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -122,8 +111,8 @@ type StandardReducer = (current: any, operand: any, ctx?: ReducerContext) => unk
 function arithmetic(op: ArithmeticOperation): StandardReducer {
   return (a, b, ctx) => {
     if (typeof a !== "number" || typeof b !== "number") {
-      const where = ctx ? `${ctx.key}${ctx.type ? ` (${ctx.type})` : ""}: ` : "";
-      throw new TypeError(`${where}${op} requiere números; usa un reducer (behavior como función) para valores de este tipo`);
+      const where = ctx ? `${ctx.key}: ` : "";
+      throw new TypeError(`${where}${op} requiere números; usa un reducer (behavior como función) para otros valores`);
     }
     return op === "multiply" ? a * b : op === "divide" ? a / b : op === "sum" ? a + b : a - b;
   };
@@ -201,7 +190,7 @@ function completeSelection(
 }
 
 /** Reducer que aplica el override `ov` a la clave `key`. Siempre devuelve una función. */
-function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key: string): Reducer {
+function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key: string, operand: unknown): Reducer {
   const reducers = Object.keys(ov.when).flatMap((dk) => {
     const d = behavior.dimensions.find((x) => x.key === dk)!;
     const op = d.operations?.[key] ?? d.behavior;
@@ -211,10 +200,10 @@ function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key:
   // Un reducer propio manda sobre las operaciones estándar.
   const custom = reducers.find((r) => !NAME_OF.has(r));
   if (custom) return custom;
-  const type = entity.types?.[key];
-  // Numéricos y tipos personalizados admiten aritmética; text, color, etc. no.
+  // La aritmética estándar solo opera números (el valor por defecto y el operando).
+  // Con cualquier otro valor la clave se reemplaza o combina, salvo que un reducer diga otra cosa.
   const arith = reducers.find((r) => phaseOf(r) === 2 || phaseOf(r) === 3);
-  if (arith && type !== undefined && !PLAIN.has(type)) return arith;
+  if (arith && typeof entity.defaults[key] === "number" && typeof operand === "number") return arith;
   return reducers.includes(behaviors.replace) ? behaviors.replace : behaviors.override;
 }
 
@@ -246,10 +235,10 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
   for (const phase of [1, 2, 3, 4]) {
     for (const { ov, index } of phase === 1 ? bySpecificity : matched) {
       for (const [k, v] of Object.entries(ov.values)) {
-        const reduce = operationFor(entity, behavior, ov, k);
+        const reduce = operationFor(entity, behavior, ov, k, v);
         if (phaseOf(reduce) !== phase) continue;
         const from = phase === 1 ? structuredClone(values[k]) : values[k];
-        values[k] = reduce(values[k], v, { key: k, type: entity.types?.[k], when: ov.when });
+        values[k] = reduce(values[k], v, { key: k, when: ov.when });
         const step = NAME_OF.get(reduce) ?? "reducer";
         emit({ step, key: k, when: ov.when, index, operand: v, from, to: phase === 1 ? structuredClone(values[k]) : values[k] } as TraceStep);
       }

@@ -43,7 +43,7 @@ El formato override no impone nombres de claves, así que cada plataforma define
 | `descripcion` | `description` |
 | `sku` | `sku` (ver nota sobre unicidad) |
 | `imagen` + `galeria` | `image` (lista de URLs absolutas) |
-| `precio` (`money`) | `offers.price` |
+| `precio` | `offers.price` |
 | `stock` | `offers.availability`: `InStock` si es mayor que 0, `OutOfStock` si no |
 | `ficha.material` | `material` |
 

@@ -285,7 +285,7 @@ test("matcher PlainZoned: extrae la zona del value y la compara", async () => {
 // Valores con tipo propio de la app y operaciones custom.
 const dinero = (value: number, currency = "CLP") => ({ $type: "currency", currency, value });
 const money: any = {
-  kind: "override/entity", id: "m", behavior: "mb", types: { precio: "currency" },
+  kind: "override/entity", id: "m", behavior: "mb",
   defaults: { precio: dinero(50000) },
   overrides: [
     { when: { talla: "L" }, values: { precio: dinero(5000) } },
@@ -299,8 +299,9 @@ const mb: any = {
     { key: "color", behavior: "multiply", min: 0, max: 1, options: [{ value: "rojo" }] },
   ],
 };
-test("tipo propio con sum y sin reducer: error claro", () => {
-  assert.throws(() => override(money, mb, { talla: ["L"] }), /reducer/);
+test("objeto con sum y sin reducer: se combina como override, no se suma", () => {
+  const r = override(money, mb, { talla: ["L"] });
+  assert.deepEqual(r.values.precio, dinero(5000));
 });
 
 test("behavior como función: reducer propio de la dimensión", () => {
@@ -329,7 +330,7 @@ test("override.behaviors: se comportan como el nombre y se pueden componer", () 
     dimensions: [{ key: "talla", min: 1, max: 1, options: [{ value: "L" }], behavior: override.behaviors.sum }],
   };
   const e: any = {
-    kind: "override/entity", id: "m", behavior: "mb", types: { precio: "number" },
+    kind: "override/entity", id: "m", behavior: "mb",
     defaults: { precio: 10 }, overrides: [{ when: { talla: "L" }, values: { precio: 5 } }],
   };
   const r = override(e, b, { talla: ["L"] });

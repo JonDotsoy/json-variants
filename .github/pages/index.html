@@ -144,7 +144,7 @@
             <tr><td><code>customize</code></td><td><strong>No cambia valores.</strong> Lo elegido viaja como personalización («Sin: tomate»).</td></tr>
           </tbody>
         </table>
-        <p class="note">Las operaciones aritméticas solo aplican a claves de tipo <code>money</code>, <code>number</code> o <code>integer</code> (declarados en <code>types</code> de la entidad). Las demás claves del override se reemplazan.</p>
+        <p class="note">Las operaciones aritméticas solo operan números: aplican cuando el valor por defecto de la clave y el del override son números. Con cualquier otro valor (texto, objetos…) la clave se reemplaza o combina.</p>
       </section>
 
       <section id="entidad">
@@ -154,7 +154,6 @@
   "kind": "override/entity",
   "id": "polera-basica",
   "behavior": "ropa",
-  "types": { "titulo": "text", "precio": "money", "stock": "integer" },
   "defaults": { "titulo": "Polera básica blanca", "precio": 9990, "stock": 12 },
   "overrides": [
     { "when": { "talla": "XL" }, "values": { "precio": 10990, "stock": 4 } },
@@ -165,7 +164,6 @@
         <table>
           <thead><tr><th>Campo</th><th>Descripción</th></tr></thead>
           <tbody>
-            <tr><td><code>types</code></td><td>Opcional. Tipo de cada clave: <code>money</code>, <code>number</code>, <code>integer</code>, <code>text</code>, <code>color</code>, <code>image</code>, <code>boolean</code>, <code>list</code> u <code>object</code>.</td></tr>
             <tr><td><code>defaults</code></td><td>Valor de partida de cada clave. Define qué claves existen. Puede ser cualquier valor JSON.</td></tr>
             <tr><td><code>overrides[].when</code></td><td>Dimensión → opción. Se cumple si todas las opciones indicadas están elegidas.</td></tr>
             <tr><td><code>overrides[].values</code></td><td>Solo las claves que cambian.</td></tr>
