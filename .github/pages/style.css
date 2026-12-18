@@ -272,3 +272,9 @@ textarea.invalid { border-color: var(--bad); }
 .uc-docs summary { cursor: pointer; color: var(--accent); }
 .uc-docs pre { max-height: 300px; }
 @media (max-width: 760px) { .uc-gallery, .uc-burger, .uc-site-hero { grid-template-columns: 1fr; } .uc-site-art { display: none; } }
+.uc-tax { margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--accent); border-radius: 8px; background: var(--accent-soft); }
+.flow { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+.flow > div { flex: 1 1 150px; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; background: var(--bg); font-size: 14px; }
+.flow > div.ext { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
+.flow > span { align-self: center; color: var(--muted); font-size: 18px; }
+.flow strong { display: block; font-size: 18px; }

@@ -40,6 +40,8 @@
         <a href="#caso-sitio">Sitio por región e idioma</a>
         <a href="#caso-galeria">Galería de productos</a>
         <a href="#caso-restaurante">Restaurante</a>
+        <a href="#recomendaciones">Recomendaciones</a>
+        <a href="#limites">Límites</a>
         <p class="nav-title">Prueba</p>
         <a href="#demo">Demo</a>
         <a href="#editor">Editor libre</a>
@@ -226,8 +228,75 @@
 
       <section id="caso-restaurante">
         <h3>Restaurante con una hamburguesa personalizable</h3>
-        <p>Los ingredientes <strong>entran</strong> con la dimensión <code>extras</code> (<code>sum</code>: suma precio y calorías) y <strong>salen</strong> con <code>sin</code> (<code>customize</code>: viaja en el pedido, no cambia valores). El tamaño <code>doble</code> multiplica antes de sumar los extras: 6.990 × 1,5 + extras.</p>
+        <p>Los ingredientes <strong>entran</strong> con la dimensión <code>extras</code> (<code>sum</code>: suma precio y calorías) y <strong>salen</strong> con <code>sin</code> (<code>customize</code>: viaja en el pedido, no cambia valores). El tamaño <code>doble</code> multiplica antes de sumar los extras: 6.990 × 1,5 + extras. El IVA (21 % en el ejemplo) no está en la entidad: lo aplica un <a href="#recomendaciones">componente aparte</a> sobre el subtotal.</p>
         <div class="uc" id="uc-burger"></div>
+      </section>
+
+      <section id="recomendaciones">
+        <h2>Recomendaciones</h2>
+        <p>Que el formato admita muchas dimensiones no significa que convenga modelar todo como una sola entidad con variaciones. Antes de agregar una dimensión, pregúntate si las variantes son <strong>el mismo producto</strong> o <strong>productos distintos que se parecen</strong>. La respuesta la da el negocio, no el formato.</p>
+        <div class="compare">
+          <div>
+            <h3>Divide: una tienda por región</h3>
+            <p>Una tienda que vende en dos países podría usar una dimensión <code>region</code>, pero en cada país cambian los ingredientes, la calidad e incluso la vigencia de los productos. Mejor <strong>una tienda por región, con una entidad distinta por producto</strong>: <code>tienda-cl/hamburguesa-clasica</code> y <code>tienda-pe/hamburguesa-clasica</code>.</p>
+          </div>
+          <div>
+            <h3>Dimensión: contenido digital</h3>
+            <p>Tarjetas de regalo, suscripciones, visores, descargas o páginas de un sitio son el mismo producto en todas partes; solo cambian el precio, la moneda o los textos. Ahí sí es viable publicar <strong>multirregión con una dimensión <code>region</code></strong>.</p>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Señal</th><th>Mejor dividir en entidades</th><th>Una dimensión basta</th></tr></thead>
+          <tbody>
+            <tr><td>Composición</td><td>Cambian ingredientes, materiales o proveedores</td><td>El producto es idéntico</td></tr>
+            <tr><td>Ciclo de vida</td><td>Cada variante tiene su propia vigencia o calidad</td><td>Se publica y retira al mismo tiempo</td></tr>
+            <tr><td>Responsables</td><td>Equipos distintos administran cada variante</td><td>Un solo equipo lo mantiene</td></tr>
+            <tr><td>Qué cambia</td><td>Casi todos los valores</td><td>Pocos valores: precio, moneda, textos</td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li><strong>Acota las dimensiones.</strong> Cada dimensión nueva multiplica las combinaciones que alguien tiene que revisar. Mantén solo las que el cliente realmente elige o el negocio realmente necesita, con pocas opciones.</li>
+          <li><strong>Piensa en quien edita.</strong> Para content authors y content editors, una entidad con muchos overrides cruzados es difícil de leer y fácil de romper. Muchas veces es mejor <strong>dividir que sobrepersonalizar</strong>.</li>
+          <li><strong>No uses propiedades como interruptores de personalización.</strong> Un booleano como <code>mostrarBannerPromo</code> para que la app muestre un banner de promoción parece inofensivo, pero cada campaña o experimento suma otro, y una misma entrada puede terminar con cientos de propiedades. La entidad describe <em>qué es</em> el ítem; <em>cuándo y a quién</em> mostrarle algo es mejor resolverlo con un servicio de <strong>feature flags</strong>, un motor de campañas u otro componente que maneje ese contexto.</li>
+          <li><strong>Personaliza en el extremo, no en el origen.</strong> En una página web, una entidad puede personalizar sus textos, imágenes, fotos y galerías, pero no debería decidir <em>qué contenido</em> se muestra en el home. Esa composición es tarea de otra herramienta (el CMS que arma la página, un motor de recomendaciones o feature flags). override.json responde «¿cómo se ve este contenido?», no «¿qué contenido va aquí?».</li>
+        </ul>
+        <h3>Los cálculos de negocio van en otro componente</h3>
+        <p>Un ejemplo con la hamburguesa: la entidad resuelve el precio de la variación elegida, pero <strong>no aplica impuestos</strong>. El IVA lo aplica otro componente que recibe el valor final y le suma la tasa que corresponda al país (en el ejemplo, 21 %; en Chile es 19 %). Si la tasa cambia, o el plato se vende en otro país, la entidad no se toca.</p>
+        <div class="flow">
+          <div><p class="tag">override/entity</p>Hamburguesa + elecciones</div>
+          <span>→</span>
+          <div><p class="tag">override()</p>Precio de la variación<strong>100</strong></div>
+          <span>→</span>
+          <div class="ext"><p class="tag">componente de impuestos</p>+ IVA 21 %<strong>121</strong></div>
+        </div>
+<pre><code>const { values } = override(hamburguesa, comportamiento, seleccion); // values.precio = 100
+
+// Otro componente, fuera de override.json:
+const conIva = (precio, tasa = 0.21) =&gt; precio * (1 + tasa);
+conIva(values.precio); // 121</code></pre>
+        <p>No guardes el IVA como un override con <code>multiply</code> ni como una dimensión <code>pais</code>: mezclaría una regla fiscal con los datos del producto. La <a href="#caso-restaurante">demo del restaurante</a> muestra el subtotal que entrega override.json y, aparte, el componente que aplica el IVA.</p>
+        <p class="note">No todo vale la pena tenerlo en una misma entidad dividida por dimensiones: revisa cada caso según la necesidad del negocio.</p>
+      </section>
+
+      <section id="limites">
+        <h2>Límites</h2>
+        <p>override.json resuelve bien un problema concreto: un ítem con variaciones. Fuera de eso tiene límites que conviene conocer antes de adoptarlo.</p>
+        <h3>Del formato</h3>
+        <ul>
+          <li><strong>Las condiciones son solo «y».</strong> No hay «o», negación ni comparaciones en <code>when</code>; se escribe un override por caso. Los <a href="#matchers">matchers</a> de override.js agregan patterns, pero son una extensión de la librería.</li>
+          <li><strong>Los valores no dependen de otros valores.</strong> Un override no puede calcular «costo + 30 %» ni leer otra clave. La aritmética solo actúa sobre el mismo valor y con números.</li>
+          <li><strong>Las listas se reemplazan completas.</strong> No se puede agregar o quitar una sola foto de la galería: se escribe la lista entera.</li>
+          <li><strong>Las combinaciones específicas siguen costando.</strong> Cada excepción para un cruce concreto es un override más; con muchas dimensiones la entidad se vuelve difícil de revisar.</li>
+          <li><strong>No valida el significado de los valores.</strong> Tipos y reglas de negocio quedan en la plataforma que consume el documento.</li>
+        </ul>
+        <h3>Del uso</h3>
+        <ul>
+          <li><strong>No es un sistema de inventario.</strong> <code>stock</code> es un dato más: no reserva unidades ni maneja concurrencia. Si cambia a cada minuto, debe vivir en un sistema transaccional.</li>
+          <li><strong>Buscar entre variaciones requiere resolverlas.</strong> «Todas las poleras negras talla S con stock» no sale de un índice directo; hay que precalcular un índice de búsqueda aparte.</li>
+          <li><strong>Un documento, un solo dueño.</strong> No hay permisos por clave ni por override, ni historial o versiones propias.</li>
+          <li><strong>No decide qué contenido mostrar.</strong> Personaliza cómo se ve un contenido, no qué va en una página ni a quién mostrar una campaña.</li>
+          <li><strong>No reemplaza al i18n.</strong> Puede guardar traducciones simples, pero no maneja plurales, formatos de mensajes ni interpolación.</li>
+        </ul>
       </section>
 
       <section id="overridejs">
