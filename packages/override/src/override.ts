@@ -48,6 +48,12 @@ export interface Entity {
   kind: "override/entity";
   id: string;
   behavior: string;
+  /**
+   * Pista simbólica del tipo de cada clave. Los tipos conocidos son `money`, `number`,
+   * `integer`, `text`, `color`, `image`, `boolean`, `list` y `object`, pero puede ser
+   * cualquier nombre que defina la app (p. ej. `currency` para un valor
+   * `{ "$type": "currency", "currency": "CLP", "value": 50000 }`).
+   */
   types?: Record<string, string>;
   defaults: Record<string, any>;
   overrides?: OverrideRule[];
@@ -90,7 +96,36 @@ export interface OverrideResult {
   trace: TraceStep[];
 }
 
-const NUMERIC = new Set(["money", "number", "integer"]);
+const PLAIN = new Set(["text", "color", "image", "boolean", "list", "object"]);
+
+export type ArithmeticOperation = "sum" | "subtract" | "multiply" | "divide";
+
+/** Contexto que recibe `options.operate` para una operación aritmética. */
+export interface OperateContext {
+  operation: ArithmeticOperation;
+  key: string;
+  /** Tipo simbólico declarado en `entity.types` (p. ej. `currency`). */
+  type: string | undefined;
+  /** Valor acumulado hasta ahora. */
+  current: any;
+  /** Valor del override que se aplica. */
+  operand: any;
+  when: Record<string, string>;
+}
+
+export interface OverrideOptions {
+  /**
+   * Operaciones propias. Se llama en `sum`, `subtract`, `multiply` y `divide` para las claves
+   * de tipo personalizado (cualquier `type` fuera de los conocidos) y para las numéricas.
+   * Devuelve el nuevo valor, o `undefined` para dejar la operación por defecto (solo números).
+   */
+  operate?: (ctx: OperateContext) => unknown;
+}
+
+function defaultOperate(op: ArithmeticOperation, a: unknown, b: unknown): number | undefined {
+  if (typeof a !== "number" || typeof b !== "number") return undefined;
+  return op === "multiply" ? a * b : op === "divide" ? a / b : op === "sum" ? a + b : a - b;
+}
 const ARITHMETIC = new Set<string>(["sum", "subtract", "multiply", "divide"]);
 const isObject = (x: unknown): x is Record<string, unknown> =>
   x !== null && typeof x === "object" && !Array.isArray(x);
@@ -149,12 +184,14 @@ function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key:
     return d.operations?.[key] ?? d.behavior;
   });
   const arithmetic = ops.find((o) => ARITHMETIC.has(o));
-  if (arithmetic && NUMERIC.has(entity.types?.[key] ?? "")) return arithmetic;
+  const type = entity.types?.[key];
+  // Numéricos y tipos personalizados admiten aritmética; text, color, etc. no.
+  if (arithmetic && type !== undefined && !PLAIN.has(type)) return arithmetic;
   return ops.includes("replace") ? "replace" : "override";
 }
 
 /** Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`. */
-export function override(entity: Entity, behavior: Behavior, picked: Selection = {}): OverrideResult {
+export function override(entity: Entity, behavior: Behavior, picked: Selection = {}, options: OverrideOptions = {}): OverrideResult {
   if (entity.behavior !== behavior.id) {
     throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
   }
@@ -195,12 +232,16 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
       for (const [k, v] of Object.entries(ov.values)) {
         const op = operationFor(entity, behavior, ov, k);
         if (!phase.includes(op)) continue;
-        const n = v as number;
         const from = values[k];
-        if (op === "multiply") values[k] *= n;
-        else if (op === "divide") values[k] /= n;
-        else if (op === "sum") values[k] += n;
-        else values[k] -= n;
+        const type = entity.types?.[k];
+        let to = options.operate?.({ operation: op as ArithmeticOperation, key: k, type, current: from, operand: v, when: ov.when });
+        if (to === undefined) to = defaultOperate(op as ArithmeticOperation, from, v);
+        if (to === undefined) {
+          throw new TypeError(
+            `${k}${type ? ` (${type})` : ""}: ${op} requiere números; define options.operate para valores de este tipo`,
+          );
+        }
+        values[k] = to;
         emit({ step: op as "sum", key: k, when: ov.when, index, operand: v, from, to: values[k] });
       }
     }

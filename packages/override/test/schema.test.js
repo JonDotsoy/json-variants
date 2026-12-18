@@ -60,7 +60,7 @@ describe("schema de entidad rechaza documentos inválidos", () => {
   const cases = {
     "sin behavior": (e) => { delete e.behavior; },
     "sin defaults": (e) => { delete e.defaults; },
-    "tipo desconocido": (e) => { e.types.precio = "currency"; },
+    "tipo vacío": (e) => { e.types.precio = ""; },
     "override sin when": (e) => { delete e.overrides[0].when; },
     "when vacío": (e) => { e.overrides[0].when = {}; },
     "values vacío": (e) => { e.overrides[0].values = {}; },

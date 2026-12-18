@@ -215,3 +215,16 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku
 ## API
 
 Se exportan desde `override.js`: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers` (los incluidos, por nombre), `matcherFor(type)`, `withLogic(matcher, { whole? })` y el tipo `Matcher`.
+
+## Operaciones custom (override.js)
+
+`override(entity, behavior, picked, { operate })`: `operate({ operation, key, type, current, operand, when })` se llama en `sum`, `subtract`, `multiply` y `divide` y devuelve el nuevo valor, o `undefined` para usar la aritmética por defecto (solo números). Sin `operate`, un valor no numérico lanza `TypeError`.
+
+```ts
+override(entity, behavior, picked, {
+  operate: ({ operation, current, operand }) =>
+    current?.$type === "currency" && operation === "sum"
+      ? { ...current, value: current.value + operand.value }
+      : undefined,
+});
+```

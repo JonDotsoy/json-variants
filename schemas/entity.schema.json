@@ -16,11 +16,9 @@
     },
     "types": {
       "type": "object",
-      "description": "Tipo de cada clave de defaults. Solo money, number e integer admiten operaciones aritméticas.",
+      "description": "Tipo simbólico de cada clave de defaults. Los conocidos son money, number, integer, text, color, image, boolean, list y object; la app puede definir otros (p. ej. currency). Todo tipo salvo text, color, image, boolean, list y object admite operaciones aritméticas.",
       "propertyNames": { "$ref": "#/$defs/key" },
-      "additionalProperties": {
-        "enum": ["money", "number", "integer", "text", "color", "image", "boolean", "list", "object"]
-      }
+      "additionalProperties": { "type": "string", "minLength": 1 }
     },
     "defaults": {
       "type": "object",
