@@ -278,6 +278,8 @@ const INGREDIENTS = { tomate: "Tomate", lechuga: "Lechuga", cebolla: "Cebolla", 
 // Orden de las capas, de arriba hacia abajo.
 const STACK = ["pan-arriba", "lechuga", "tomate", "cebolla", "palta", "huevo", "tocino", "queso", "carne-2", "carne", "pan-abajo"];
 
+const IVA = 0.21; // tasa de ejemplo; en Chile es 19 %
+
 function burgerDemo(host) {
   const behavior = {
     kind: "override/behavior", id: "hamburguesa", label: "Hamburguesas",
@@ -328,7 +330,17 @@ function burgerDemo(host) {
     if (doble) ticket.append(line("Doble (multiply)", `× ${String(rule("tamano", "doble").precio).replace(".", ",")}`, "mult"));
     for (const e of extras) ticket.append(line(`+ ${INGREDIENTS[e]} (sum)`, clp.format(rule("extras", e).precio), "add"));
     for (const s of sin) ticket.append(line(`Sin ${INGREDIENTS[s].toLowerCase()} (customize)`, "—", "rem"));
-    ticket.append(line("Total", clp.format(r.values.precio), "total"), h("p", "uc-caption", `${Math.round(r.values.calorias)} kcal`));
+    ticket.append(line("Subtotal", clp.format(r.values.precio), "total"), h("p", "uc-caption", `${Math.round(r.values.calorias)} kcal · resultado de override.json`));
+    // El IVA no es parte de la entidad: otro componente recibe el precio final y lo aplica.
+    const iva = Math.round(r.values.precio * IVA);
+    const tax = h("div", "uc-tax");
+    tax.append(
+      h("p", "uc-ticket-head", "Componente de impuestos"),
+      line("Recibe", clp.format(r.values.precio)),
+      line(`+ IVA ${Math.round(IVA * 100)} %`, clp.format(iva), "add"),
+      line("Total a pagar", clp.format(r.values.precio + iva), "total"),
+    );
+    ticket.append(tax);
     matches.update(entity, r);
   };
   host.append(controls(behavior, picked, render), stage, matches, docs(entity, behavior));

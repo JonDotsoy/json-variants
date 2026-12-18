@@ -72,3 +72,5 @@ Los ingredientes **entran** y **salen** con dos dimensiones que se comportan dis
 Primero se multiplica y después se suma, así que una hamburguesa doble con tocino y queso cuesta 6.990 × 1,5 + 1.290 + 790 = **12.565**. Los extras no se multiplican por el tamaño. Ver [`hamburguesa-clasica`](../examples/entities/hamburguesa-clasica.json) y su [comportamiento](../examples/behaviors/hamburguesa.json).
 
 Como el formulario se genera desde el comportamiento, la cocina y la caja leen el mismo documento: `max: 3` en `extras` limita la selección y `available: false` apaga un ingrediente agotado (la palta) sin borrarlo.
+
+El precio que entrega override.json es el subtotal de la variación. El IVA (21 % en la demo; en Chile es 19 %) no va en la entidad: lo aplica otro componente sobre ese resultado. Ver [Los cálculos de negocio van en otro componente](../README.md#los-cálculos-de-negocio-van-en-otro-componente).
