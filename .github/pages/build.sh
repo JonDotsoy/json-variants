@@ -15,6 +15,9 @@ cp -R "$root/assets" "$out/assets"
 cp -R "$root/examples" "$out/examples"
 cp -R "$root/schema" "$out/schema"
 
+# override.js depende de temporal-polyfill: se instala antes de compilar.
+(cd "$root/packages/override" && bun install --frozen-lockfile)
+
 bun build "$root/packages/override/src/override.ts" --outdir "$out/lib" --target browser
 
 echo "Sitio generado en $out"

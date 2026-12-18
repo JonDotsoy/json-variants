@@ -111,3 +111,173 @@ test("OVERRIDE_TRACE apaga el trace (globalThis y process.env)", () => {
   }
   assert.ok(override(polera, ropa, {}).trace.length > 0);
 });
+
+test("dimensión locale: es-CL hace match con es y con es-CL", () => {
+  const b: any = {
+    kind: "override/behavior", id: "i18n",
+    dimensions: [{ key: "idioma", behavior: "override", type: "locale", min: 1, max: 1, default: ["es"],
+      options: [{ value: "es" }, { value: "en" }, { value: "pt-BR", available: false }] }],
+  };
+  const e: any = {
+    kind: "override/entity", id: "x", behavior: "i18n", defaults: { t: "?" },
+    overrides: [
+      { when: { idioma: "es" }, values: { t: "hola" } },
+      { when: { idioma: "en" }, values: { t: "hi" } },
+    ],
+  };
+  const r = override(e, b, { idioma: ["es-CL"] });
+  assert.equal(r.values.t, "hola");
+  assert.deepEqual(r.selection.idioma, ["es-CL"]);
+  assert.equal(override(e, b, { idioma: ["en-US"] }).values.t, "hi");
+  e.overrides.push({ when: { idioma: "es-MX" }, values: { t: "qué onda" } });
+  assert.equal(override(e, b, { idioma: ["es-CL"] }).values.t, "hola");
+  assert.equal(override(e, b, { idioma: ["es-MX"] }).values.t, "qué onda");
+  assert.equal(override(e, b, { idioma: ["fr"] }).complete, false);
+  assert.equal((override(e, b, { idioma: ["pt-BR"] }).trace[0] as any).discarded[0].reason, "unavailable");
+  delete b.dimensions[0].type;
+  assert.equal(override(e, b, { idioma: ["es-CL"] }).complete, false);
+});
+
+test("un type sin matcher lanza error", () => {
+  const b: any = {
+    kind: "override/behavior", id: "m",
+    dimensions: [{ key: "sku", behavior: "override", type: "prefijo", min: 1, max: 1, options: [{ value: "POL" }] }],
+  };
+  const e: any = { kind: "override/entity", id: "x", behavior: "m", defaults: {} };
+  assert.throws(() => override(e, b, { sku: ["POL"] }), /prefijo/);
+});
+
+test("type como función es un matcher propio", () => {
+  const b: any = {
+    kind: "override/behavior", id: "m",
+    dimensions: [{ key: "sku", behavior: "override", min: 1, max: 1, options: [{ value: "POL" }],
+      type: (p: string, v: string) => v.startsWith(p) }],
+  };
+  const e: any = {
+    kind: "override/entity", id: "x", behavior: "m", defaults: { t: "?" },
+    overrides: [{ when: { sku: "POL" }, values: { t: "polera" } }],
+  };
+  assert.equal(override(e, b, { sku: ["POL-NEG"] }).values.t, "polera");
+});
+
+test("matchers PlainDate y PlainDateTime", async () => {
+  const { PlainDate: d, PlainDateTime: dt } = await import("../src/matchers.ts");
+  const check = (m: any, yes: [string, string][], no: [string, string][]) => {
+    for (const [p, v] of yes) assert.equal(m(p, v), true, `${p} · ${v}`);
+    for (const [p, v] of no) assert.equal(m(p, v), false, `${p} · ${v}`);
+  };
+  check(d, [
+    ["2026", "2026-12-18"], ["2026-12", "2026-12-18T10:30:00"], ["2026-12-18", "2026-12-18 08:00"],
+    ["2026-12-18", "2026-12-18T23:30:00-03:00[America/Santiago]"],
+    ["2026-12-01..2026-12-31", "2026-12-18T10:00:00"], ["2026-12-01T23:00..2026-12-31", "2026-12-01"],
+    [">2026-12-18", "2026-12-19"], [">=2026-12-18", "2026-12-18T00:00"], ["<2026-12-18", "2026-12-17T23:59:59"], ["<=2026-12-18", "2026-12-18T23:59:59"],
+  ], [
+    ["2026-11", "2026-12-18"], ["2026-12-18", "2026-12-19T01:00:00+09:00[Asia/Tokyo]".replace("19", "17")],
+    [">2026-12-18", "2026-12-18T23:00"], ["<=2026-12-18", "2026-12-19"],
+    ["2026-12-18", "2026-12-18T10:00Z"], ["2026-02-30", "2026-02-28"], ["2026-12-18", "no es fecha"], [">basura", "2026-12-18"],
+  ]);
+  check(dt, [
+    ["2026-12", "2026-12-18T10:30:00"], ["2026-12-18", "2026-12-18 08:00"],
+    ["2026-12-18T10:30", "2026-12-18T10:30:00"], ["2026-12-18T10:30", "2026-12-18T10:30:00-03:00[America/Santiago]"],
+    ["2026-12-18T09:00..2026-12-18T11:00", "2026-12-18T10:00"], ["2026-12-01..2026-12-31", "2026-12-18T10:00:00"],
+    [">2026-12-18T10:00", "2026-12-18T10:00:01"], [">=2026-12-18T10:00", "2026-12-18T10:00:00"],
+    ["<2026-12-18T10:00", "2026-12-18"], ["<=2026-12-18", "2026-12-18T23:59:59"], [">=2026-12-18T00:00", "2026-12-18"],
+  ], [
+    [">2026-12-18T10:00", "2026-12-18T10:00:00"], ["2026-12-18T09:00..2026-12-18T11:00", "2026-12-18T12:00"],
+    [">2026-12-18", "2026-12-18T23:00"], ["2026-12-18T10:30", "2026-12-18T10:31"],
+    ["2026-12-18T10:30", "2026-12-18T10:30:00Z"], ["2026-12-18T25:00", "2026-12-18T10:00"], ["2026-12-18", "2026-12-18T24:00"],
+  ]);
+  const b: any = { kind: "override/behavior", id: "f", dimensions: [{ key: "fecha", behavior: "override", type: "PlainDateTime", min: 1, max: 1, options: [{ value: "2026" }] }] };
+  const e: any = { kind: "override/entity", id: "x", behavior: "f", defaults: { t: "?" }, overrides: [{ when: { fecha: "2026-12" }, values: { t: "navidad" } }] };
+  assert.equal(override(e, b, { fecha: ["2026-12-18T10:00:00"] }).values.t, "navidad");
+});
+
+test("matcher ZonedDateTime", async () => {
+  const { ZonedDateTime: z } = await import("../src/matchers.ts");
+  const stgo = "2026-12-18T23:30:00-03:00[America/Santiago]";
+  const tokyo = "2026-12-19T01:00:00+09:00[Asia/Tokyo]";
+  const yes: [string, string][] = [
+    ["2026-12-18", stgo], ["2026-12-19", tokyo], ["2026-12", stgo], ["2026", tokyo],
+    ["2026-12-19T02:30:00Z", stgo], [stgo, "2026-12-19T02:30:00Z"],
+    ["2026-12-18T23:30", stgo], ["2026-12-18T23:30:00-03:00", stgo],
+    ["2026-12-18T00:00:00Z..2026-12-19T00:00:00Z", "2026-12-18T10:00:00-03:00"],
+    [">2026-12-19T02:00:00Z", stgo], [">=2026-12-19T02:30:00Z", stgo], ["<2026-12-19T03:00:00Z", stgo],
+    ["<=2026-12-18", stgo], [">2026-12-18", tokyo], ["2026-12-18..2026-12-19", tokyo],
+  ];
+  const no: [string, string][] = [
+    ["2026-12-18", tokyo], ["2026-12-19T02:30:00Z", "2026-12-19T02:30:01Z"],
+    [">2026-12-19T02:30:00Z", stgo], ["<2026-12-19T02:30:00Z", stgo], [">2026-12-18", stgo],
+    ["2026-12-18T23:31", stgo],
+    ["2026-12-18", "2026-12-18T23:30:00"], ["2026-12-18", "2026-12-18"], ["2026-12-18", "no es fecha"],
+    ["2026-12-18T10:00+25:00", stgo], [">basura", stgo],
+  ];
+  for (const [p, v] of yes) assert.equal(z(p, v), true, `${p} · ${v}`);
+  for (const [p, v] of no) assert.equal(z(p, v), false, `${p} · ${v}`);
+});
+
+test("matchers PlainYearMonth y PlainMonthDay", async () => {
+  const { PlainYearMonth: ym, PlainMonthDay: md } = await import("../src/matchers.ts");
+  const check = (m: any, yes: [string, string][], no: [string, string][]) => {
+    for (const [p, v] of yes) assert.equal(m(p, v), true, `${p} · ${v}`);
+    for (const [p, v] of no) assert.equal(m(p, v), false, `${p} · ${v}`);
+  };
+  check(ym, [
+    ["2026", "2026-12"], ["2026-12", "2026-12"], ["2026-12", "2026-12-18T10:00:00"],
+    ["2026-01..2026-06", "2026-03"], ["2026-01..2026-06", "2026-06"], ["2025-11..2026-02", "2026-01"],
+    [">2026-11", "2026-12"], [">=2026-12", "2026-12"], ["<2027-01", "2026-12"], ["<=2026-12", "2026-12-31"],
+  ], [
+    ["2026", "2027-01"], ["2026-11", "2026-12"], ["2026-01..2026-06", "2026-07"], [">2026-12", "2026-12"],
+    ["2026-13", "2026-12"], ["2026-12", "2026-13"], ["2026-12", "no es fecha"], ["2026-12", "2026-12-18T10:00Z"],
+  ]);
+  check(md, [
+    ["12", "12-18"], ["12-18", "--12-18"], ["--12-18", "12-18"], ["12-18", "2026-12-18T10:00:00"],
+    ["02-29", "02-29"], ["12-01..12-31", "12-18"], ["12-20..01-05", "12-25"], ["12-20..01-05", "01-03"],
+    [">12-17", "12-18"], [">=12-18", "12-18"], ["<12-19", "12-18"], ["<=12-18", "--12-18"],
+  ], [
+    ["11", "12-18"], ["12-19", "12-18"], ["12-20..01-05", "06-15"], ["12-01..12-15", "12-18"],
+    [">12-18", "12-18"], ["02-30", "02-28"], ["12-18", "13-01"], ["12-18", "no es fecha"],
+  ]);
+});
+
+test("fechas con mes inválido no lanzan", async () => {
+  const { PlainDate: d, ZonedDateTime: z } = await import("../src/matchers.ts");
+  assert.equal(d("2026-12-18", "2026-13-01"), false);
+  assert.equal(z("2026-12-18", "2026-13-01T10:00:00Z"), false);
+});
+
+test("matcher PlainTime", async () => {
+  const { PlainTime: t } = await import("../src/matchers.ts");
+  const yes: [string, string][] = [
+    ["10", "10:30"], ["10:30", "10:30:00"], ["10:30", "T10:30"], ["10:30:15.5", "10:30:15.500"],
+    ["10:30", "2026-12-18T10:30:00-03:00[America/Santiago]"],
+    ["09:00..17:00", "12:00"], ["09:00..17:00", "17:00"], ["22:00..06:00", "23:30"], ["22:00..06:00", "05:59"],
+    [">10:00", "10:00:01"], [">=10:00", "10:00"], ["<12:00", "11:59:59"], ["<=12:00", "12:00:00"],
+  ];
+  const no: [string, string][] = [
+    ["11", "10:30"], ["10:30", "10:31"], ["09:00..17:00", "17:00:01"], ["22:00..06:00", "12:00"],
+    [">10:00", "10:00"], ["24:00", "10:00"], ["10:00", "25:00"], ["10:00", "2026-12-18"],
+    ["10:30", "2026-12-18T10:30:00Z"], ["10:00", "no es hora"], [">basura", "10:00"],
+  ];
+  for (const [p, v] of yes) assert.equal(t(p, v), true, `${p} · ${v}`);
+  for (const [p, v] of no) assert.equal(t(p, v), false, `${p} · ${v}`);
+});
+
+test("matcher PlainZoned: extrae la zona del value y la compara", async () => {
+  const { PlainZoned: z } = await import("../src/matchers.ts");
+  const stgo = "2026-12-18T23:30:00-03:00[America/Santiago]";
+  const yes: [string, string][] = [
+    ["America/Santiago", stgo], ["america/santiago", stgo], ["America/Santiago", "America/Santiago"],
+    ["-03:00", stgo], ["-03:00", "2026-12-18T10:00:00-03:00"], ["-0300", "2026-12-18T10:00:00-03:00"], ["-03", "-03:00"],
+    ["Z", "2026-12-18T10:00:00Z"], ["+00:00", "2026-12-18T10:00:00Z"], ["UTC", "2026-12-18T10:00:00Z[UTC]"], ["UTC", "2026-12-18T10:00:00Z"], ["utc", "2026-12-18T10:00:00+00:00"], ["UTC", "UTC"], ["Z", "UTC"], ["+00:00", "utc"],
+    ["Asia/Tokyo", "2026-12-19T11:30:00+09:00[Asia/Tokyo]"], ["+09:00", "2026-12-19T11:30:00+09:00[Asia/Tokyo]"],
+  ];
+  const no: [string, string][] = [
+    ["America/Santiago", "2026-12-18T23:30:00-03:00"], // el offset no basta para una zona IANA
+    ["America/Santiago", "2026-12-18T23:30:00-03:00[America/Sao_Paulo]"], ["America/Santiago", "Asia/Tokyo"],
+    ["-03:00", "2026-12-19T02:30:00Z"], ["-04:00", stgo], ["Z", stgo],
+    ["America/Santiago", "2026-12-18T23:30:00"], ["America/Santiago", "2026-12-18"], ["-03:00", "no es zona"], ["UTC", stgo], ["UTC", "2026-12-18T10:00:00"],
+    ["Mars/Olympus", "2026-12-18T10:00:00-03:00[Mars/Olympus]"], ["no es zona", stgo], ["-25:00", "2026-12-18T10:00:00-25:00"],
+  ];
+  for (const [p, v] of yes) assert.equal(z(p, v), true, `${p} · ${v}`);
+  for (const [p, v] of no) assert.equal(z(p, v), false, `${p} · ${v}`);
+});

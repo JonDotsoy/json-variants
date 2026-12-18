@@ -486,6 +486,7 @@ Por qué conviene separarlos:
 ## Guías
 
 - [De override a JSON-LD `ProductGroup`](./docs/json-ld-product-group.md): cómo publicar una entidad y sus variaciones como datos estructurados de schema.org para buscadores ([ejemplo de salida](./examples/json-ld/polera-basica.productgroup.json)).
+- [Matchers](./docs/matchers.md): el `type` de una dimensión de override.js, con la sintaxis y los formatos de valor de cada tipo (idiomas, fechas y horas, zonas, versiones y matchers propios).
 
 ## Relación con el editor de variaciones
 
@@ -501,7 +502,7 @@ El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros n
 
 ## override.js
 
-Implementación de referencia del algoritmo en `packages/override/src/override.ts`, sin dependencias en tiempo de ejecución.
+Implementación de referencia del algoritmo en `packages/override/src/override.ts`. Sus dependencias en tiempo de ejecución son [`temporal-polyfill`](https://github.com/fullcalendar/temporal-polyfill), que usan los matchers de fecha y hora, y [`semver`](https://github.com/npm/node-semver), para el matcher de versiones.
 
 ```ts
 import { override } from "./packages/override/src/override.ts";
@@ -572,9 +573,41 @@ override(polera, ropa, { empaque: ["regalo"] }).customization; // { empaque: ["r
 override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] }).values.precio; // 12565
 ```
 
+### Matchers: el `type` de una dimensión
+
+> Esto **no es parte del estándar**: es una extensión exclusiva de override.js. El formato solo define la comparación exacta.
+
+Cada dimensión elige cómo se comparan sus valores con `type`. Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es`, y una fecha elegida `2026-12-18T10:30` con un `when` `2026-12`. Sin `type`, la comparación es exacta.
+
+| `type` | Compara | Ejemplo de pattern |
+| --- | --- | --- |
+| *(sin type)* | Texto exacto | `POL` |
+| `"locale"` | Idiomas, con `Intl.Locale` | `es` cubre a `es-CL` |
+| `"PlainDate"` | Días | `2026-12`, `2026-01-01..2026-01-31`, `>=2026-12-01` |
+| `"PlainDateTime"` | Fecha y hora de pared | `>=2026-12-18T09:00 <2026-12-18T17:00` |
+| `"ZonedDateTime"` | Un instante con su zona | `2026-12-19T02:30:00Z`, `>2026-12-18` |
+| `"PlainYearMonth"` | Meses de un año | `2026-01..2026-06` |
+| `"PlainMonthDay"` | Día y mes, sin año | `12-20..01-05` |
+| `"PlainTime"` | Horas del día | `22:00..06:00` |
+| `"PlainZoned"` | Solo la zona horaria | `America/Santiago`, `-03:00`, `UTC` |
+| `"semver"` | Versiones | `^1.2.0`, `>=1.0.0 <2.0.0 \|\| 3.x` |
+| una función | Lo que definas, solo desde código | `(pattern, value) => boolean` |
+
+Todos los matchers incluidos aceptan lógica en el pattern: `||` es OR y un espacio es AND (`es || en-US`, `>=06:00 <09:00`). Un texto que el matcher no entiende nunca coincide.
+
+**Documentación completa de cada type, con valores aceptados, sintaxis y ejemplos: [docs/matchers.md](./docs/matchers.md).**
+
+```ts
+// una dimensión con un matcher propio
+const prefijo = (pattern: string, value: string) => value.startsWith(pattern);
+override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });
+```
+
+Los matchers viven en `src/matchers.ts`. Los de fecha y hora usan [Temporal](https://tc39.es/proposal-temporal/) a través de `temporal-polyfill`, y `semver` el paquete del mismo nombre. El JSON Schema del formato no declara `type` en las dimensiones, así que un documento que lo use no valida contra `schema/behavior.schema.json`.
+
 ### Tipos exportados
 
-`Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`, `Selection` y `OverrideResult`. `override` también se exporta por defecto.
+`Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`, `Selection`, `OverrideResult` y `Matcher`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. `override` también se exporta por defecto.
 
 ### Con bun
 
