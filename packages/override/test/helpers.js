@@ -13,7 +13,6 @@ const ajv = new Ajv2020({ allErrors: true, strict: true });
 export const validateBehavior = ajv.compile(readJSON("schemas/behavior.schema.json"));
 export const validateEntity = ajv.compile(readJSON("schemas/entity.schema.json"));
 
-const NUMERIC = new Set(["money", "number", "integer"]);
 const ARITHMETIC = new Set(["sum", "subtract", "multiply", "divide"]);
 
 /**
@@ -47,11 +46,6 @@ export function entityRules(e, behaviors) {
   const errors = [];
   const b = behaviors.find((x) => x.id === e.behavior);
   if (!b) return [`comportamiento inexistente: ${e.behavior}`];
-  const types = e.types ?? {};
-  for (const k of Object.keys(types)) if (!(k in e.defaults)) errors.push(`types.${k} no existe en defaults`);
-  for (const [k, t] of Object.entries(types)) {
-    if (NUMERIC.has(t) && typeof e.defaults[k] !== "number") errors.push(`defaults.${k} debe ser numérico`);
-  }
   (e.overrides ?? []).forEach((o, i) => {
     const arithmetic = new Map();
     for (const [dk, dv] of Object.entries(o.when)) {
@@ -62,7 +56,7 @@ export function entityRules(e, behaviors) {
       for (const k of Object.keys(o.values)) {
         const op = d.operations?.[k] ?? d.behavior;
         if (!ARITHMETIC.has(op)) continue;
-        if (!NUMERIC.has(types[k])) continue;
+        if (typeof e.defaults[k] !== "number") continue;
         if (arithmetic.has(k) && arithmetic.get(k) !== op) {
           errors.push(`overrides[${i}]: operaciones aritméticas distintas para ${k}`);
         }

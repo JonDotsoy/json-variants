@@ -14,14 +14,6 @@
       "$ref": "#/$defs/key",
       "description": "id del documento de comportamiento que define sus dimensiones."
     },
-    "types": {
-      "type": "object",
-      "description": "Tipo de cada clave de defaults. Solo money, number e integer admiten operaciones aritméticas.",
-      "propertyNames": { "$ref": "#/$defs/key" },
-      "additionalProperties": {
-        "enum": ["money", "number", "integer", "text", "color", "image", "boolean", "list", "object"]
-      }
-    },
     "defaults": {
       "type": "object",
       "description": "Valor de partida de cada clave. Define qué claves existen en la entidad.",

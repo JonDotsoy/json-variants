@@ -44,7 +44,6 @@ const EXAMPLES = {
         kind: "override/entity",
         id: "mi-producto",
         behavior: "mi-producto",
-        types: { titulo: "text", precio: "money" },
         defaults: { titulo: "Mi producto", precio: 1000 },
         overrides: [{ when: { tamano: "chico" }, values: { titulo: "Mi producto chico", precio: 800 } }],
       },
@@ -53,6 +52,15 @@ const EXAMPLES = {
 };
 
 const NUMERIC = new Set(["money", "number", "integer"]);
+// El formato no declara tipos: la página deduce cómo mostrar cada clave por su nombre y su valor.
+const PRICE_KEYS = ["precio", "price"];
+const COLOR_KEYS = ["tono", "color"];
+const IMAGE_KEYS = ["imagen", "image", "foto"];
+const displayType = (key, value) =>
+  typeof value === "number" && PRICE_KEYS.includes(key) ? "money"
+  : typeof value === "string" && COLOR_KEYS.includes(key) ? "color"
+  : typeof value === "string" && IMAGE_KEYS.includes(key) ? "image"
+  : undefined;
 const money = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 2 });
 const number = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
 
@@ -292,10 +300,9 @@ function renderTrace(trace) {
 
 function renderResult(result) {
   const { entity, behavior } = state;
-  const types = entity.types ?? {};
   const defaults = entity.defaults ?? {};
   const values = result.values;
-  const keyOfType = (t) => Object.keys(values).find((k) => types[k] === t);
+  const keyOfType = (t) => Object.keys(values).find((k) => displayType(k, values[k]) === t);
 
   const titleKey = ["titulo", "title", "nombre", "name"].find((k) => typeof values[k] === "string");
   const priceKey = keyOfType("money");
@@ -333,7 +340,7 @@ function renderResult(result) {
     if (JSON.stringify(value) !== JSON.stringify(defaults[key])) tr.className = "changed";
     tr.append(el("td", "", key));
     const td = document.createElement("td");
-    td.append(formatValue(value, types[key]));
+    td.append(formatValue(value, displayType(key, value)));
     tr.append(td);
     tbody.append(tr);
   }
@@ -444,8 +451,6 @@ function parseValue(raw, type) {
 }
 
 function inferType(key) {
-  const declared = state.entity.types?.[key];
-  if (declared) return declared;
   const v = state.entity.defaults?.[key];
   if (typeof v === "number") return "number";
   if (typeof v === "boolean") return "boolean";
@@ -520,7 +525,6 @@ handle(forms.field, (data) => {
   if (key in entity.defaults) throw new Error(`El campo "${key}" ya existe en defaults.`);
   const type = String(data.get("type"));
   const value = parseValue(String(data.get("value")), type);
-  entity.types = { ...(entity.types ?? {}), [key]: type };
   entity.defaults[key] = value;
   return `Campo "${key}" (${type}) agregado a defaults.`;
 });

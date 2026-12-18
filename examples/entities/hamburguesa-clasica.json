@@ -3,7 +3,6 @@
   "kind": "override/entity",
   "id": "hamburguesa-clasica",
   "behavior": "hamburguesa",
-  "types": { "titulo": "text", "descripcion": "text", "precio": "money", "calorias": "number", "sku": "text" },
   "defaults": {
     "titulo": "Hamburguesa clásica",
     "descripcion": "Carne 180 g, pan brioche, tomate, lechuga y cebolla.",

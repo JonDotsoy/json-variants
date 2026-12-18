@@ -3,17 +3,6 @@
   "kind": "override/entity",
   "id": "polera-basica",
   "behavior": "ropa",
-  "types": {
-    "titulo": "text",
-    "descripcion": "text",
-    "precio": "money",
-    "stock": "integer",
-    "sku": "text",
-    "tono": "color",
-    "imagen": "image",
-    "galeria": "list",
-    "ficha": "object"
-  },
   "defaults": {
     "titulo": "Polera básica blanca",
     "descripcion": "Algodón peinado, cuello redondo.",

@@ -281,3 +281,71 @@ test("matcher PlainZoned: extrae la zona del value y la compara", async () => {
   for (const [p, v] of yes) assert.equal(z(p, v), true, `${p} · ${v}`);
   for (const [p, v] of no) assert.equal(z(p, v), false, `${p} · ${v}`);
 });
+
+// Valores con tipo propio de la app y operaciones custom.
+const dinero = (value: number, currency = "CLP") => ({ $type: "currency", currency, value });
+const money: any = {
+  kind: "override/entity", id: "m", behavior: "mb",
+  defaults: { precio: dinero(50000) },
+  overrides: [
+    { when: { talla: "L" }, values: { precio: dinero(5000) } },
+    { when: { color: "rojo" }, values: { precio: 2 } },
+  ],
+};
+const mb: any = {
+  kind: "override/behavior", id: "mb",
+  dimensions: [
+    { key: "talla", behavior: "sum", min: 1, max: 1, options: [{ value: "L" }] },
+    { key: "color", behavior: "multiply", min: 0, max: 1, options: [{ value: "rojo" }] },
+  ],
+};
+test("objeto con sum y sin reducer: se combina como override, no se suma", () => {
+  const r = override(money, mb, { talla: ["L"] });
+  assert.deepEqual(r.values.precio, dinero(5000));
+});
+
+test("behavior como función: reducer propio de la dimensión", () => {
+  const b: any = {
+    kind: "override/behavior", id: "mb",
+    dimensions: [{
+      key: "talla", min: 1, max: 1, options: [{ value: "L" }],
+      behavior: (a: any, b: any) => ({ ...a, value: a.value + b.value }),
+    }],
+  };
+  const e: any = {
+    kind: "override/entity", id: "m", behavior: "mb",
+    defaults: { precio: { currency: { currency: "CLT", value: 50000 } }.currency, titulo: "x" },
+    overrides: [{ when: { talla: "L" }, values: { precio: { value: 5000 } } }],
+  };
+  const r = override(e, b, { talla: ["L"] });
+  assert.deepEqual(r.values.precio, { currency: "CLT", value: 55000 });
+  assert.equal(r.trace.some((t) => t.step === "reducer"), true);
+});
+
+test("override.behaviors: se comportan como el nombre y se pueden componer", () => {
+  assert.equal(override.behaviors.sum(2, 3), 5);
+  assert.deepEqual(override.behaviors.override({ a: 1 }, { b: 2 }), { a: 1, b: 2 });
+  const b: any = {
+    kind: "override/behavior", id: "mb",
+    dimensions: [{ key: "talla", min: 1, max: 1, options: [{ value: "L" }], behavior: override.behaviors.sum }],
+  };
+  const e: any = {
+    kind: "override/entity", id: "m", behavior: "mb",
+    defaults: { precio: 10 }, overrides: [{ when: { talla: "L" }, values: { precio: 5 } }],
+  };
+  const r = override(e, b, { talla: ["L"] });
+  assert.equal(r.values.precio, 15);
+  assert.equal(r.trace.some((t) => t.step === "sum"), true);
+  // composición dentro de un reducer propio
+  b.dimensions[0].behavior = (a: any, x: any) => ({ ...a, value: override.behaviors.sum(a.value, x.value) });
+  e.defaults.precio = { value: 10 }; e.overrides[0].values.precio = { value: 5 };
+  assert.deepEqual(override(e, b, { talla: ["L"] }).values.precio, { value: 15 });
+});
+
+test("override.matchers: son los matchers por nombre y sirven como type", () => {
+  assert.equal(override.matchers.literal("a", "a"), true);
+  assert.equal(override.matchers.locale("es", "es-CL"), true);
+  const b: any = { kind: "override/behavior", id: "lb", dimensions: [{ key: "idioma", behavior: "override", type: override.matchers.locale, min: 1, max: 1, options: [{ value: "es" }] }] };
+  const e: any = { kind: "override/entity", id: "l", behavior: "lb", defaults: { t: "hola" }, overrides: [{ when: { idioma: "es" }, values: { t: "ok" } }] };
+  assert.equal(override(e, b, { idioma: ["es-CL"] }).values.t, "ok");
+});

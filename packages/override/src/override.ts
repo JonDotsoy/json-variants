@@ -1,11 +1,22 @@
 // override.js: resuelve una entidad override/entity con su override/behavior
 // siguiendo el algoritmo del README (secciones «Paso 1» a «Paso 6»).
 
-import { matcherFor, type Matcher } from "./matchers.ts";
+import { matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, semver, matcherFor, withLogic, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export type Operation = "override" | "replace" | "sum" | "subtract" | "multiply" | "divide" | "customize";
+
+/**
+ * Reducer propio de una dimensión (solo en código: no es JSON). Recibe el valor acumulado
+ * y el operando del override, y devuelve el nuevo valor.
+ */
+export type Reducer = (current: any, operand: any, ctx: ReducerContext) => unknown;
+
+export interface ReducerContext {
+  key: string;
+  when: Record<string, string>;
+}
 
 export interface Option {
   value: string;
@@ -24,8 +35,9 @@ export interface Dimension {
    * Sin `type`, la comparación es literal.
    */
   type?: string | Matcher;
-  behavior: Operation;
-  operations?: Record<string, Operation>;
+  /** Operación estándar, o un reducer `(a, b) => c` propio (extensión de override.js). */
+  behavior: Operation | Reducer;
+  operations?: Record<string, Operation | Reducer>;
   min: number;
   max: number;
   default?: string[];
@@ -48,7 +60,6 @@ export interface Entity {
   kind: "override/entity";
   id: string;
   behavior: string;
-  types?: Record<string, string>;
   defaults: Record<string, any>;
   overrides?: OverrideRule[];
 }
@@ -77,6 +88,7 @@ export type TraceStep =
       from: unknown;
       to: unknown;
     }
+  | { step: "reducer"; key: string; when: Record<string, string>; index: number; operand: unknown; from: unknown; to: unknown }
   | { step: "customization"; dimension: string; chosen: string[] };
 
 export interface OverrideResult {
@@ -90,10 +102,44 @@ export interface OverrideResult {
   trace: TraceStep[];
 }
 
-const NUMERIC = new Set(["money", "number", "integer"]);
-const ARITHMETIC = new Set<string>(["sum", "subtract", "multiply", "divide"]);
-const isObject = (x: unknown): x is Record<string, unknown> =>
-  x !== null && typeof x === "object" && !Array.isArray(x);
+export type ArithmeticOperation = "sum" | "subtract" | "multiply" | "divide";
+
+const isObj = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
+
+type StandardReducer = (current: any, operand: any, ctx?: ReducerContext) => unknown;
+
+function arithmetic(op: ArithmeticOperation): StandardReducer {
+  return (a, b, ctx) => {
+    if (typeof a !== "number" || typeof b !== "number") {
+      const where = ctx ? `${ctx.key}: ` : "";
+      throw new TypeError(`${where}${op} requiere números; usa un reducer (behavior como función) para otros valores`);
+    }
+    return op === "multiply" ? a * b : op === "divide" ? a / b : op === "sum" ? a + b : a - b;
+  };
+}
+
+/**
+ * Operaciones estándar como reducers: `override.behaviors.sum`, etc. Se pueden usar como
+ * `behavior` de una dimensión, componer dentro de un reducer propio o llamar directo.
+ * Usadas como `behavior`, el motor las trata igual que su nombre (`"sum"`).
+ */
+export const behaviors = {
+  override: (a, b) => (isObj(a) && isObj(b) ? { ...a, ...structuredClone(b) } : structuredClone(b)),
+  replace: (_a, b) => structuredClone(b),
+  sum: arithmetic("sum"),
+  subtract: arithmetic("subtract"),
+  multiply: arithmetic("multiply"),
+  divide: arithmetic("divide"),
+} satisfies Record<Exclude<Operation, "customize">, StandardReducer>;
+
+const NAME_OF = new Map<Function, Exclude<Operation, "customize">>(
+  Object.entries(behaviors).map(([n, f]) => [f, n as Exclude<Operation, "customize">]),
+);
+
+/** Fase en que corre cada reducer: 1 override/replace, 2 multiply/divide, 3 sum/subtract, 4 propios. */
+const PHASE_OF: Record<string, number> = { override: 1, replace: 1, multiply: 2, divide: 2, sum: 3, subtract: 3 };
+const phaseOf = (r: Function) => PHASE_OF[NAME_OF.get(r) ?? ""] ?? 4;
+
 
 const OFF = new Set(["0", "false", "off", "no"]);
 
@@ -143,14 +189,22 @@ function completeSelection(
   return { selection, incomplete };
 }
 
-function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key: string): Operation {
-  const ops = Object.keys(ov.when).map((dk) => {
+/** Reducer que aplica el override `ov` a la clave `key`. Siempre devuelve una función. */
+function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key: string, operand: unknown): Reducer {
+  const reducers = Object.keys(ov.when).flatMap((dk) => {
     const d = behavior.dimensions.find((x) => x.key === dk)!;
-    return d.operations?.[key] ?? d.behavior;
+    const op = d.operations?.[key] ?? d.behavior;
+    const r: Reducer | undefined = typeof op === "function" ? op : op === "customize" ? undefined : behaviors[op];
+    return r ? [r] : [];
   });
-  const arithmetic = ops.find((o) => ARITHMETIC.has(o));
-  if (arithmetic && NUMERIC.has(entity.types?.[key] ?? "")) return arithmetic;
-  return ops.includes("replace") ? "replace" : "override";
+  // Un reducer propio manda sobre las operaciones estándar.
+  const custom = reducers.find((r) => !NAME_OF.has(r));
+  if (custom) return custom;
+  // La aritmética estándar solo opera números (el valor por defecto y el operando).
+  // Con cualquier otro valor la clave se reemplaza o combina, salvo que un reducer diga otra cosa.
+  const arith = reducers.find((r) => phaseOf(r) === 2 || phaseOf(r) === 3);
+  if (arith && typeof entity.defaults[key] === "number" && typeof operand === "number") return arith;
+  return reducers.includes(behaviors.replace) ? behaviors.replace : behaviors.override;
 }
 
 /** Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`. */
@@ -173,35 +227,20 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
       }),
     );
 
-  // Fase 1: override/replace, de menos a más condiciones; empate por orden de lista.
+  // Fases: 1 override/replace (de menos a más condiciones), 2 multiply/divide, 3 sum/subtract
+  // y 4 reducers propios. Dentro de cada fase, orden de lista; los agregados se acumulan.
   const bySpecificity = [...matched].sort(
     (a, b) => Object.keys(a.ov.when).length - Object.keys(b.ov.when).length || a.index - b.index,
   );
-  for (const { ov, index } of bySpecificity) {
-    for (const [k, v] of Object.entries(ov.values)) {
-      const op = operationFor(entity, behavior, ov, k);
-      const from = structuredClone(values[k]);
-      if (op === "replace") values[k] = structuredClone(v);
-      else if (op === "override") {
-        values[k] = isObject(values[k]) && isObject(v) ? { ...values[k], ...structuredClone(v) } : structuredClone(v);
-      } else continue;
-      emit({ step: op, key: k, when: ov.when, index, operand: v, from, to: structuredClone(values[k]) });
-    }
-  }
-
-  // Fases 2 y 3: aritmética, en orden de lista; los agregados se acumulan.
-  for (const phase of [["multiply", "divide"], ["sum", "subtract"]]) {
-    for (const { ov, index } of matched) {
+  for (const phase of [1, 2, 3, 4]) {
+    for (const { ov, index } of phase === 1 ? bySpecificity : matched) {
       for (const [k, v] of Object.entries(ov.values)) {
-        const op = operationFor(entity, behavior, ov, k);
-        if (!phase.includes(op)) continue;
-        const n = v as number;
-        const from = values[k];
-        if (op === "multiply") values[k] *= n;
-        else if (op === "divide") values[k] /= n;
-        else if (op === "sum") values[k] += n;
-        else values[k] -= n;
-        emit({ step: op as "sum", key: k, when: ov.when, index, operand: v, from, to: values[k] });
+        const reduce = operationFor(entity, behavior, ov, k, v);
+        if (phaseOf(reduce) !== phase) continue;
+        const from = phase === 1 ? structuredClone(values[k]) : values[k];
+        values[k] = reduce(values[k], v, { key: k, when: ov.when });
+        const step = NAME_OF.get(reduce) ?? "reducer";
+        emit({ step, key: k, when: ov.when, index, operand: v, from, to: phase === 1 ? structuredClone(values[k]) : values[k] } as TraceStep);
       }
     }
   }
@@ -225,5 +264,9 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
     trace,
   };
 }
+
+override.behaviors = behaviors;
+/** Los matchers incluidos por nombre: `override.matchers.literal`, `override.matchers.semver`… (mismo objeto que `defaultMatchers`). */
+override.matchers = defaultMatchers;
 
 export default override;
