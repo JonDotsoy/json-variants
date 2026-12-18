@@ -1,7 +1,7 @@
 {
-  "name": "override.json",
-  "private": true,
-  "description": "override.json: formato JSON para describir entidades con variaciones por dimensiones.",
+  "name": "override.js",
+  "version": "0.1.0",
+  "description": "override.js: resuelve entidades con variaciones por dimensiones según el formato override.json.",
   "type": "module",
   "scripts": {
     "test": "bun test",
@@ -24,5 +24,14 @@
   },
   "files": [
     "dist"
-  ]
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JonDotsoy/override.git",
+    "directory": "packages/override"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }
