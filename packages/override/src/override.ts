@@ -154,7 +154,7 @@ function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key:
 }
 
 /** Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`. */
-export function override(entity: Entity, behavior: Behavior, picked: Selection = {}: OverrideResult {
+export function override(entity: Entity, behavior: Behavior, picked: Selection = {}): OverrideResult {
   if (entity.behavior !== behavior.id) {
     throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
   }
