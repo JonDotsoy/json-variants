@@ -34,6 +34,7 @@
         <a href="#overridejs">override.js</a>
         <a href="#api">API</a>
         <a href="#matchers">Tipos de dimensión</a>
+        <a href="#evaluador">Evaluador de patterns</a>
         <p class="nav-title">Prueba</p>
         <a href="#demo">Demo</a>
         <a href="#editor">Editor libre</a>
@@ -387,6 +388,19 @@ override(entity, behavior, { idioma: ["es-CL"] }); // aplica el when: { idioma: 
 
 override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });</code></pre>
         <p>La función recibe el pattern tal cual, sin la lógica <code>||</code> ni espacio. Para dársela, envuélvela con <code>withLogic(matcher)</code>; con <code>{ whole: true }</code> el pattern entero también vale antes de partirlo. Se exportan además <code>defaultMatchers</code>, <code>matcherFor(type)</code> y el tipo <code>Matcher</code>.</p>
+      </section>
+
+      <section id="evaluador">
+        <h2>Evaluador de patterns</h2>
+        <p>Prueba un <a href="#matchers">matcher</a> sin escribir documentos: elige el tipo, escribe un <code>pattern</code> y un <code>value</code>, y mira si coinciden. Usa el mismo código de override.js que la demo. Al cambiar de tipo se cargan valores de ejemplo.</p>
+        <form class="panel evaluator" id="pattern-eval" autocomplete="off">
+          <div class="eval-grid">
+            <label>Tipo <select id="eval-type" name="type"></select></label>
+            <label>Pattern <input id="eval-pattern" name="pattern" spellcheck="false"></label>
+            <label>Value <input id="eval-value" name="value" spellcheck="false"></label>
+          </div>
+          <p id="eval-result" class="eval-result" role="status" aria-live="polite"></p>
+        </form>
       </section>
 
       <section id="demo">
