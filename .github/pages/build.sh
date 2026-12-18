@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Arma el sitio de documentación en _site/ (o en la carpeta indicada).
+# Copia las páginas, el logo, los ejemplos y los schemas, y compila
+# override.js para el navegador con bun. Uso: .github/pages/build.sh [salida]
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+out="${1:-$root/_site}"
+
+rm -rf "$out"
+mkdir -p "$out"
+
+cp "$root"/.github/pages/*.html "$root"/.github/pages/*.css "$root"/.github/pages/*.js "$out"/
+cp -R "$root/assets" "$out/assets"
+cp -R "$root/examples" "$out/examples"
+cp -R "$root/schema" "$out/schema"
+
+bun build "$root/packages/override/src/override.ts" --outdir "$out/lib" --target browser
+
+echo "Sitio generado en $out"
