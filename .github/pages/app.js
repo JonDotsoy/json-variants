@@ -1,7 +1,7 @@
 // Demo y editor libre de la documentación de override.json.
 // La evaluación la hace override.js, compilado para el navegador en lib/override.js
 // por .github/pages/build.sh a partir de packages/override/src/override.ts.
-import { override } from "./lib/override.js";
+import { override, matcherFor, defaultMatchers } from "./lib/override.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -574,6 +574,43 @@ ui.tabs.forEach((t) => t.addEventListener("click", () => loadExample(t.dataset.e
 function showLoadError(e) {
   ui.result.replaceChildren(el("div", "error-box", e.message));
 }
+
+// Evaluador de patterns: prueba un matcher de override.js con un pattern y un value.
+const EVAL_DEFAULTS = {
+  literal: ["hamburguesa", "hamburguesa"],
+  locale: ["es", "es-CL"],
+  PlainDate: ["2026-01-01..2027-02-15", "2026-05-25"],
+  PlainDateTime: ["2026-01-01T00:00..2026-12-31T23:59", "2026-05-25T10:30"],
+  ZonedDateTime: ["2026-05-25", "2026-05-25T23:30:00-03:00[America/Santiago]"],
+  PlainYearMonth: ["2026-01..2026-06", "2026-05"],
+  PlainMonthDay: ["12-20..01-05", "12-25"],
+  PlainTime: ["22:00..06:00", "23:30"],
+  PlainZoned: ["America/Santiago", "2026-05-25T10:00:00-04:00[America/Santiago]"],
+  semver: ["^1.2.0", "1.4.3"],
+};
+const evalUi = { type: $("#eval-type"), pattern: $("#eval-pattern"), value: $("#eval-value"), result: $("#eval-result") };
+
+function runEval() {
+  const { type, pattern, value, result } = evalUi;
+  try {
+    const ok = matcherFor(type.value)(pattern.value, value.value);
+    result.className = "eval-result " + (ok ? "match" : "nomatch");
+    result.textContent = ok ? "✓ Coincide" : "✗ No coincide";
+  } catch (e) {
+    result.className = "eval-result nomatch";
+    result.textContent = "Error: " + e.message;
+  }
+}
+for (const name of Object.keys(defaultMatchers)) evalUi.type.append(new Option(name, name));
+evalUi.type.value = "PlainDate";
+function loadEvalDefaults() {
+  [evalUi.pattern.value, evalUi.value.value] = EVAL_DEFAULTS[evalUi.type.value] ?? ["", ""];
+  runEval();
+}
+evalUi.type.addEventListener("change", loadEvalDefaults);
+evalUi.pattern.addEventListener("input", runEval);
+evalUi.value.addEventListener("input", runEval);
+loadEvalDefaults();
 
 const sidebar = $(".sidebar");
 const toggle = $(".menu-toggle");

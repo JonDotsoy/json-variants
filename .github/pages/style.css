@@ -154,3 +154,11 @@ textarea.invalid { border-color: var(--bad); }
 .trace { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.6; }
 .trace li { margin-bottom: 4px; }
 .trace .muted, .trace .when { color: var(--muted, #6b7280); }
+
+.eval-grid { display: grid; grid-template-columns: 1fr 2fr 2fr; gap: 12px; }
+.eval-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); min-width: 0; }
+.eval-grid input, .eval-grid select { font: inherit; font-size: 14px; font-weight: 400; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); width: 100%; }
+.eval-result { margin: 12px 0 0; font-weight: 600; }
+.eval-result.match { color: #1a7f37; }
+.eval-result.nomatch { color: #b42318; }
+@media (max-width: 700px) { .eval-grid { grid-template-columns: 1fr; } }
