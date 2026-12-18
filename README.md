@@ -24,7 +24,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [¿override.json o schema.org `ProductGroup`?](#overridejson-o-schemaorg-productgroup)
 - [Ejemplos](#ejemplos)
 - [Validación con JSON Schema](#validación-con-json-schema)
-- [Consejos](#consejos): cuándo dividir entidades en vez de agregar dimensiones, e i18n en dos procesos
+- [Consejos](#consejos): cuándo dividir entidades en vez de agregar dimensiones, no usar propiedades como interruptores, e i18n en dos procesos
 - [Guías](#guías)
 - [override.js](#overridejs)
 
@@ -463,6 +463,20 @@ hamburguesa-clasica                            tienda-cl/hamburguesa-clasica
 **Acota las dimensiones.** Cada dimensión nueva multiplica las combinaciones que alguien tiene que revisar. Mantén solo las que el cliente realmente elige o que el negocio realmente necesita, y con pocas opciones.
 
 **Piensa en quien edita.** Para quienes crean y editan contenido (content authors y content editors), una entidad con muchas dimensiones y overrides cruzados es difícil de leer y fácil de romper. Muchas veces es mejor **dividir que sobrepersonalizar**: dos entidades claras se editan con más confianza que una con veinte overrides.
+
+### No uses propiedades como interruptores de personalización
+
+Evita agregar propiedades a la entidad cuyo único fin es activar una personalización desde fuera, por ejemplo un booleano `mostrarBannerPromo` que la app lee para decidir si muestra un banner de promoción. Cada campaña, prueba A/B o experimento suma otra propiedad, y una misma entrada puede terminar con cientos de ellas. El diseño de la entrada se vuelve difícil de entender y de editar, y los datos del producto quedan mezclados con decisiones de presentación que cambian cada semana.
+
+La entidad debe describir **qué es** el ítem. **Cuándo y a quién** mostrarle algo es un contexto que conviene resolver con herramientas hechas para eso: un servicio de feature flags, un motor de campañas o un componente de la app que decida según el usuario, la fecha o el experimento.
+
+```json
+// Evitar: la entidad acumula interruptores de campañas
+{ "defaults": { "titulo": "Hamburguesa clásica", "mostrarBannerPromo": true, "mostrarBadgeNuevo": false, "promoCyberDay": true } }
+
+// Mejor: la entidad solo guarda el producto; el feature flag decide el banner
+{ "defaults": { "titulo": "Hamburguesa clásica", "precio": 6990 } }
+```
 
 ### Si tu app usa i18n, resuelve en dos procesos
 

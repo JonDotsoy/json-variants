@@ -256,6 +256,7 @@
         <ul>
           <li><strong>Acota las dimensiones.</strong> Cada dimensión nueva multiplica las combinaciones que alguien tiene que revisar. Mantén solo las que el cliente realmente elige o el negocio realmente necesita, con pocas opciones.</li>
           <li><strong>Piensa en quien edita.</strong> Para content authors y content editors, una entidad con muchos overrides cruzados es difícil de leer y fácil de romper. Muchas veces es mejor <strong>dividir que sobrepersonalizar</strong>.</li>
+          <li><strong>No uses propiedades como interruptores de personalización.</strong> Un booleano como <code>mostrarBannerPromo</code> para que la app muestre un banner de promoción parece inofensivo, pero cada campaña o experimento suma otro, y una misma entrada puede terminar con cientos de propiedades. La entidad describe <em>qué es</em> el ítem; <em>cuándo y a quién</em> mostrarle algo es mejor resolverlo con un servicio de <strong>feature flags</strong>, un motor de campañas u otro componente que maneje ese contexto.</li>
         </ul>
         <p class="note">No todo vale la pena tenerlo en una misma entidad dividida por dimensiones: revisa cada caso según la necesidad del negocio.</p>
       </section>
