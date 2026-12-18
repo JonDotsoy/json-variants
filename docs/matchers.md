@@ -226,3 +226,5 @@ Las operaciones estándar están disponibles como reducers en `override.behavior
 { key: "talla", behavior: override.behaviors.sum, /* … */ }
 { key: "talla", behavior: (a, b) => ({ ...a, value: override.behaviors.sum(a.value, b.value) }), /* … */ }
 ```
+
+Los matchers incluidos también cuelgan de la función: `override.matchers.<name>` (`literal`, `locale`, `PlainDate`, …, `semver`; es el mismo objeto que `defaultMatchers`). Sirven como `type` de una dimensión (`type: override.matchers.locale` equivale a `type: "locale"`) y para llamarlos directo: `override.matchers.literal("a", "a")`.

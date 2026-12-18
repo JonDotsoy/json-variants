@@ -340,3 +340,11 @@ test("override.behaviors: se comportan como el nombre y se pueden componer", () 
   e.defaults.precio = { value: 10 }; e.overrides[0].values.precio = { value: 5 };
   assert.deepEqual(override(e, b, { talla: ["L"] }).values.precio, { value: 15 });
 });
+
+test("override.matchers: son los matchers por nombre y sirven como type", () => {
+  assert.equal(override.matchers.literal("a", "a"), true);
+  assert.equal(override.matchers.locale("es", "es-CL"), true);
+  const b: any = { kind: "override/behavior", id: "lb", dimensions: [{ key: "idioma", behavior: "override", type: override.matchers.locale, min: 1, max: 1, options: [{ value: "es" }] }] };
+  const e: any = { kind: "override/entity", id: "l", behavior: "lb", defaults: { t: "hola" }, overrides: [{ when: { idioma: "es" }, values: { t: "ok" } }] };
+  assert.equal(override(e, b, { idioma: ["es-CL"] }).values.t, "ok");
+});

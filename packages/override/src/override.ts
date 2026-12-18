@@ -1,7 +1,7 @@
 // override.js: resuelve una entidad override/entity con su override/behavior
 // siguiendo el algoritmo del README (secciones «Paso 1» a «Paso 6»).
 
-import { matcherFor, type Matcher } from "./matchers.ts";
+import { matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, semver, matcherFor, withLogic, defaultMatchers, type Matcher } from "./matchers.ts";
 
@@ -297,5 +297,7 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
 }
 
 override.behaviors = behaviors;
+/** Los matchers incluidos por nombre: `override.matchers.literal`, `override.matchers.semver`… (mismo objeto que `defaultMatchers`). */
+override.matchers = defaultMatchers;
 
 export default override;
