@@ -64,6 +64,7 @@ const ui = {
   result: $("#result"),
   call: $("#call"),
   output: $("#output"),
+  trace: $("#trace"),
   behaviorJson: $("#behavior-json"),
   entityJson: $("#entity-json"),
   behaviorError: $("#behavior-error"),
@@ -253,10 +254,36 @@ function evaluate() {
     ui.result.innerHTML = "";
     ui.result.append(el("div", "error-box", `${e.name}: ${e.message}`));
     ui.output.textContent = `// ${e.name}: ${e.message}`;
+    ui.trace.replaceChildren();
     return;
   }
   ui.output.textContent = JSON.stringify(result, null, 2);
   renderResult(result);
+  renderTrace(result.trace);
+}
+
+function renderTrace(trace) {
+  const list = (vs) => (vs.length ? vs.join(", ") : "ninguna");
+  const show = (v) => (typeof v === "string" ? v : JSON.stringify(v));
+  const whenText = (w) => Object.entries(w).map(([k, v]) => `${k}=${v}`).join(" + ");
+  const verbs = { override: "combinó", replace: "reemplazó", sum: "sumó", subtract: "restó", multiply: "multiplicó por", divide: "dividió por" };
+  const items = trace.map((t) => {
+    let text;
+    if (t.step === "selection") {
+      const d = findDimension(t.dimension);
+      const src = { picked: "elegido en el formulario", default: "default del comportamiento", none: "sin elección ni default" }[t.source];
+      text = `${d?.label ?? t.dimension}: ${list(t.chosen)} (${src})`;
+      if (t.discarded.length) text += `; descartado: ${t.discarded.map((x) => `${x.value} (${x.reason === "unavailable" ? "no disponible" : "no existe"})`).join(", ")}`;
+    } else if (t.step === "defaults") {
+      text = `Partió de los defaults de la entidad: ${t.keys.join(", ")}`;
+    } else if (t.step === "customization") {
+      text = `Personalización ${t.dimension}: ${list(t.chosen)}`;
+    } else {
+      text = `${t.key}: ${verbs[t.step]} ${show(t.operand)} (override #${t.index + 1}, cuando ${whenText(t.when)}): ${show(t.from)} → ${show(t.to)}`;
+    }
+    return el("li", "", text);
+  });
+  ui.trace.replaceChildren(...items);
 }
 
 function renderResult(result) {
