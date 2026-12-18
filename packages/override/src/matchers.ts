@@ -239,8 +239,67 @@ export const PlainTime: Matcher = keyedMatcher(
   true,
 );
 
+/** Offset normalizado (`Z` queda como `+00:00`, `-0300` como `-03:00`), o `undefined` si no es uno. */
+function normOffset(text: string): string | undefined {
+  const m = /^(?:(Z)|([+-])(\d{2})(?::?(\d{2}))?)$/i.exec(text.trim());
+  if (!m) return undefined;
+  if (m[1]) return "+00:00";
+  if (+m[3] > 23 || +(m[4] ?? "0") > 59) return undefined;
+  return `${m[2]}${m[3]}:${m[4] ?? "00"}`;
+}
+
+/** Zona IANA en su escritura canónica (`america/santiago` → `America/Santiago`), o `undefined` si no existe. */
+function canonicalZone(id: string): string | undefined {
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: id }).resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
+interface Zone {
+  /** Zona IANA, si el texto la trae entre corchetes o es solo una zona. */
+  id?: string;
+  /** Offset normalizado, si el texto lo trae. */
+  offset?: string;
+}
+
+/**
+ * Extrae la zona de un texto: la zona entre corchetes de un ZonedDateTime
+ * (`2026-12-18T23:30:00-03:00[America/Santiago]`), el offset de una fecha con hora, o una zona suelta
+ * (`America/Santiago`, `-03:00`, `Z`). Devuelve `undefined` si no hay zona o es inválida.
+ */
+function parseZone(text: string): Zone | undefined {
+  const s = text.trim();
+  const bracket = /\[([^\]]+)\]\s*$/.exec(s);
+  if (bracket) {
+    const id = canonicalZone(bracket[1]);
+    return id ? { id, offset: parseIso(s)?.offset && normOffset(parseIso(s)!.offset!) } : undefined;
+  }
+  const iso = parseIso(s);
+  if (iso) return iso.offset ? { offset: normOffset(iso.offset) } : undefined;
+  const offset = normOffset(s);
+  if (offset) return { offset };
+  const id = canonicalZone(s);
+  return id ? { id } : undefined;
+}
+
+/**
+ * Compara solo la zona horaria, con igualdad: extrae la zona del value (de un ZonedDateTime, de una fecha
+ * con offset o de una zona suelta) y la compara con el pattern, que es una zona (`America/Santiago`) o un offset
+ * (`-03:00`, `Z`). Con una zona IANA, el value debe traer esa zona (no basta el offset); con un offset,
+ * basta el offset del value. Las zonas IANA no distinguen mayúsculas.
+ */
+export const PlainZoned: Matcher = (pattern, value) => {
+  const p = parseZone(pattern);
+  const v = parseZone(value);
+  if (!p || !v) return false;
+  if (p.id) return v.id === p.id;
+  return v.offset !== undefined && v.offset === p.offset;
+};
+
 /** Los matchers incluidos, por nombre. `literal` se usa cuando la dimensión no tiene `type`. */
-export const defaultMatchers: Record<string, Matcher> = { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime };
+export const defaultMatchers: Record<string, Matcher> = { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned };
 
 /**
  * Matcher para `type`: si es una función, es un matcher propio; si es un nombre,

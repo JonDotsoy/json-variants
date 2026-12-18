@@ -576,7 +576,7 @@ override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] 
 
 > Esto **no es parte del estándar**: es una extensión exclusiva de la librería. Los documentos con `type` en una dimensión pueden no validar contra el JSON Schema si lo restringís.
 
-Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que incluye ocho matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay` y `PlainTime` (también exportados).
+Una dimensión con `"type": "locale"` interpreta sus valores con [`Intl.Locale`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale). Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es` (y de `es-CL`), pero no con `es-MX`. Un patrón con script o región solo cubre a ese script o región. Sin `type: "locale"` la comparación sigue siendo exacta. La lógica vive en `src/matchers.ts`, que incluye nueve matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime` y `PlainZoned` (también exportados).
 
 Para un matcher propio, pon una función en el `type` de la dimensión: `(pattern, value) => boolean`, donde `pattern` es el valor del documento (opción o `when`) y `value` lo elegido. Solo se puede desde código, no desde JSON. Un `type` con nombre desconocido lanza `Error`.
 
@@ -627,6 +627,16 @@ Siguen a `Temporal.PlainYearMonth`, `Temporal.PlainMonthDay` y `Temporal.PlainTi
 | `PlainTime` | `10:30`, `10:30:15.5`, `T10:30` | `10` (la hora), `10:30` (esa hora exacta), `22:00..06:00`, `>=10:00` |
 
 En `PlainMonthDay` y `PlainTime`, un rango cuyo inicio es mayor que su fin cruza el límite (fin de año o medianoche): `12-20..01-05` cubre del 20 de diciembre al 5 de enero, y `22:00..06:00` la noche. Los operadores comparan dentro del año o del día, sin cruzar. `02-29` es válido en `PlainMonthDay`; `Z` es inválido en `PlainTime`.
+
+#### `type: "PlainZoned"`
+
+Compara **solo la zona horaria**, con igualdad. Extrae la zona del valor y la compara con el pattern.
+
+- **Valor**: un ZonedDateTime (`2026-12-18T23:30:00-03:00[America/Santiago]`), una fecha con offset (`2026-12-18T10:00:00-03:00`, `...Z`) o una zona suelta (`America/Santiago`, `-03:00`).
+- **Pattern**: una zona IANA (`America/Santiago`) o un offset (`-03:00`, `-0300`, `-03`, `Z`).
+- Con una zona IANA, el valor debe traer esa zona entre corchetes (o ser esa zona): el offset solo no basta, porque varias zonas comparten offset. No distingue mayúsculas (`america/santiago`).
+- Con un offset, basta el offset del valor; `Z` y `+00:00` son lo mismo.
+- Un valor sin zona (`2026-12-18`, `2026-12-18T23:30:00`) o una zona inexistente nunca coincide. Sin rangos ni operadores.
 
 ### Tipos exportados
 

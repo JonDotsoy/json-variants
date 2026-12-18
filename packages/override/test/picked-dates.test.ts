@@ -52,6 +52,13 @@ const cases: Case[] = [
     miss: ["2026-12-18T23:30:00", "2026-12-18", "2026-12-18T23:31:00-03:00", "2026-12-19T02:30:00", "no es fecha"],
   },
   {
+    type: "PlainZoned",
+    option: "America/Santiago",
+    when: "America/Santiago",
+    match: ["2026-12-18T23:30:00-03:00[America/Santiago]", "2026-12-18T10:00:00-03:00[america/santiago]", "America/Santiago"],
+    miss: ["2026-12-18T23:30:00-03:00", "2026-12-19T11:30:00+09:00[Asia/Tokyo]", "2026-12-18", "no es zona"],
+  },
+  {
     type: "PlainYearMonth",
     option: "2026",
     when: "2026-12",
