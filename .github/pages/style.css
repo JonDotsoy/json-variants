@@ -162,3 +162,12 @@ textarea.invalid { border-color: var(--bad); }
 .eval-result.match { color: #1a7f37; }
 .eval-result.nomatch { color: #b42318; }
 @media (max-width: 700px) { .eval-grid { grid-template-columns: 1fr; } }
+
+/* Resaltado de sintaxis (fondo oscuro de <pre>) */
+.tok-comment { color: #7d8597; font-style: italic; }
+.tok-string { color: #a5d6a7; }
+.tok-key { color: #82aaff; }
+.tok-number { color: #f9a86b; }
+.tok-keyword { color: #c792ea; }
+.tok-literal { color: #ff8a80; }
+.tok-fn { color: #ffd479; }
