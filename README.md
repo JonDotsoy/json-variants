@@ -19,6 +19,7 @@ Este repositorio contiene la especificación (este documento), su [JSON Schema](
 - [Documento de comportamiento](#documento-de-comportamiento)
 - [Documento de entidad](#documento-de-entidad)
 - [Cómo se resuelve una variación](#cómo-se-resuelve-una-variación)
+- [Casos de uso](#casos-de-uso)
 - [¿Por qué varias dimensiones y no una sola?](#por-qué-varias-dimensiones-y-no-una-sola)
 - [¿override.json o schema.org `ProductGroup`?](#overridejson-o-schemaorg-productgroup)
 - [Ejemplos](#ejemplos)
@@ -338,6 +339,14 @@ personalizacion = opciones elegidas en dimensiones customize
 
 Claves con significado convencional (opcionales): `stock` (si su valor final es 0 o menos, la variación está agotada); la clave `precio` (o `price`) es el precio que se muestra.
 
+## Casos de uso
+
+Tres casos que el formato cubre bien. Cada uno tiene una demo interactiva en la [página de documentación](https://jondotsoy.github.io/override/#casos-de-uso) y el detalle con documentos de ejemplo en [docs/casos-de-uso.md](./docs/casos-de-uso.md).
+
+- **Sitio web con contenido por región, idioma y tema claro/oscuro.** Una portada se guarda una vez y tres dimensiones (`idioma`, `region`, `tema`) cambian textos, moneda y precio, y colores. Un override con varias condiciones cubre un cruce concreto, como español desde EE. UU.
+- **Galería de productos.** Una camisa, un zapato o una cama con distintos tamaños y colores son una entidad cada uno: el color cambia el tono y la galería de imágenes, y la talla o el tamaño cambian precio y stock.
+- **Restaurante con una hamburguesa personalizable.** Los ingredientes que entran (`extras`, `sum`) suman precio y calorías, y los que salen (`sin`, `customize`) viajan en el pedido sin alterar los valores. El tamaño multiplica antes de sumar.
+
 ## ¿Por qué varias dimensiones y no una sola?
 
 Muchos formatos parecidos resuelven variaciones con **una sola dimensión**. Por ejemplo, la localización de un CMS o un archivo i18n tienen un objeto por locale, y un parche JSON o un overlay de configuración se aplica sobre una sola base. Funciona mientras haya un único eje. override.json admite varias dimensiones combinadas porque los ítems reales casi nunca varían en un solo eje:
@@ -484,6 +493,7 @@ Por qué conviene separarlos:
 ## Guías
 
 - [De override a JSON-LD `ProductGroup`](./docs/json-ld-product-group.md): cómo publicar una entidad y sus variaciones como datos estructurados de schema.org para buscadores ([ejemplo de salida](./examples/json-ld/polera-basica.productgroup.json)).
+- [Casos de uso](./docs/casos-de-uso.md): sitio web por región, idioma y tema; galería de productos; restaurante con una hamburguesa personalizable.
 - [Matchers](./docs/matchers.md): el `type` de una dimensión de override.js, con la sintaxis y los formatos de valor de cada tipo (idiomas, fechas y horas, zonas, versiones y matchers propios).
 
 ## Relación con el editor de variaciones

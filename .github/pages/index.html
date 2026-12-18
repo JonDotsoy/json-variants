@@ -35,6 +35,11 @@
         <a href="#api">API</a>
         <a href="#matchers">Tipos de dimensión</a>
         <a href="#evaluador">Evaluador de patterns</a>
+        <p class="nav-title">Casos de uso</p>
+        <a href="#casos-de-uso">Resumen</a>
+        <a href="#caso-sitio">Sitio por región e idioma</a>
+        <a href="#caso-galeria">Galería de productos</a>
+        <a href="#caso-restaurante">Restaurante</a>
         <p class="nav-title">Prueba</p>
         <a href="#demo">Demo</a>
         <a href="#editor">Editor libre</a>
@@ -192,6 +197,37 @@
           <li>Cada clave se decide por separado: un override general puede aportar el título y uno específico el stock.</li>
           <li>Las sumas y multiplicaciones no compiten: se acumulan. Dos extras elegidos suman los dos.</li>
         </ul>
+      </section>
+
+      <section id="casos-de-uso">
+        <h2>Casos de uso</h2>
+        <p>El formato sirve para cualquier ítem que tenga variaciones. Estos tres casos muestran cómo se ve en la práctica; cada uno tiene una demo que resuelve los documentos en vivo con override.js, y puedes abrir los JSON bajo cada una.</p>
+        <table>
+          <thead><tr><th>Caso</th><th>Dimensiones</th><th>Qué aporta override</th></tr></thead>
+          <tbody>
+            <tr><td><a href="#caso-sitio">Sitio web</a></td><td>región, idioma, tema claro/oscuro</td><td>Un solo contenido; cada variante declara solo lo que cambia.</td></tr>
+            <tr><td><a href="#caso-galeria">Galería de productos</a></td><td>color, talla o tamaño</td><td>Precio, stock e imágenes por variación, sin una fila por combinación.</td></tr>
+            <tr><td><a href="#caso-restaurante">Restaurante</a></td><td>tamaño, ingredientes que salen y extras que entran</td><td>Precio y calorías calculados con multiplicaciones y sumas.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="caso-sitio">
+        <h3>Sitio web que varía por región, idioma y tema</h3>
+        <p>Una portada se guarda una vez. <code>idioma</code> cambia los textos, <code>region</code> cambia la moneda, el precio y el banner, y <code>tema</code> cambia los colores. Las dimensiones se cruzan: un override con <code>{ "region": "us", "idioma": "es" }</code> cubre solo a quien lee en español desde EE. UU. La dimensión <code>idioma</code> usa <code>type: "locale"</code>, una <a href="#matchers">extensión de override.js</a>.</p>
+        <div class="uc" id="uc-site"></div>
+      </section>
+
+      <section id="caso-galeria">
+        <h3>Galería de productos</h3>
+        <p>Una camisa, un zapato y una cama son tres entidades con comportamientos distintos (talla de ropa, numeración de calzado, tamaño de cama). El color cambia el tono y las imágenes de la galería; la talla o el tamaño cambian precio, stock y medidas. Prueba camisa negra en talla S: el override con dos condiciones deja el stock en 0.</p>
+        <div class="uc" id="uc-gallery"></div>
+      </section>
+
+      <section id="caso-restaurante">
+        <h3>Restaurante con una hamburguesa personalizable</h3>
+        <p>Los ingredientes <strong>entran</strong> con la dimensión <code>extras</code> (<code>sum</code>: suma precio y calorías) y <strong>salen</strong> con <code>sin</code> (<code>customize</code>: viaja en el pedido, no cambia valores). El tamaño <code>doble</code> multiplica antes de sumar los extras: 6.990 × 1,5 + extras.</p>
+        <div class="uc" id="uc-burger"></div>
       </section>
 
       <section id="overridejs">
@@ -562,5 +598,6 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku
   </div>
 
   <script type="module" src="app.js"></script>
+  <script type="module" src="usecases.js"></script>
 </body>
 </html>
