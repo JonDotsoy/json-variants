@@ -426,9 +426,9 @@ result.soldOut;      // true (stock 0)</code></pre>
         <p>It throws <code>RangeError</code> if more options than a dimension's <code>max</code> are chosen, and <code>Error</code> if <code>entity.behavior</code> does not match <code>behavior.id</code>.</p>
 
         <h3 id="reducers">Custom values and operations</h3>
-        <p>A value can be any JSON, even an object of an app-specific type, for example <code>{ "$type": "currency", "currency": "CLT", "value": 50000 }</code>. The named operations (<code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>) only operate on numbers: they apply when the key's default value and the override's value are numbers. With any other value the key is replaced or merged.</p>
+        <p>A value can be any JSON, even an object of an app-specific type, for example <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. The named operations (<code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>) only operate on numbers: they apply when the key's default value and the override's value are numbers. With any other value the key is replaced or merged.</p>
         <p>To operate on custom values, <code>dimensions[].behavior</code> (and <code>operations[key]</code>) can be a <strong>reducer</strong> <code>(current, operand, { key, when }) =&gt; next</code>. Since functions do not exist in JSON, this is an override.js extension that is only used from code.</p>
-<pre><code>const money = (value) =&gt; ({ $type: "currency", currency: "CLT", value });
+<pre><code>const money = (value) =&gt; ({ $type: "currency", currency: "CLP", value });
 
 const behavior = {
   kind: "override/behavior", id: "clothing",
@@ -439,7 +439,7 @@ const behavior = {
 };
 
 // defaults.price = money(50000); override size L: price = money(5000)
-override(entity, behavior, { size: ["L"] }).values.price; // { $type: "currency", currency: "CLT", value: 55000 }</code></pre>
+override(entity, behavior, { size: ["L"] }).values.price; // { $type: "currency", currency: "CLP", value: 55000 }</code></pre>
         <ul>
           <li>Reducers run after the standard operations, in the order of the overrides list. If several dimensions match and one has a reducer, it takes precedence over the standard operations of the others.</li>
           <li>The trace records them as a <code>reducer</code> step.</li>

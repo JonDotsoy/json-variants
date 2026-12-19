@@ -426,9 +426,9 @@ result.soldOut;       // true (stock 0)</code></pre>
         <p>Lanza <code>RangeError</code> si se eligen más opciones que el <code>max</code> de una dimensión, y <code>Error</code> si <code>entity.behavior</code> no coincide con <code>behavior.id</code>.</p>
 
         <h3 id="reducers">Valores y operaciones propias</h3>
-        <p>Un valor puede ser cualquier JSON, incluso un objeto de un tipo propio de la app, por ejemplo <code>{ "$type": "currency", "currency": "CLT", "value": 50000 }</code>. Las operaciones por nombre (<code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>) solo operan números: aplican cuando el valor por defecto de la clave y el del override son números. Con cualquier otro valor la clave se reemplaza o combina.</p>
+        <p>Un valor puede ser cualquier JSON, incluso un objeto de un tipo propio de la app, por ejemplo <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. Las operaciones por nombre (<code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>) solo operan números: aplican cuando el valor por defecto de la clave y el del override son números. Con cualquier otro valor la clave se reemplaza o combina.</p>
         <p>Para operar valores propios, <code>dimensions[].behavior</code> (y <code>operations[clave]</code>) puede ser un <strong>reducer</strong> <code>(current, operand, { key, when }) =&gt; nuevo</code>. Como las funciones no existen en JSON, es una extensión de override.js que solo se usa desde código.</p>
-<pre><code>const dinero = (value) =&gt; ({ $type: "currency", currency: "CLT", value });
+<pre><code>const dinero = (value) =&gt; ({ $type: "currency", currency: "CLP", value });
 
 const behavior = {
   kind: "override/behavior", id: "ropa",
@@ -439,7 +439,7 @@ const behavior = {
 };
 
 // defaults.precio = dinero(50000); override talla L: precio = dinero(5000)
-override(entity, behavior, { talla: ["L"] }).values.precio; // { $type: "currency", currency: "CLT", value: 55000 }</code></pre>
+override(entity, behavior, { talla: ["L"] }).values.precio; // { $type: "currency", currency: "CLP", value: 55000 }</code></pre>
         <ul>
           <li>Los reducers corren después de las operaciones estándar, en el orden de la lista de overrides. Si coinciden varias dimensiones y una tiene reducer, manda sobre las operaciones estándar de las otras.</li>
           <li>El trace los registra como un paso <code>reducer</code>.</li>
