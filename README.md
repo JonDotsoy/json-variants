@@ -131,7 +131,7 @@ Schema: [`schemas/behavior.schema.json`](./schemas/behavior.schema.json)
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/schemas/behavior.schema.json",
+  "$schema": "https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json",
   "kind": "override/behavior",
   "id": "ropa",
   "label": "Prendas con color y talla",
@@ -190,7 +190,7 @@ Schema: [`schemas/entity.schema.json`](./schemas/entity.schema.json)
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/schemas/entity.schema.json",
+  "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
   "kind": "override/entity",
   "id": "polera-basica",
   "behavior": "ropa",
@@ -417,7 +417,7 @@ Los dos documentos tienen su JSON Schema (draft 2020-12):
 - [`schemas/behavior.schema.json`](./schemas/behavior.schema.json): documentos `override/behavior`.
 - [`schemas/entity.schema.json`](./schemas/entity.schema.json): documentos `override/entity`.
 
-Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor.
+Su `$id` incluye la versión del estándar: `https://jondotsoy.github.io/override/v1/schemas/<nombre>.schema.json`. Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor.
 
 JSON Schema valida la forma de cada documento por separado. Hay reglas que relacionan campos o documentos entre sí y que un validador debe comprobar aparte:
 
