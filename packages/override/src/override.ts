@@ -59,7 +59,8 @@ export interface OverrideRule {
 export interface Entity {
   kind: "override/entity";
   id: string;
-  behavior: string;
+  /** Id del comportamiento. Opcional: sin comportamiento, las dimensiones se infieren de los `when`. */
+  behavior?: string;
   defaults: Record<string, any>;
   overrides?: OverrideRule[];
 }
@@ -207,9 +208,39 @@ function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key:
   return reducers.includes(behaviors.replace) ? behaviors.replace : behaviors.override;
 }
 
-/** Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`. */
-export function override(entity: Entity, behavior: Behavior, picked: Selection = {}): OverrideResult {
-  if (entity.behavior !== behavior.id) {
+/**
+ * Comportamiento implícito para una entidad usada sin behavior: cada clave de los `when`
+ * es una dimensión (literal, min 0, sin máximo, operación override) y sus opciones son
+ * los valores que aparecen en los `when`.
+ */
+export function inferBehavior(entity: Entity): Behavior {
+  const options = new Map<string, Set<string>>();
+  for (const ov of entity.overrides ?? []) {
+    for (const [k, v] of Object.entries(ov.when)) {
+      if (!options.has(k)) options.set(k, new Set());
+      options.get(k)!.add(v);
+    }
+  }
+  return {
+    kind: "override/behavior",
+    id: entity.behavior ?? `inferred:${entity.id}`,
+    dimensions: [...options].map(([key, values]) => ({
+      key,
+      behavior: "override" as const,
+      min: 0,
+      max: Infinity,
+      options: [...values].map((value) => ({ value })),
+    })),
+  };
+}
+
+/**
+ * Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`.
+ * Sin `behavior`, las dimensiones se infieren de los `when` de la entidad y todo actúa como override.
+ */
+export function override(entity: Entity, behavior?: Behavior | null, picked: Selection = {}): OverrideResult {
+  behavior ??= inferBehavior(entity);
+  if (entity.behavior !== undefined && entity.behavior !== behavior.id) {
     throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
   }
   const trace: TraceStep[] = [];

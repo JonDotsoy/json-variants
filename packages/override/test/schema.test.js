@@ -58,7 +58,6 @@ describe("schema de comportamiento rechaza documentos inválidos", () => {
 
 describe("schema de entidad rechaza documentos inválidos", () => {
   const cases = {
-    "sin behavior": (e) => { delete e.behavior; },
     "sin defaults": (e) => { delete e.defaults; },
     "types ya no existe": (e) => { e.types = { precio: "money" }; },
     "override sin when": (e) => { delete e.overrides[0].when; },
@@ -75,6 +74,11 @@ describe("schema de entidad rechaza documentos inválidos", () => {
       assert.equal(validateEntity(e), false);
     });
   }
+});
+
+test("entidad sin behavior es válida", () => {
+  const e = polera(); delete e.behavior;
+  assert.equal(validateEntity(e), true);
 });
 
 describe("reglas entre campos y documentos", () => {

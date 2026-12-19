@@ -349,3 +349,29 @@ test("override.matchers: son los matchers por nombre y sirven como type", () => 
   const e: any = { kind: "override/entity", id: "l", behavior: "lb", defaults: { t: "hola" }, overrides: [{ when: { idioma: "es" }, values: { t: "ok" } }] };
   assert.equal(override(e, b, { idioma: ["es-CL"] }).values.t, "ok");
 });
+
+test("entidad sin behavior: dimensiones inferidas de los when, todo actúa como override", () => {
+  const e: any = {
+    kind: "override/entity", id: "x", defaults: { precio: 100, titulo: "hola" },
+    overrides: [
+      { when: { idioma: "en" }, values: { titulo: "hello" } },
+      { when: { color: "rojo" }, values: { precio: 120 } },
+    ],
+  };
+  const r = override(e, undefined, { idioma: ["en"], color: ["rojo"] });
+  assert.deepEqual(r.values, { precio: 120, titulo: "hello" });
+  assert.deepEqual(r.selection, { idioma: ["en"], color: ["rojo"] });
+  assert.equal(r.complete, true);
+  // sin picked: solo defaults
+  assert.deepEqual(override(e).values, { precio: 100, titulo: "hola" });
+  // valor desconocido o dimensión no usada en los when: se descarta
+  const r2 = override(e, null, { idioma: ["fr"], otra: ["z"] });
+  assert.deepEqual(r2.values, { precio: 100, titulo: "hola" });
+  // entidad sin overrides
+  assert.deepEqual(override({ kind: "override/entity", id: "y", defaults: { a: 1 } } as any, undefined, { a: ["b"] }).values, { a: 1 });
+});
+
+test("entidad que declara behavior, usada sin pasarlo: infiere igual", () => {
+  const e: any = { kind: "override/entity", id: "x", behavior: "b", defaults: { t: 1 }, overrides: [{ when: { c: "r" }, values: { t: 2 } }] };
+  assert.equal(override(e, undefined, { c: ["r"] }).values.t, 2);
+});
