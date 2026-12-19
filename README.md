@@ -622,6 +622,12 @@ El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros n
 
 ## override.js
 
+**Instalar desde npm:** [`override.js` en npmjs.com](https://www.npmjs.com/package/override.js)
+
+```sh
+npm install override.js
+```
+
 Implementación de referencia del algoritmo en `packages/override/src/override.ts`. Sus dependencias en tiempo de ejecución son [`temporal-polyfill`](https://github.com/fullcalendar/temporal-polyfill), que usan los matchers de fecha y hora, y [`semver`](https://github.com/npm/node-semver), para el matcher de versiones.
 
 ```ts

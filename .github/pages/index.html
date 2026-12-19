@@ -15,6 +15,7 @@
       <a href="v1/">Estándar v1</a>
       <a href="#demo">Demo</a>
       <a href="#overridejs">override.js</a>
+      <a href="https://www.npmjs.com/package/override.js">npm</a>
       <a href="https://github.com/JonDotsoy/override">GitHub</a>
     </nav>
     <button class="menu-toggle" type="button" aria-label="Abrir índice" aria-expanded="false">☰</button>
@@ -62,6 +63,7 @@
         <p>En vez de guardar una fila por cada variante, guardas <strong>una entidad</strong> con sus valores por defecto y unas reglas que dicen qué cambia en cada variación. La lógica de cómo se combinan esas variaciones vive aparte, en un documento reutilizable.</p>
         <div class="hero-actions">
           <a class="button primary" href="#demo">Probar la demo</a>
+          <a class="button" href="https://www.npmjs.com/package/override.js">Instalar desde npm: <code>npm i override.js</code></a>
           <a class="button" href="https://github.com/JonDotsoy/override">Ver en GitHub</a>
         </div>
         <div class="compare">
@@ -392,6 +394,7 @@ conIva(values.precio); // 121</code></pre>
         <h2>override.js</h2>
         <p>La implementación de referencia del algoritmo, en TypeScript. Depende de <code>temporal-polyfill</code> y <code>semver</code> para los <a href="#matchers">tipos de dimensión</a>. Es la misma librería que usa la <a href="#demo">demo</a> de esta página.</p>
 <pre><code>npm install override.js</code></pre>
+        <p><a class="button primary" href="https://www.npmjs.com/package/override.js">Descargar override.js desde npm</a></p>
 <pre><code>import { override } from "override.js";
 
 const result = override(entity, behavior, {
