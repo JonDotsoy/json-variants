@@ -74,7 +74,7 @@ Lanza `RangeError` si se eligen más opciones que el `max` de una dimensión, y 
 Estas funciones no son parte del estándar:
 
 - **Matchers** (`type` de una dimensión): `locale`, `PlainDate`, `ZonedDateTime`, `semver` y otros. Ver [matchers](https://github.com/JonDotsoy/override/blob/develop/docs/matchers.md).
-- **Reducers**: `behavior` puede ser una función `(current, operand, { key, when }) => nuevo` para operar valores propios. Las operaciones estándar están en `override.behaviors`.
+- **Reducers**: `behavior` puede ser una función `(current, operand, { key, when }) => nuevo` para operar valores propios. Las operaciones estándar están en `override.behaviors`. Ver [reducers](https://github.com/JonDotsoy/override/blob/develop/docs/reducers.md).
 
 ## Licencia
 
