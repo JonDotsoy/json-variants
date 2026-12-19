@@ -78,4 +78,4 @@ Estas funciones no son parte del estándar:
 
 ## Licencia
 
-MIT
+[MIT](./LICENSE) © Jonathan Delgado ([jon.soy](https://jon.soy)).

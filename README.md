@@ -740,3 +740,7 @@ Tipos: `Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`,
 ### Con bun
 
 El paquete vive en `packages/override/`. Desde esa carpeta, `bun test` ejecuta los tests, `bun run typecheck` revisa los tipos y `bun run build` genera `dist/` (JS con `bun build` y declaraciones `.d.ts` con `tsc`).
+
+## Licencia
+
+[MIT](./LICENSE) © Jonathan Delgado ([jon.soy](https://jon.soy)).
