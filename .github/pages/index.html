@@ -26,6 +26,7 @@
         <p class="nav-title">Formato</p>
         <a href="#inicio">Introducción</a>
         <a href="#conceptos">Conceptos</a>
+        <a href="#reglas-claras">Reglas claras</a>
         <a href="#comportamiento">Documento de comportamiento</a>
         <a href="#operaciones">Operaciones</a>
         <a href="#entidad">Documento de entidad</a>
@@ -73,6 +74,18 @@
             <p><strong>1 fila</strong>: <code>polera-basica</code>. Sus valores por defecto y lo que cambia con cada talla o color están en un solo documento de entidad.</p>
           </div>
         </div>
+      </section>
+
+      <section id="reglas-claras">
+        <h2>Reglas claras, el mismo cálculo en front y back</h2>
+        <p>Resolver una variación es una función pura: recibe la entidad, el comportamiento y la selección, y devuelve los valores. Como las reglas viven en dos documentos JSON y no en código escondido en cada sistema, <strong>el mismo cálculo se ejecuta igual en el front y en el back</strong>.</p>
+        <p>En un carrito de compra, el cliente puede validar un ítem al instante (precio, título de la variación elegida) sin llamar al servidor, y el back repite exactamente el mismo cálculo al confirmar la compra, en vez de ser el único lugar donde se puede recalcular.</p>
+<pre><code>// Front: muestra el precio al elegir y valida el ítem del carrito
+const { values } = override(hamburguesa, comportamiento, { tamano: "doble", extras: ["queso"] });
+
+// Back: al confirmar, el mismo código con los mismos documentos
+const { values: confirmado } = override(hamburguesa, comportamiento, item.seleccion);</code></pre>
+        <p>La lógica es simple y transparente: cualquiera puede leer los <code>when</code> y las operaciones y saber por qué un ítem cuesta lo que cuesta. El back sigue siendo la fuente de verdad (nunca confíes en un precio enviado por el cliente), pero ya no es el único que sabe calcularlo. Los impuestos y descuentos siguen <a href="#recomendaciones">en otro componente</a>.</p>
       </section>
 
       <section id="conceptos">
