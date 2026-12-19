@@ -84,10 +84,10 @@ Un aviso de bienvenida solo necesita cambiar textos y un umbral según `idioma` 
 {
   "kind": "override/entity",
   "id": "aviso-bienvenida",
-  "defaults": { "titulo": "Bienvenido", "cuerpo": "Gracias por visitarnos.", "umbral_envio": 30000 },
+  "defaults": { "titulo": "Bienvenido", "cuerpo": "Gracias por visitarnos.", "umbral-envio": 30000 },
   "overrides": [
     { "when": { "idioma": "en" }, "values": { "titulo": "Welcome", "cuerpo": "Thanks for visiting." } },
-    { "when": { "region": "us" }, "values": { "umbral_envio": 50 } },
+    { "when": { "region": "us" }, "values": { "umbral-envio": 50 } },
     { "when": { "region": "us", "idioma": "en" }, "values": { "cuerpo": "Free shipping over US$ 50." } }
   ]
 }
@@ -97,7 +97,7 @@ Un aviso de bienvenida solo necesita cambiar textos y un umbral según `idioma` 
 import override from "override.js";
 
 override(aviso, undefined, { idioma: ["en"], region: ["us"] }).values;
-// { titulo: "Welcome", cuerpo: "Free shipping over US$ 50.", umbral_envio: 50 }
+// { titulo: "Welcome", cuerpo: "Free shipping over US$ 50.", "umbral-envio": 50 }
 
 override(aviso).values; // solo los defaults
 ```

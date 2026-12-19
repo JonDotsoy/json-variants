@@ -379,7 +379,7 @@ test("entidad que declara behavior, usada sin pasarlo: infiere igual", () => {
 test("ejemplo aviso-bienvenida: caso de uso sin behavior", () => {
   const aviso = readJSON("examples/entities/aviso-bienvenida.json");
   assert.deepEqual(override(aviso, undefined, { idioma: ["en"], region: ["us"] }).values, {
-    titulo: "Welcome", cuerpo: "Free shipping over US$ 50.", umbral_envio: 50,
+    titulo: "Welcome", cuerpo: "Free shipping over US$ 50.", "umbral-envio": 50,
   });
   assert.equal(override(aviso).values.titulo, "Bienvenido");
 });
