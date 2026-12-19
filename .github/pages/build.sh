@@ -11,7 +11,10 @@ rm -rf "$out"
 mkdir -p "$out"
 
 cp "$root"/.github/pages/*.html "$root"/.github/pages/*.css "$root"/.github/pages/*.js "$out"/
-# Estándar versionado: .github/pages/v1/ se publica en /v1/.
+# Páginas por idioma: es/ y en/ (la raíz y /v1/ solo redirigen según el navegador).
+cp -R "$root/.github/pages/es" "$out/es"
+cp -R "$root/.github/pages/en" "$out/en"
+# Estándar versionado: /v1/ redirige a es/v1/ o en/v1/; el $id de los schemas no cambia.
 cp -R "$root/.github/pages/v1" "$out/v1"
 # Los schemas v1 se publican en /v1/schemas/ (su $id); /schemas/ queda como alias.
 cp -R "$root/schemas" "$out/v1/schemas"
