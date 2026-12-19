@@ -61,7 +61,7 @@
           <dt>Versión</dt><dd>1</dd>
           <dt>Estado</dt><dd>Borrador en uso</dd>
           <dt>Tipos de documento</dt><dd><code>override/behavior</code>, <code>override/entity</code></dd>
-          <dt>Schemas</dt><dd><a href="../schemas/behavior.schema.json"><code>behavior.schema.json</code></a>, <a href="../schemas/entity.schema.json"><code>entity.schema.json</code></a></dd>
+          <dt>Schemas</dt><dd><a href="schemas/behavior.schema.json"><code>behavior.schema.json</code></a>, <a href="schemas/entity.schema.json"><code>entity.schema.json</code></a></dd>
           <dt>Implementación de referencia</dt><dd><a href="../#overridejs">override.js</a></dd>
         </dl>
         <p class="note">La <a href="../">documentación</a> explica el formato con ejemplos, casos de uso y una demo. Esta página fija las reglas: qué es un documento válido y qué resultado debe entregar cualquier implementación al resolver una variación.</p>
@@ -287,8 +287,8 @@ personalizacion = { d: S[d] for d in B.dimensions if d.behavior == customize }</
         <h2><span class="num">13.</span>JSON Schema</h2>
         <p>Los schemas (JSON Schema draft 2020-12) son parte normativa de v1:</p>
         <ul>
-          <li><a href="../schemas/behavior.schema.json"><code>https://jondotsoy.github.io/override/schemas/behavior.schema.json</code></a></li>
-          <li><a href="../schemas/entity.schema.json"><code>https://jondotsoy.github.io/override/schemas/entity.schema.json</code></a></li>
+          <li><a href="schemas/behavior.schema.json"><code>https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json</code></a></li>
+          <li><a href="schemas/entity.schema.json"><code>https://jondotsoy.github.io/override/v1/schemas/entity.schema.json</code></a></li>
         </ul>
         <p>Un documento <span class="req">PUEDE</span> declarar su schema en <code>$schema</code>. Las reglas que cruzan los dos documentos (sección 10) no se pueden expresar en JSON Schema y <span class="req">DEBEN</span> comprobarse aparte.</p>
       </section>
