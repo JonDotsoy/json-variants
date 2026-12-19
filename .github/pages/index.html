@@ -31,6 +31,7 @@
         <a href="#entidad">Documento de entidad</a>
         <a href="#resolucion">Cómo se resuelve</a>
         <a href="#prioridad">Prioridad de los overrides</a>
+        <a href="#crear">Crear un documento</a>
         <p class="nav-title">Librería</p>
         <a href="#overridejs">override.js</a>
         <a href="#api">API</a>
@@ -201,6 +202,79 @@
           <li>Cada clave se decide por separado: un override general puede aportar el título y uno específico el stock.</li>
           <li>Las sumas y multiplicaciones no compiten: se acumulan. Dos extras elegidos suman los dos.</li>
         </ul>
+      </section>
+
+      <section id="crear">
+        <h2>Crear un documento</h2>
+        <p>Paso a paso para escribir los dos documentos. El ejemplo es una taza que se vende en dos colores y dos tamaños.</p>
+
+        <h3 id="crear-schema">Paso 1 (opcional): declarar <code>$schema</code></h3>
+        <p>Empieza el documento con <code>$schema</code> y, como valor, el <code>$id</code> del schema de su tipo. Editores como VS Code descargan el schema y te dan autocompletado, la descripción de cada campo y errores mientras escribes.</p>
+        <ul>
+          <li>Comportamiento: <code class="url">https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json</code></li>
+          <li>Entidad: <code class="url">https://jondotsoy.github.io/override/v1/schemas/entity.schema.json</code></li>
+        </ul>
+        <p class="note">El <code>v1</code> del <code>$id</code> es la versión del estándar. <code>$schema</code> no cambia cómo se resuelve una variación: un documento sin él es igual de válido.</p>
+
+        <h3 id="crear-comportamiento">Paso 2: crear el comportamiento</h3>
+        <p>Agrega <code>kind: "override/behavior"</code>, un <code>id</code> y las dimensiones. Cada dimensión lleva su <code>key</code>, su <a href="#operaciones">operación</a> en <code>behavior</code>, <code>min</code>, <code>max</code>, <code>default</code> y sus <code>options</code>.</p>
+<pre><code>{
+  "$schema": "https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json",
+  "kind": "override/behavior",
+  "id": "tazas",
+  "label": "Tazas con color y tamaño",
+  "dimensions": [
+    {
+      "key": "color", "label": "Color", "behavior": "override",
+      "min": 1, "max": 1, "default": ["blanco"],
+      "options": [
+        { "value": "blanco", "label": "Blanco" },
+        { "value": "negro", "label": "Negro" }
+      ]
+    },
+    {
+      "key": "tamano", "label": "Tamaño", "behavior": "override",
+      "min": 1, "max": 1, "default": ["chica"],
+      "options": [
+        { "value": "chica", "label": "Chica (250 ml)" },
+        { "value": "grande", "label": "Grande (400 ml)" }
+      ]
+    }
+  ]
+}</code></pre>
+        <p>Revisa lo que el schema no alcanza a comprobar: <code>min</code> ≤ <code>max</code>, <code>default</code> solo usa opciones que existen, y ni las <code>key</code> ni los <code>value</code> se repiten.</p>
+
+        <h3 id="crear-entidad">Paso 3: crear la entidad</h3>
+        <p>Agrega <code>kind: "override/entity"</code>, su <code>id</code> y, en <code>behavior</code>, el <code>id</code> del paso 2. <code>defaults</code> es la variación de partida y define qué claves existen; cada override dice cuándo (<code>when</code>) y qué cambia (<code>values</code>).</p>
+<pre><code>{
+  "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
+  "kind": "override/entity",
+  "id": "taza-logo",
+  "behavior": "tazas",
+  "defaults": {
+    "titulo": "Taza con logo blanca",
+    "precio": 5990,
+    "stock": 30,
+    "imagen": "taza-logo/blanca.jpg"
+  },
+  "overrides": [
+    { "when": { "color": "negro" }, "values": { "titulo": "Taza con logo negra", "imagen": "taza-logo/negra.jpg" } },
+    { "when": { "tamano": "grande" }, "values": { "precio": 7490, "stock": 12 } },
+    { "when": { "color": "negro", "tamano": "grande" }, "values": { "stock": 0 } }
+  ]
+}</code></pre>
+
+        <h3 id="crear-comprobar">Paso 4: comprobar el resultado</h3>
+        <table>
+          <thead><tr><th>Variación</th><th>Resultado</th></tr></thead>
+          <tbody>
+            <tr><td>blanco, chica</td><td>Los valores por defecto: «Taza con logo blanca», 5.990, stock 30.</td></tr>
+            <tr><td>negro, chica</td><td>«Taza con logo negra», imagen negra, 5.990, stock 30.</td></tr>
+            <tr><td>blanco, grande</td><td>«Taza con logo blanca», 7.490, stock 12.</td></tr>
+            <tr><td>negro, grande</td><td>«Taza con logo negra», 7.490 y stock 0: agotada.</td></tr>
+          </tbody>
+        </table>
+        <p>Pega o arrastra los dos documentos en la <a href="#demo">demo</a> para ver las variaciones en vivo, o resuélvelas con <a href="#api"><code>override(entity, behavior, picked)</code></a>. La guía completa está en <a href="https://github.com/JonDotsoy/override/blob/develop/docs/crear-un-documento.md"><code>docs/crear-un-documento.md</code></a>.</p>
       </section>
 
       <section id="casos-de-uso">
@@ -651,7 +725,7 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku
 
       <section id="recursos">
         <h2>Schemas y ejemplos</h2>
-        <p>Los dos documentos tienen JSON Schema (draft 2020-12). Declara <code>$schema</code> en tus documentos para tener autocompletado y validación en el editor.</p>
+        <p>Los dos documentos tienen JSON Schema (draft 2020-12). Declara <code>$schema</code> en tus documentos para tener autocompletado y validación en el editor (ver <a href="#crear-schema">Crear un documento</a>).</p>
         <ul>
           <li><a href="v1/schemas/behavior.schema.json"><code>schemas/behavior.schema.json</code></a>: documentos <code>override/behavior</code>.</li>
           <li><a href="v1/schemas/entity.schema.json"><code>schemas/entity.schema.json</code></a>: documentos <code>override/entity</code>.</li>
