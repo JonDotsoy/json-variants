@@ -11,6 +11,11 @@ on:
         type: choice
         default: latest
         options: [latest, beta, alpha, demo]
+      bump:
+        description: Incremento de versión (keep = mantener la actual)
+        type: choice
+        default: keep
+        options: [keep, patch, minor, major]
 
 permissions:
   contents: read
@@ -39,5 +44,19 @@ jobs:
       - run: bun test
       - run: bun run typecheck
       - run: bun run build
+
+      # Si hay incremento, sube la versión (sin commit ni tag) y verifica que
+      # esa versión no exista ya en npm antes de publicar.
+      - name: Incrementar versión y chequear en npm
+        if: inputs.bump != 'keep'
+        run: |
+          npm version "${{ inputs.bump }}" --no-git-tag-version
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "::error::$name@$version ya existe en npm"
+            exit 1
+          fi
+          echo "Publicando $name@$version"
 
       - run: npm stage publish --access public --tag "${{ inputs.tag }}"
