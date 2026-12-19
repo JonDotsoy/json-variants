@@ -733,7 +733,7 @@ Los matchers viven en `src/matchers.ts`. Los de fecha y hora usan [Temporal](htt
 
 ### Tipos exportados
 
-`Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`, `Selection`, `OverrideResult` y `Matcher`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. `override` también se exporta por defecto.
+Tipos: `Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`, `ArithmeticOperation`, `Selection`, `OverrideResult`, `TraceStep`, `Reducer`, `ReducerContext` y `Matcher`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. También `behaviors` (las operaciones estándar como reducers, también disponibles como `override.behaviors`). `override` también se exporta por defecto.
 
 ### Con bun
 
