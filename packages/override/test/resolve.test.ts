@@ -383,3 +383,16 @@ test("ejemplo aviso-bienvenida: caso de uso sin behavior", () => {
   });
   assert.equal(override(aviso).values.titulo, "Bienvenido");
 });
+
+test("sin behavior: sin picked da los defaults, un match sobrescribe y entre varios gana el último", () => {
+  const e: any = {
+    kind: "override/entity", id: "p", defaults: { imagen: "base.jpg" },
+    overrides: [
+      { when: { talla: "XL" }, values: { imagen: "xl-1.jpg" } },
+      { when: { talla: "XL" }, values: { imagen: "xl-2.jpg" } },
+    ],
+  };
+  assert.equal(override(e).values.imagen, "base.jpg");
+  assert.equal(override(e, undefined, { talla: ["S"] }).values.imagen, "base.jpg");
+  assert.equal(override(e, undefined, { talla: ["XL"] }).values.imagen, "xl-2.jpg");
+});
