@@ -672,6 +672,9 @@ Las opciones que no existen o tienen `available: false` se descartan, y las repe
 | `complete` | `boolean` | `false` si alguna dimensión quedó con menos opciones que su `min`. |
 | `incomplete` | `string[]` | Claves de las dimensiones incompletas. Una variación incompleta se puede mostrar, pero no pedir. |
 | `soldOut` | `boolean` | `true` si existe `values.stock` numérico y es 0 o menos. |
+| `trace` | `TraceStep[]` | Pasos de la resolución, en orden: `selection` (de dónde salió cada elección y qué se descartó), `defaults`, un paso por cada override aplicado (`override`, `replace`, `sum`, `subtract`, `multiply`, `divide` o `reducer`, con su `when`, su `index` y el valor `from` → `to`) y `customization`. |
+
+El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) define `OVERRIDE_TRACE=0` (también `false`, `off` o `no`) como variable de ambiente, o en el navegador `globalThis.OVERRIDE_TRACE = false` antes de llamar a `override()`.
 
 **Errores**
 
@@ -700,6 +703,32 @@ override(polera, ropa, { empaque: ["regalo"] }).customization; // { empaque: ["r
 // Aritmética: multiplicar antes de sumar, y las sumas se acumulan.
 override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] }).values.precio; // 12565
 ```
+
+### Valores y operaciones propias
+
+> Esto **no es parte del estándar**: es una extensión exclusiva de override.js.
+
+Las operaciones por nombre (`sum`, `subtract`, `multiply`, `divide`) solo operan números. Para operar valores propios de la app, por ejemplo un objeto `{ "$type": "currency", "currency": "CLP", "value": 50000 }`, `dimensions[].behavior` (y `operations[clave]`) puede ser un **reducer**: una función `(current, operand, { key, when }) => nuevo`. Como las funciones no existen en JSON, solo se usa desde código.
+
+```ts
+const dinero = (value: number) => ({ $type: "currency", currency: "CLP", value });
+
+const behavior = {
+  kind: "override/behavior",
+  id: "ropa",
+  dimensions: [{
+    key: "talla", min: 1, max: 1, options: [{ value: "L" }],
+    behavior: (a, b) => ({ ...a, value: a.value + b.value }),
+  }],
+};
+// defaults.precio = dinero(50000); override talla L: precio = dinero(5000)
+override(entity, behavior, { talla: ["L"] }).values.precio; // { $type: "currency", currency: "CLP", value: 55000 }
+```
+
+- Los reducers corren después de las operaciones estándar, en el orden de la lista de overrides. Si coinciden varias dimensiones y una tiene reducer, manda sobre las operaciones estándar de las otras.
+- El trace los registra como un paso `reducer`.
+- `override.behaviors.<nombre>` expone las operaciones estándar como reducers (`override`, `replace`, `sum`, `subtract`, `multiply`, `divide`). Usadas como `behavior` se tratan igual que su nombre, y se pueden componer dentro de un reducer propio: `(a, b) => ({ ...a, value: override.behaviors.sum(a.value, b.value) })`.
+- `override.matchers.<nombre>` expone los matchers incluidos (`literal`, `locale`, …); también sirven como `type` de una dimensión.
 
 ### Matchers: el `type` de una dimensión
 
