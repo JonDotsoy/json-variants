@@ -83,6 +83,23 @@ Las ventajas:
 - Cada variación puede personalizar cualquier dato: títulos, descripciones, información técnica, imagen, galería.
 - Los formularios se generan a partir de la definición, de forma dinámica.
 - La lógica de negocio se reutiliza entre muchos productos.
+- Las reglas son claras y se comparten entre front y back (ver abajo).
+
+### Reglas claras: el mismo cálculo en el front y en el back
+
+Resolver una variación es una función pura: recibe la entidad, el comportamiento y la selección, y devuelve los valores. No consulta la base de datos ni depende de un servicio. Como las reglas viven en dos documentos JSON y no en código escondido en cada sistema, **el mismo cálculo se ejecuta igual en el front y en el back**.
+
+En un carrito de compra eso permite validar un ítem al instante en el cliente (precio, disponibilidad, título de la variación elegida) sin una llamada al servidor, y que el back repita exactamente el mismo cálculo al confirmar la compra, en vez de ser el único lugar donde se puede recalcular.
+
+```js
+// Front: muestra el precio al elegir y valida el ítem del carrito
+const { values } = override(hamburguesa, comportamiento, { tamano: "doble", extras: ["queso"] });
+
+// Back: al confirmar, el mismo código con los mismos documentos
+const { values: confirmado } = override(hamburguesa, comportamiento, item.seleccion);
+```
+
+La lógica es simple y transparente: cualquiera puede leer los `when` y las operaciones de un documento y saber por qué un ítem cuesta lo que cuesta. El back sigue siendo la fuente de verdad (nunca confíes en un precio enviado por el cliente), pero ya no es el único que sabe calcularlo. Los impuestos y descuentos siguen [en otro componente](#los-cálculos-de-negocio-van-en-otro-componente).
 
 ## Concepto clave: variaciones
 
