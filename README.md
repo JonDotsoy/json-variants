@@ -199,7 +199,7 @@ La propiedad `behavior` (comportamiento) de una dimensión dice qué hace un ove
 | `divide` | **Divide** el valor actual. |
 | `customize` | **No cambia valores.** Lo elegido viaja como personalización (por ejemplo «Sin: tomate»). Una dimensión `customize` no puede aparecer en `when`. |
 
-Las operaciones aritméticas (`sum`, `subtract`, `multiply`, `divide`) solo operan números: aplican cuando el valor por defecto de la clave y el del override son números. Con cualquier otro valor (texto, imagen, objetos como `{ "$type": "currency", "value": 50000 }`…) la clave se reemplaza o combina, salvo que `operations` diga otra cosa. Para operar valores propios, override.js permite que `behavior` sea una función reducer.
+Las operaciones aritméticas (`sum`, `subtract`, `multiply`, `divide`) solo operan números: aplican cuando el valor por defecto de la clave y el del override son números. Con cualquier otro valor (texto, imagen, objetos como `{ "$type": "currency", "value": 50000 }`…) la clave se reemplaza o combina, salvo que `operations` diga otra cosa. Para operar valores propios, override.js permite que `behavior` sea una función reducer (ver [reducers](./docs/reducers.md)).
 
 ## Documento de entidad
 
@@ -609,6 +609,7 @@ Por qué conviene separarlos:
 - [De override a JSON-LD `ProductGroup`](./docs/json-ld-product-group.md): cómo publicar una entidad y sus variaciones como datos estructurados de schema.org para buscadores ([ejemplo de salida](./examples/json-ld/polera-basica.productgroup.json)).
 - [Casos de uso](./docs/casos-de-uso.md): sitio web por región, idioma y tema; galería de productos; restaurante con una hamburguesa personalizable.
 - [Matchers](./docs/matchers.md): el `type` de una dimensión de override.js, con la sintaxis y los formatos de valor de cada tipo (idiomas, fechas y horas, zonas, versiones y matchers propios).
+- [Reducers](./docs/reducers.md): `behavior` como función propia de override.js para operar valores que no son números, con `override.behaviors`.
 
 ## Relación con el editor de variaciones
 
