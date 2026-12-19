@@ -24,6 +24,8 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--bg-soft); 
 pre { background: #0f1117; color: #e6e8ef; border-radius: var(--radius); padding: 16px 18px; overflow: auto; font-size: 13.5px; line-height: 1.55; }
 pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
 code.url { overflow-wrap: anywhere; }
+.content p code, .content li code, .content td code { overflow-wrap: anywhere; }
+.content table { display: block; max-width: 100%; overflow-x: auto; }
 
 /* Barra superior */
 .topbar { position: sticky; top: 0; z-index: 10; height: 60px; display: flex; align-items: center; gap: 24px; padding: 0 24px; background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
@@ -141,7 +143,7 @@ textarea.invalid { border-color: var(--bad); }
 .footer { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
 
 @media (max-width: 960px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
   .sidebar { display: none; position: fixed; top: 60px; left: 0; right: 0; height: auto; max-height: calc(100vh - 60px); background: var(--bg); z-index: 9; border-bottom: 1px solid var(--line); }
   .sidebar.open { display: block; }
   .menu-toggle { display: block; }
