@@ -11,9 +11,14 @@ on:
         type: choice
         default: latest
         options: [latest, beta, alpha, demo]
+      bump:
+        description: Incremento de versión (keep = mantener la actual)
+        type: choice
+        default: keep
+        options: [keep, patch, minor, major]
 
 permissions:
-  contents: read
+  contents: write # commit del incremento de versión
   id-token: write # requerido por npm trusted publishing
 
 jobs:
@@ -40,4 +45,30 @@ jobs:
       - run: bun run typecheck
       - run: bun run build
 
+      # Si hay incremento, sube la versión (sin commit ni tag) y verifica que
+      # esa versión no exista ya en npm antes de publicar.
+      - name: Incrementar versión y chequear en npm
+        if: inputs.bump != 'keep'
+        run: |
+          npm version "${{ inputs.bump }}" --no-git-tag-version
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "::error::$name@$version ya existe en npm"
+            exit 1
+          fi
+          echo "Publicando $name@$version"
+
       - run: npm stage publish --access public --tag "${{ inputs.tag }}"
+
+      # Tras publicar, commitea y sube el package.json con la nueva versión.
+      - name: Commit de la versión
+        if: inputs.bump != 'keep'
+        working-directory: .
+        run: |
+          version=$(node -p "require('./packages/override/package.json').version")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/override/package.json
+          git commit -m "chore(release): v$version"
+          git push origin "HEAD:${{ github.ref_name }}"
