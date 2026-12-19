@@ -314,11 +314,11 @@ test("behavior como función: reducer propio de la dimensión", () => {
   };
   const e: any = {
     kind: "override/entity", id: "m", behavior: "mb",
-    defaults: { precio: { currency: { currency: "CLT", value: 50000 } }.currency, titulo: "x" },
+    defaults: { precio: { currency: { currency: "CLP", value: 50000 } }.currency, titulo: "x" },
     overrides: [{ when: { talla: "L" }, values: { precio: { value: 5000 } } }],
   };
   const r = override(e, b, { talla: ["L"] });
-  assert.deepEqual(r.values.precio, { currency: "CLT", value: 55000 });
+  assert.deepEqual(r.values.precio, { currency: "CLP", value: 55000 });
   assert.equal(r.trace.some((t) => t.step === "reducer"), true);
 });
 
