@@ -533,18 +533,18 @@ Mantener separadas las dos preguntas evita que una entidad termine haciendo de p
 
 override.json entrega el valor de la variación, no el precio final de una boleta. Impuestos, descuentos por cupón o recargos de despacho dependen del país, del cliente o del momento, y conviene aplicarlos en **otro componente** que recibe el resultado.
 
-Con la hamburguesa: la entidad resuelve que la variación elegida cuesta 100. Un componente de impuestos recibe ese 100 y aplica el IVA, por ejemplo 21 % (en Chile es 19 %), y el total a pagar queda en 121.
+Con la hamburguesa: la entidad resuelve que la variación elegida cuesta 100. Un componente de impuestos recibe ese 100 y aplica el IVA, por ejemplo el 19 % de Chile, y el total a pagar queda en 119.
 
 ```
-override/entity ──▶ override() ──▶ precio: 100 ──▶ componente de impuestos (+ IVA 21 %) ──▶ 121
+override/entity ──▶ override() ──▶ precio: 100 ──▶ componente de impuestos (+ IVA 19 %) ──▶ 119
 ```
 
 ```js
 const { values } = override(hamburguesa, comportamiento, seleccion); // values.precio = 100
 
 // Otro componente, fuera de override.json:
-const conIva = (precio, tasa = 0.21) => precio * (1 + tasa);
-conIva(values.precio); // 121
+const conIva = (precio, tasa = 0.19) => precio * (1 + tasa);
+conIva(values.precio); // 119
 ```
 
 No guardes el IVA como un override con `multiply` ni como una dimensión `pais`: mezclaría una regla fiscal con los datos del producto, y un cambio de tasa obligaría a editar cada entidad. La [demo del restaurante](https://jondotsoy.github.io/override/#caso-restaurante) muestra el subtotal que entrega override.json y, aparte, el componente que aplica el IVA.

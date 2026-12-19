@@ -320,7 +320,7 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
 
       <section id="caso-restaurante">
         <h3>Restaurante con una hamburguesa personalizable</h3>
-        <p>Los ingredientes <strong>entran</strong> con la dimensión <code>extras</code> (<code>sum</code>: suma precio y calorías) y <strong>salen</strong> con <code>sin</code> (<code>customize</code>: viaja en el pedido, no cambia valores). El tamaño <code>doble</code> multiplica antes de sumar los extras: 6.990 × 1,5 + extras. El IVA (21 % en el ejemplo) no está en la entidad: lo aplica un <a href="#recomendaciones">componente aparte</a> sobre el subtotal.</p>
+        <p>Los ingredientes <strong>entran</strong> con la dimensión <code>extras</code> (<code>sum</code>: suma precio y calorías) y <strong>salen</strong> con <code>sin</code> (<code>customize</code>: viaja en el pedido, no cambia valores). El tamaño <code>doble</code> multiplica antes de sumar los extras: 6.990 × 1,5 + extras. El IVA (19 % en el ejemplo) no está en la entidad: lo aplica un <a href="#recomendaciones">componente aparte</a> sobre el subtotal.</p>
         <div class="uc" id="uc-burger"></div>
       </section>
 
@@ -353,19 +353,19 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
           <li><strong>Personaliza en el extremo, no en el origen.</strong> En una página web, una entidad puede personalizar sus textos, imágenes, fotos y galerías, pero no debería decidir <em>qué contenido</em> se muestra en el home. Esa composición es tarea de otra herramienta (el CMS que arma la página, un motor de recomendaciones o feature flags). override.json responde «¿cómo se ve este contenido?», no «¿qué contenido va aquí?».</li>
         </ul>
         <h3>Los cálculos de negocio van en otro componente</h3>
-        <p>Un ejemplo con la hamburguesa: la entidad resuelve el precio de la variación elegida, pero <strong>no aplica impuestos</strong>. El IVA lo aplica otro componente que recibe el valor final y le suma la tasa que corresponda al país (en el ejemplo, 21 %; en Chile es 19 %). Si la tasa cambia, o el plato se vende en otro país, la entidad no se toca.</p>
+        <p>Un ejemplo con la hamburguesa: la entidad resuelve el precio de la variación elegida, pero <strong>no aplica impuestos</strong>. El IVA lo aplica otro componente que recibe el valor final y le suma la tasa que corresponda al país (en el ejemplo, 19 %, la de Chile). Si la tasa cambia, o el plato se vende en otro país, la entidad no se toca.</p>
         <div class="flow">
           <div><p class="tag">override/entity</p>Hamburguesa + elecciones</div>
           <span>→</span>
           <div><p class="tag">override()</p>Precio de la variación<strong>100</strong></div>
           <span>→</span>
-          <div class="ext"><p class="tag">componente de impuestos</p>+ IVA 21 %<strong>121</strong></div>
+          <div class="ext"><p class="tag">componente de impuestos</p>+ IVA 19 %<strong>119</strong></div>
         </div>
 <pre><code>const { values } = override(hamburguesa, comportamiento, seleccion); // values.precio = 100
 
 // Otro componente, fuera de override.json:
-const conIva = (precio, tasa = 0.21) =&gt; precio * (1 + tasa);
-conIva(values.precio); // 121</code></pre>
+const conIva = (precio, tasa = 0.19) =&gt; precio * (1 + tasa);
+conIva(values.precio); // 119</code></pre>
         <p>No guardes el IVA como un override con <code>multiply</code> ni como una dimensión <code>pais</code>: mezclaría una regla fiscal con los datos del producto. La <a href="#caso-restaurante">demo del restaurante</a> muestra el subtotal que entrega override.json y, aparte, el componente que aplica el IVA.</p>
         <p class="note">No todo vale la pena tenerlo en una misma entidad dividida por dimensiones: revisa cada caso según la necesidad del negocio.</p>
       </section>

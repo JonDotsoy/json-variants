@@ -73,4 +73,4 @@ Primero se multiplica y después se suma, así que una hamburguesa doble con toc
 
 Como el formulario se genera desde el comportamiento, la cocina y la caja leen el mismo documento: `max: 3` en `extras` limita la selección y `available: false` apaga un ingrediente agotado (la palta) sin borrarlo.
 
-El precio que entrega override.json es el subtotal de la variación. El IVA (21 % en la demo; en Chile es 19 %) no va en la entidad: lo aplica otro componente sobre ese resultado. Ver [Los cálculos de negocio van en otro componente](../README.md#los-cálculos-de-negocio-van-en-otro-componente).
+El precio que entrega override.json es el subtotal de la variación. El IVA (19 % en la demo, la tasa de Chile) no va en la entidad: lo aplica otro componente sobre ese resultado. Ver [Los cálculos de negocio van en otro componente](../README.md#los-cálculos-de-negocio-van-en-otro-componente).
