@@ -3,6 +3,7 @@
 // por .github/pages/build.sh a partir de packages/override/src/override.ts.
 import { override, matcherFor, defaultMatchers } from "./lib/override.js";
 import { highlight, highlightAll } from "./highlight.js";
+import { t, locale } from "./i18n.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -11,31 +12,40 @@ const EXAMPLES = {
   hamburguesa: {
     behavior: "examples/behaviors/hamburguesa.json",
     entity: "examples/entities/hamburguesa-clasica.json",
-    hint: "El tamaño multiplica el precio y las calorías, los extras se suman después y «Sin» solo personaliza el pedido. La palta no está disponible.",
+    hint: t(
+      "El tamaño multiplica el precio y las calorías, los extras se suman después y «Sin» solo personaliza el pedido. La palta no está disponible.",
+      "The size multiplies the price and the calories, extras are added afterwards and \"Sin\" (without) only customizes the order. Avocado (palta) is not available.",
+    ),
   },
   polera: {
     behavior: "examples/behaviors/ropa.json",
     entity: "examples/entities/polera-basica.json",
-    hint: "El color cambia título, tono, imagen y galería; la talla XL cambia precio, stock y combina la ficha técnica. Prueba negro + S: el override más específico deja el stock en 0.",
+    hint: t(
+      "El color cambia título, tono, imagen y galería; la talla XL cambia precio, stock y combina la ficha técnica. Prueba negro + S: el override más específico deja el stock en 0.",
+      "Color changes the title, tone, image and gallery; size XL changes price and stock and merges the spec sheet. Try black (negro) + S: the most specific override leaves the stock at 0.",
+    ),
   },
   libre: {
-    hint: "Un documento mínimo para empezar. Usa el editor libre de abajo para agregar tus propias dimensiones, opciones, campos y overrides.",
+    hint: t(
+      "Un documento mínimo para empezar. Usa el editor libre de abajo para agregar tus propias dimensiones, opciones, campos y overrides.",
+      "A minimal document to start with. Use the free editor below to add your own dimensions, options, fields and overrides.",
+    ),
     docs: () => ({
       behavior: {
         kind: "override/behavior",
         id: "mi-producto",
-        label: "Mi producto",
+        label: t("Mi producto", "My product"),
         dimensions: [
           {
             key: "tamano",
-            label: "Tamaño",
+            label: t("Tamaño", "Size"),
             behavior: "override",
             min: 1,
             max: 1,
             default: ["mediano"],
             options: [
-              { value: "chico", label: "Chico" },
-              { value: "mediano", label: "Mediano" },
+              { value: "chico", label: t("Chico", "Small") },
+              { value: "mediano", label: t("Mediano", "Medium") },
             ],
           },
         ],
@@ -44,8 +54,8 @@ const EXAMPLES = {
         kind: "override/entity",
         id: "mi-producto",
         behavior: "mi-producto",
-        defaults: { titulo: "Mi producto", precio: 1000 },
-        overrides: [{ when: { tamano: "chico" }, values: { titulo: "Mi producto chico", precio: 800 } }],
+        defaults: { titulo: t("Mi producto", "My product"), precio: 1000 },
+        overrides: [{ when: { tamano: "chico" }, values: { titulo: t("Mi producto chico", "My small product"), precio: 800 } }],
       },
     }),
   },
@@ -61,8 +71,8 @@ const displayType = (key, value) =>
   : typeof value === "string" && COLOR_KEYS.includes(key) ? "color"
   : typeof value === "string" && IMAGE_KEYS.includes(key) ? "image"
   : undefined;
-const money = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 2 });
-const number = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
+const money = new Intl.NumberFormat(locale, { style: "currency", currency: "CLP", maximumFractionDigits: 2 });
+const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
 const state = { example: "hamburguesa", behavior: null, entity: null, picked: {} };
 
@@ -106,8 +116,8 @@ async function loadExample(name) {
 }
 
 async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`No se pudo cargar ${url} (${res.status})`);
+  const res = await fetch(new URL(url, import.meta.url));
+  if (!res.ok) throw new Error(t(`No se pudo cargar ${url} (${res.status})`, `Could not load ${url} (${res.status})`));
   return res.json();
 }
 
@@ -126,14 +136,14 @@ function writeDocs() {
 function readDoc(area, errorEl, kind) {
   try {
     const doc = JSON.parse(area.value);
-    if (doc === null || typeof doc !== "object" || Array.isArray(doc)) throw new Error("debe ser un objeto JSON");
-    if (doc.kind !== kind) throw new Error(`"kind" debe ser "${kind}"`);
+    if (doc === null || typeof doc !== "object" || Array.isArray(doc)) throw new Error(t("debe ser un objeto JSON", "must be a JSON object"));
+    if (doc.kind !== kind) throw new Error(t(`"kind" debe ser "${kind}"`, `"kind" must be "${kind}"`));
     area.classList.remove("invalid");
     errorEl.textContent = "";
     return doc;
   } catch (e) {
     area.classList.add("invalid");
-    errorEl.textContent = `JSON inválido: ${e.message}`;
+    errorEl.textContent = `${t("JSON inválido", "Invalid JSON")}: ${e.message}`;
     return null;
   }
 }
@@ -188,7 +198,7 @@ function renderForm() {
   ui.form.replaceChildren();
   const dims = dimensions();
   if (dims.length === 0) {
-    ui.form.innerHTML = `<p class="empty">El comportamiento no tiene dimensiones. Agrega una con el editor libre.</p>`;
+    ui.form.innerHTML = `<p class="empty">${t("El comportamiento no tiene dimensiones. Agrega una con el editor libre.", "The behavior has no dimensions. Add one with the free editor.")}</p>`;
     return;
   }
   for (const d of dims) {
@@ -209,7 +219,7 @@ function renderForm() {
       input.checked = state.picked[d.key]?.includes(o.value) ?? false;
       input.disabled = o.available === false;
       const text = el("span", "", o.label ?? o.value);
-      if (o.available === false) text.title = "No disponible (available: false)";
+      if (o.available === false) text.title = t("No disponible (available: false)", "Unavailable (available: false)");
       label.append(input, text);
       choices.append(label);
     }
@@ -220,10 +230,10 @@ function renderForm() {
 }
 
 function ruleText(d) {
-  if (d.min >= 1 && d.max === 1) return "elige una";
-  if (d.max === 1) return "opcional";
-  const min = d.min ? `mín. ${d.min}, ` : "";
-  return `${min}hasta ${d.max}`;
+  if (d.min >= 1 && d.max === 1) return t("elige una", "choose one");
+  if (d.max === 1) return t("opcional", "optional");
+  const min = d.min ? t(`mín. ${d.min}, `, `min. ${d.min}, `) : "";
+  return t(`${min}hasta ${d.max}`, `${min}up to ${d.max}`);
 }
 
 function enforceMax() {
@@ -275,23 +285,30 @@ function evaluate() {
 }
 
 function renderTrace(trace) {
-  const list = (vs) => (vs.length ? vs.join(", ") : "ninguna");
+  const list = (vs) => (vs.length ? vs.join(", ") : t("ninguna", "none"));
   const show = (v) => (typeof v === "string" ? v : JSON.stringify(v));
   const whenText = (w) => Object.entries(w).map(([k, v]) => `${k}=${v}`).join(" + ");
-  const verbs = { override: "combinó", replace: "reemplazó", sum: "sumó", subtract: "restó", multiply: "multiplicó por", divide: "dividió por" };
-  const items = trace.map((t) => {
+  const verbs = {
+    override: t("combinó", "merged"), replace: t("reemplazó", "replaced"), sum: t("sumó", "added"),
+    subtract: t("restó", "subtracted"), multiply: t("multiplicó por", "multiplied by"), divide: t("dividió por", "divided by"),
+  };
+  const items = trace.map((tr) => {
     let text;
-    if (t.step === "selection") {
-      const d = findDimension(t.dimension);
-      const src = { picked: "elegido en el formulario", default: "default del comportamiento", none: "sin elección ni default" }[t.source];
-      text = `${d?.label ?? t.dimension}: ${list(t.chosen)} (${src})`;
-      if (t.discarded.length) text += `; descartado: ${t.discarded.map((x) => `${x.value} (${x.reason === "unavailable" ? "no disponible" : "no existe"})`).join(", ")}`;
-    } else if (t.step === "defaults") {
-      text = `Partió de los defaults de la entidad: ${t.keys.join(", ")}`;
-    } else if (t.step === "customization") {
-      text = `Personalización ${t.dimension}: ${list(t.chosen)}`;
+    if (tr.step === "selection") {
+      const d = findDimension(tr.dimension);
+      const src = {
+        picked: t("elegido en el formulario", "chosen in the form"),
+        default: t("default del comportamiento", "behavior default"),
+        none: t("sin elección ni default", "no choice and no default"),
+      }[tr.source];
+      text = `${d?.label ?? tr.dimension}: ${list(tr.chosen)} (${src})`;
+      if (tr.discarded.length) text += `; ${t("descartado", "discarded")}: ${tr.discarded.map((x) => `${x.value} (${x.reason === "unavailable" ? t("no disponible", "unavailable") : t("no existe", "does not exist")})`).join(", ")}`;
+    } else if (tr.step === "defaults") {
+      text = t(`Partió de los defaults de la entidad: ${tr.keys.join(", ")}`, `Started from the entity defaults: ${tr.keys.join(", ")}`);
+    } else if (tr.step === "customization") {
+      text = t(`Personalización ${tr.dimension}: ${list(tr.chosen)}`, `Customization ${tr.dimension}: ${list(tr.chosen)}`);
     } else {
-      text = `${t.key}: ${verbs[t.step]} ${show(t.operand)} (override #${t.index + 1}, cuando ${whenText(t.when)}): ${show(t.from)} → ${show(t.to)}`;
+      text = `${tr.key}: ${verbs[tr.step]} ${show(tr.operand)} (override #${tr.index + 1}, ${t("cuando", "when")} ${whenText(tr.when)}): ${show(tr.from)} → ${show(tr.to)}`;
     }
     return el("li", "", text);
   });
@@ -321,10 +338,10 @@ function renderResult(result) {
 
   const badges = el("div", "badges");
   badges.append(result.complete
-    ? el("span", "badge ok", "Completa")
-    : el("span", "badge warn", `Incompleta: ${result.incomplete.map((k) => findDimension(k)?.label ?? k).join(", ")}`));
+    ? el("span", "badge ok", t("Completa", "Complete"))
+    : el("span", "badge warn", `${t("Incompleta", "Incomplete")}: ${result.incomplete.map((k) => findDimension(k)?.label ?? k).join(", ")}`));
   if (typeof values.stock === "number") {
-    badges.append(result.soldOut ? el("span", "badge bad", "Agotada") : el("span", "badge ok", `Stock ${number.format(values.stock)}`));
+    badges.append(result.soldOut ? el("span", "badge bad", t("Agotada", "Sold out")) : el("span", "badge ok", `Stock ${number.format(values.stock)}`));
   }
   for (const [key, chosen] of Object.entries(result.customization)) {
     if (!chosen.length) continue;
@@ -346,7 +363,7 @@ function renderResult(result) {
   }
   table.append(tbody);
   box.append(table);
-  box.append(el("p", "legend-changed", "● cambió respecto de defaults en esta variación"));
+  box.append(el("p", "legend-changed", t("● cambió respecto de defaults en esta variación", "● changed from defaults in this variation")));
 
   ui.result.replaceChildren(box);
 }
@@ -430,19 +447,19 @@ function parseValue(raw, type) {
   const text = raw.trim();
   if (NUMERIC.has(type)) {
     const n = Number(text.replace(",", "."));
-    if (!Number.isFinite(n)) throw new Error(`"${text}" no es un número`);
-    if (type === "integer" && !Number.isInteger(n)) throw new Error(`"${text}" no es un entero`);
+    if (!Number.isFinite(n)) throw new Error(t(`"${text}" no es un número`, `"${text}" is not a number`));
+    if (type === "integer" && !Number.isInteger(n)) throw new Error(t(`"${text}" no es un entero`, `"${text}" is not an integer`));
     return n;
   }
   if (type === "boolean") {
-    if (/^(true|sí|si)$/i.test(text)) return true;
+    if (/^(true|yes|sí|si)$/i.test(text)) return true;
     if (/^(false|no)$/i.test(text)) return false;
-    throw new Error("usa true o false");
+    throw new Error(t("usa true o false", "use true or false"));
   }
   if (type === "list" || type === "object") {
     const v = JSON.parse(text);
-    if (type === "list" && !Array.isArray(v)) throw new Error("se esperaba una lista JSON, por ejemplo [\"a\", \"b\"]");
-    if (type === "object" && (v === null || typeof v !== "object" || Array.isArray(v))) throw new Error("se esperaba un objeto JSON");
+    if (type === "list" && !Array.isArray(v)) throw new Error(t("se esperaba una lista JSON, por ejemplo [\"a\", \"b\"]", "expected a JSON list, for example [\"a\", \"b\"]"));
+    if (type === "object" && (v === null || typeof v !== "object" || Array.isArray(v))) throw new Error(t("se esperaba un objeto JSON", "expected a JSON object"));
     return v;
   }
   if (type) return text.startsWith('"') ? JSON.parse(text) : text;
@@ -476,20 +493,20 @@ function handle(form, fn) {
 
 handle(forms.dimension, (data) => {
   const key = slug(String(data.get("key")));
-  if (!key) throw new Error("La clave de la dimensión es obligatoria.");
-  if (findDimension(key)) throw new Error(`Ya existe una dimensión "${key}".`);
+  if (!key) throw new Error(t("La clave de la dimensión es obligatoria.", "The dimension key is required."));
+  if (findDimension(key)) throw new Error(t(`Ya existe una dimensión "${key}".`, `A dimension "${key}" already exists.`));
   const labels = String(data.get("options")).split(",").map((s) => s.trim()).filter(Boolean);
   const options = [];
   for (const label of labels) {
     const value = slug(label);
     if (value && !options.some((o) => o.value === value)) options.push({ value, label });
   }
-  if (options.length === 0) throw new Error("Agrega al menos una opción, separadas por coma.");
+  if (options.length === 0) throw new Error(t("Agrega al menos una opción, separadas por coma.", "Add at least one option, separated by commas."));
   const behavior = String(data.get("behavior"));
   const min = Number(data.get("min"));
   const max = Number(data.get("max"));
-  if (!(min >= 0 && max >= 1 && min <= max)) throw new Error("Revisa mínimo y máximo: 0 ≤ mín ≤ máx y máx ≥ 1.");
-  if (max > options.length) throw new Error(`El máximo (${max}) supera la cantidad de opciones (${options.length}).`);
+  if (!(min >= 0 && max >= 1 && min <= max)) throw new Error(t("Revisa mínimo y máximo: 0 ≤ mín ≤ máx y máx ≥ 1.", "Check minimum and maximum: 0 ≤ min ≤ max and max ≥ 1."));
+  if (max > options.length) throw new Error(t(`El máximo (${max}) supera la cantidad de opciones (${options.length}).`, `The maximum (${max}) exceeds the number of options (${options.length}).`));
   const dimension = {
     key,
     label: String(data.get("label")).trim() || key,
@@ -501,47 +518,47 @@ handle(forms.dimension, (data) => {
   };
   state.behavior.dimensions = [...dimensions(), dimension];
   state.picked[key] = [...dimension.default];
-  return `Dimensión "${key}" agregada con ${options.length} opciones.`;
+  return t(`Dimensión "${key}" agregada con ${options.length} opciones.`, `Dimension "${key}" added with ${options.length} options.`);
 });
 
 handle(forms.option, (data) => {
   const d = findDimension(String(data.get("dimension")));
-  if (!d) throw new Error("Elige una dimensión.");
+  if (!d) throw new Error(t("Elige una dimensión.", "Choose a dimension."));
   const label = String(data.get("label")).trim();
   const value = slug(String(data.get("value"))) || slug(label);
-  if (!value) throw new Error("El valor de la opción es obligatorio.");
-  if (d.options.some((o) => o.value === value)) throw new Error(`"${d.key}" ya tiene la opción "${value}".`);
+  if (!value) throw new Error(t("El valor de la opción es obligatorio.", "The option value is required."));
+  if (d.options.some((o) => o.value === value)) throw new Error(t(`"${d.key}" ya tiene la opción "${value}".`, `"${d.key}" already has the option "${value}".`));
   const option = { value, label: label || String(data.get("value")).trim() };
   if (!data.get("available")) option.available = false;
   d.options.push(option);
-  return `Opción "${value}" agregada a "${d.key}".`;
+  return t(`Opción "${value}" agregada a "${d.key}".`, `Option "${value}" added to "${d.key}".`);
 });
 
 handle(forms.field, (data) => {
   const key = slug(String(data.get("key")));
-  if (!key) throw new Error("La clave del campo es obligatoria.");
+  if (!key) throw new Error(t("La clave del campo es obligatoria.", "The field key is required."));
   const entity = state.entity;
   entity.defaults ??= {};
-  if (key in entity.defaults) throw new Error(`El campo "${key}" ya existe en defaults.`);
+  if (key in entity.defaults) throw new Error(t(`El campo "${key}" ya existe en defaults.`, `The field "${key}" already exists in defaults.`));
   const type = String(data.get("type"));
   const value = parseValue(String(data.get("value")), type);
   entity.defaults[key] = value;
-  return `Campo "${key}" (${type}) agregado a defaults.`;
+  return t(`Campo "${key}" (${type}) agregado a defaults.`, `Field "${key}" (${type}) added to defaults.`);
 });
 
 handle(forms.override, (data) => {
   const dim = String(data.get("dimension"));
   const opt = String(data.get("option"));
-  if (!dim || !opt) throw new Error("Elige la dimensión y la opción de la condición.");
+  if (!dim || !opt) throw new Error(t("Elige la dimensión y la opción de la condición.", "Choose the dimension and option of the condition."));
   const when = { [dim]: opt };
   const dim2 = String(data.get("dimension2") ?? "");
   const opt2 = String(data.get("option2") ?? "");
   if (dim2 && opt2) {
-    if (dim2 === dim) throw new Error("Las dos condiciones usan la misma dimensión.");
+    if (dim2 === dim) throw new Error(t("Las dos condiciones usan la misma dimensión.", "Both conditions use the same dimension."));
     when[dim2] = opt2;
   }
   const field = String(data.get("field"));
-  if (!field) throw new Error("Agrega primero un campo en defaults.");
+  if (!field) throw new Error(t("Agrega primero un campo en defaults.", "Add a field in defaults first."));
   const value = parseValue(String(data.get("value")), inferType(field));
 
   const entity = state.entity;
@@ -558,22 +575,22 @@ handle(forms.override, (data) => {
     if (current.includes(v)) continue;
     state.picked[k] = d.max === 1 ? [v] : current.length < d.max ? [...current, v] : current;
   }
-  const cond = Object.entries(when).map(([k, v]) => `${k} = ${v}`).join(" y ");
-  return `${existing ? "Override actualizado" : "Override agregado"}: cuando ${cond}, ${field} → ${JSON.stringify(value)}.`;
+  const cond = Object.entries(when).map(([k, v]) => `${k} = ${v}`).join(t(" y ", " and "));
+  return `${existing ? t("Override actualizado", "Override updated") : t("Override agregado", "Override added")}: ${t("cuando", "when")} ${cond}, ${field} → ${JSON.stringify(value)}.`;
 });
 
-$("#reset").addEventListener("click", () => loadExample(state.example).then(() => setStatus("Ejemplo restablecido.")));
+$("#reset").addEventListener("click", () => loadExample(state.example).then(() => setStatus(t("Ejemplo restablecido.", "Example reset."))));
 
 async function copy(text, what) {
   try {
     await navigator.clipboard.writeText(text);
-    setStatus(`${what} copiado al portapapeles.`);
+    setStatus(t(`${what} copiado al portapapeles.`, `${what} copied to the clipboard.`));
   } catch {
-    setStatus("No se pudo copiar. Selecciona el texto del documento y cópialo a mano.", "bad");
+    setStatus(t("No se pudo copiar. Selecciona el texto del documento y cópialo a mano.", "Could not copy. Select the document text and copy it by hand."), "bad");
   }
 }
-$("#copy-entity").addEventListener("click", () => copy(ui.entityJson.value, "Documento de entidad"));
-$("#copy-behavior").addEventListener("click", () => copy(ui.behaviorJson.value, "Documento de comportamiento"));
+$("#copy-entity").addEventListener("click", () => copy(ui.entityJson.value, t("Documento de entidad", "Entity document")));
+$("#copy-behavior").addEventListener("click", () => copy(ui.behaviorJson.value, t("Documento de comportamiento", "Behavior document")));
 
 // ---------- Navegación ----------
 
@@ -605,7 +622,7 @@ function runEval() {
   try {
     const ok = matcherFor(type.value)(pattern.value, value.value);
     result.className = "eval-result " + (ok ? "match" : "nomatch");
-    result.textContent = ok ? "✓ Coincide" : "✗ No coincide";
+    result.textContent = ok ? t("✓ Coincide", "✓ Match") : t("✗ No coincide", "✗ No match");
   } catch (e) {
     result.className = "eval-result nomatch";
     result.textContent = "Error: " + e.message;
@@ -654,3 +671,6 @@ loadExample(state.example)
 
 // Resalta los bloques de código estáticos de la documentación.
 highlightAll();
+
+// El selector de idioma conserva el ancla actual (#demo, #crear…).
+for (const a of $$("a.lang")) a.addEventListener("click", () => { a.hash = location.hash; });

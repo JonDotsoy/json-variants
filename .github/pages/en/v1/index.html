@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>override.json v1 · Standard</title>
+  <meta name="description" content="Normative specification of override.json, version 1: behavior and entity documents, operations, resolution algorithm and conformance.">
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <style>
+    .spec-meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 18px 0; font-size: 14.5px; }
+    .spec-meta dt { color: var(--muted); font-weight: 600; }
+    .spec-meta dd { margin: 0; }
+    .req { font-weight: 700; font-size: 0.92em; letter-spacing: 0.02em; }
+    ol.algo > li { margin-bottom: 10px; }
+    .content h2 .num, .content h3 .num { color: var(--muted); font-weight: 600; margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../"><img src="../../assets/logo-light.svg" alt="override.json" height="28"></a>
+    <nav class="topnav">
+      <a href="../">Documentation</a>
+      <a href="../#demo">Demo</a>
+      <a href="https://github.com/JonDotsoy/override">GitHub</a>
+      <a class="lang" href="../../es/v1/" hreflang="es" lang="es">Español</a>
+    </nav>
+    <button class="menu-toggle" type="button" aria-label="Open index" aria-expanded="false">☰</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav aria-label="Index">
+        <p class="nav-title">Standard v1</p>
+        <a href="#estado">Status</a>
+        <a href="#convenciones">1. Conventions</a>
+        <a href="#terminos">2. Terms</a>
+        <a href="#claves">3. Keys</a>
+        <a href="#comportamiento">4. Behavior document</a>
+        <a href="#operaciones">5. Operations</a>
+        <a href="#entidad">6. Entity document</a>
+        <a href="#valores">7. Values</a>
+        <a href="#resolucion">8. Resolution</a>
+        <a href="#prioridad">9. Priority</a>
+        <a href="#validez">10. Invalid documents</a>
+        <a href="#conformidad">11. Conformance</a>
+        <a href="#extensiones">12. Extensions</a>
+        <a href="#schemas">13. JSON Schema</a>
+        <a href="#ejemplo">Annex A. Example</a>
+        <p class="nav-title">Resources</p>
+        <a href="../">Guide and demo</a>
+        <a href="https://github.com/JonDotsoy/override#readme">README</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <section id="estado" class="hero">
+        <p class="eyebrow">Standard · version 1</p>
+        <h1>override.json v1</h1>
+        <p class="lead">This page is the normative specification of override.json, a format on top of JSON to describe an entity and all its variations with two documents: a <strong>behavior</strong> document and an <strong>entity</strong> document.</p>
+        <dl class="spec-meta">
+          <dt>Version</dt><dd>1</dd>
+          <dt>Status</dt><dd>Working draft, in use</dd>
+          <dt>Document types</dt><dd><code>override/behavior</code>, <code>override/entity</code></dd>
+          <dt>Schemas</dt><dd><a href="../../v1/schemas/behavior.schema.json"><code>behavior.schema.json</code></a>, <a href="../../v1/schemas/entity.schema.json"><code>entity.schema.json</code></a></dd>
+          <dt>Reference implementation</dt><dd><a href="../#overridejs">override.js</a></dd>
+        </dl>
+        <p class="note">The <a href="../">documentation</a> explains the format with examples, use cases and a demo. This page sets the rules: what a valid document is and what result any implementation must deliver when it resolves a variation.</p>
+      </section>
+
+      <section id="convenciones">
+        <h2><span class="num">1.</span>Conventions</h2>
+        <p>The words <span class="req">MUST</span>, <span class="req">MUST NOT</span>, <span class="req">SHOULD</span>, <span class="req">SHOULD NOT</span> and <span class="req">MAY</span> have the meaning given in <a href="https://www.rfc-editor.org/rfc/rfc2119">RFC 2119</a>.</p>
+        <p>An override.json document is a JSON object (<a href="https://www.rfc-editor.org/rfc/rfc8259">RFC 8259</a>). Field names and <code>kind</code> values are case-sensitive.</p>
+      </section>
+
+      <section id="terminos">
+        <h2><span class="num">2.</span>Terms</h2>
+        <table>
+          <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Entity</strong></td><td>The real object being described (a t-shirt, a hamburger, an article). It is represented by an entity document.</td></tr>
+            <tr><td><strong>Dimension</strong></td><td>An axis of variation (size, color, extras), defined in the behavior document.</td></tr>
+            <tr><td><strong>Option</strong></td><td>A possible value of a dimension (<code>S</code>, <code>M</code>, <code>bacon</code>).</td></tr>
+            <tr><td><strong>Selection</strong></td><td>The chosen options: an object that maps the <code>key</code> of each dimension to a list of option <code>value</code>s.</td></tr>
+            <tr><td><strong>Variation</strong></td><td>The result of resolving an entity for a selection.</td></tr>
+            <tr><td><strong>Override</strong></td><td>A rule of the entity: when the selection satisfies <code>when</code>, <code>values</code> are applied.</td></tr>
+            <tr><td><strong>Operation</strong></td><td>How an override modifies a value: <code>override</code>, <code>replace</code>, <code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code> or <code>customize</code>.</td></tr>
+            <tr><td><strong>Resolver</strong></td><td>The software that computes a variation from an entity, its behavior and a selection.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="claves">
+        <h2><span class="num">3.</span>Keys</h2>
+        <p>Keys are: the <code>id</code> and <code>behavior</code> of documents, the <code>key</code> of each dimension, the <code>value</code> of each option, the field names of <code>defaults</code>, <code>values</code>, <code>operations</code> and <code>when</code>, and the values of <code>when</code> and <code>default</code>.</p>
+        <p>Every key <span class="req">MUST</span> match the expression <code>^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$</code>: ASCII letters, digits and single hyphens, with no spaces, accents, leading or trailing hyphens or double hyphens. Valid examples: <code>basic-tee</code>, <code>XL</code>, <code>three-quarters</code>.</p>
+      </section>
+
+      <section id="comportamiento">
+        <h2><span class="num">4.</span>Behavior document</h2>
+        <p>Defines the dimensions, their options and the operation of each one. It is independent of any entity and <span class="req">MAY</span> be used by many.</p>
+        <table>
+          <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>kind</code></td><td>Yes</td><td><span class="req">MUST</span> be <code>"override/behavior"</code>.</td></tr>
+            <tr><td><code>id</code></td><td>Yes</td><td>Key of the behavior.</td></tr>
+            <tr><td><code>label</code>, <code>description</code></td><td>No</td><td>Text for people. They do not affect resolution.</td></tr>
+            <tr><td><code>$schema</code></td><td>No</td><td>Text. It does not affect resolution.</td></tr>
+            <tr><td><code>dimensions</code></td><td>Yes</td><td>List of dimensions, in the order they are presented.</td></tr>
+          </tbody>
+        </table>
+        <h3 id="dimension">4.1 Dimension</h3>
+        <table>
+          <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>key</code></td><td>Yes</td><td>Key. <span class="req">MUST</span> be unique within the behavior.</td></tr>
+            <tr><td><code>label</code></td><td>Yes</td><td>Visible text.</td></tr>
+            <tr><td><code>description</code></td><td>No</td><td>Text.</td></tr>
+            <tr><td><code>behavior</code></td><td>Yes</td><td>One of the <a href="#operaciones">operations</a>.</td></tr>
+            <tr><td><code>operations</code></td><td>No</td><td>Object: value key → operation (without <code>customize</code>). For that key it replaces <code>behavior</code>. <span class="req">MUST NOT</span> appear if <code>behavior</code> is <code>customize</code>.</td></tr>
+            <tr><td><code>min</code></td><td>Yes</td><td>Integer ≥ 0. Minimum number of chosen options for the variation to be complete.</td></tr>
+            <tr><td><code>max</code></td><td>Yes</td><td>Integer ≥ 1. Maximum number of chosen options. <span class="req">SHOULD</span> be ≥ <code>min</code>.</td></tr>
+            <tr><td><code>default</code></td><td>No</td><td>List, without repeats, of option <code>value</code>s of this dimension. Used when the selection does not name the dimension.</td></tr>
+            <tr><td><code>options</code></td><td>Yes</td><td>List with at least one option.</td></tr>
+          </tbody>
+        </table>
+        <h3 id="opcion">4.2 Option</h3>
+        <table>
+          <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>value</code></td><td>Yes</td><td>Key. <span class="req">MUST</span> be unique within the dimension.</td></tr>
+            <tr><td><code>label</code></td><td>Yes</td><td>Visible text.</td></tr>
+            <tr><td><code>available</code></td><td>No</td><td>If present, <span class="req">MUST</span> be <code>false</code>. Turns the option off without deleting it.</td></tr>
+          </tbody>
+        </table>
+        <p>A behavior document <span class="req">MUST NOT</span> have fields other than those listed in this section.</p>
+      </section>
+
+      <section id="operaciones">
+        <h2><span class="num">5.</span>Operations</h2>
+        <p>Let <em>a</em> be the current value of a key and <em>b</em> the value an override brings:</p>
+        <table>
+          <thead><tr><th>Operation</th><th>Phase</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td><code>override</code></td><td>1</td><td>If <em>a</em> and <em>b</em> are objects, the <a href="#combinar">merge</a> of <em>a</em> with <em>b</em>. Otherwise, <em>b</em>.</td></tr>
+            <tr><td><code>replace</code></td><td>1</td><td><em>b</em>, also if it is an object.</td></tr>
+            <tr><td><code>multiply</code></td><td>2</td><td><em>a</em> × <em>b</em>.</td></tr>
+            <tr><td><code>divide</code></td><td>2</td><td><em>a</em> ÷ <em>b</em>.</td></tr>
+            <tr><td><code>sum</code></td><td>3</td><td><em>a</em> + <em>b</em>.</td></tr>
+            <tr><td><code>subtract</code></td><td>3</td><td><em>a</em> − <em>b</em>.</td></tr>
+            <tr><td><code>customize</code></td><td>—</td><td>Does not change values. The chosen options are delivered as customization.</td></tr>
+          </tbody>
+        </table>
+        <p>The operations <code>multiply</code>, <code>divide</code>, <code>sum</code> and <code>subtract</code> are <strong>arithmetic</strong>. They apply to a key only when its value in <code>defaults</code> and the override's value are numbers. Otherwise, the key is treated as if the operation were <code>override</code>.</p>
+        <p id="combinar"><strong>Merging</strong> two objects <em>a</em> and <em>b</em> produces an object with all the keys of <em>a</em> and <em>b</em>; if a key is in both, the one from <em>b</em> wins. The merge is one level deep: a nested object in <em>b</em> replaces the one in <em>a</em>. Lists are not merged: they are replaced.</p>
+      </section>
+
+      <section id="entidad">
+        <h2><span class="num">6.</span>Entity document</h2>
+        <p>Contains the data of an entity. It <span class="req">MUST NOT</span> contain business logic: the operations come from the behavior.</p>
+        <table>
+          <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>kind</code></td><td>Yes</td><td><span class="req">MUST</span> be <code>"override/entity"</code>.</td></tr>
+            <tr><td><code>id</code></td><td>Yes</td><td>Key of the entity.</td></tr>
+            <tr><td><code>behavior</code></td><td>Yes</td><td>The <code>id</code> of the behavior document that defines its dimensions.</td></tr>
+            <tr><td><code>$schema</code></td><td>No</td><td>Text. It does not affect resolution.</td></tr>
+            <tr><td><code>defaults</code></td><td>Yes</td><td>Object. Starting value of each key. Defines which keys exist.</td></tr>
+            <tr><td><code>overrides</code></td><td>No</td><td>List of overrides. Its order is significant (see <a href="#prioridad">priority</a>).</td></tr>
+          </tbody>
+        </table>
+        <h3 id="override">6.1 Override</h3>
+        <table>
+          <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>when</code></td><td>Yes</td><td>Non-empty object: dimension <code>key</code> → <code>value</code> of an option of that dimension. Its pairs are joined with "and".</td></tr>
+            <tr><td><code>values</code></td><td>Yes</td><td>Non-empty object with only the keys that change.</td></tr>
+          </tbody>
+        </table>
+        <p>Each dimension named in <code>when</code> <span class="req">MUST</span> exist in the behavior and <span class="req">MUST NOT</span> be a <code>customize</code> dimension. Each key of <code>values</code> <span class="req">SHOULD</span> exist in <code>defaults</code>.</p>
+        <p>An entity document <span class="req">MUST NOT</span> have fields other than those listed in this section.</p>
+      </section>
+
+      <section id="valores">
+        <h2><span class="num">7.</span>Values</h2>
+        <p>The standard does not define the meaning of the values in <code>defaults</code> or <code>values</code>. Each one <span class="req">MAY</span> be any JSON value: number, string, boolean, <code>null</code>, list or object. Its meaning is decided by whoever consumes the document.</p>
+        <p>The only restrictions come from the operations (section 5). In addition, two keys have a conventional, optional meaning:</p>
+        <ul>
+          <li><code>stock</code>: if its final value is a number ≤ 0, the variation is <strong>sold out</strong>.</li>
+          <li><code>precio</code> or <code>price</code>: the price that is displayed.</li>
+        </ul>
+      </section>
+
+      <section id="resolucion">
+        <h2><span class="num">8.</span>Resolving a variation</h2>
+        <p>Inputs: an entity document <em>E</em>, the behavior document <em>B</em> whose <code>id</code> is <em>E</em>.<code>behavior</code>, and a selection <em>S</em>. A resolver <span class="req">MUST</span> produce the same result as this algorithm:</p>
+        <ol class="algo">
+          <li><strong>Complete the selection.</strong> For each dimension <em>d</em> of <em>B</em>:
+            <ul>
+              <li>If <em>S</em> does not name <em>d</em>, <em>S[d]</em> is <em>d</em>.<code>default</code>, or an empty list if there is no <code>default</code>.</li>
+              <li>Remove from <em>S[d]</em> the values that are not options of <em>d</em> and the options with <code>available: false</code>.</li>
+              <li>If <em>S[d]</em> has more than <em>d</em>.<code>max</code> options, the selection is <strong>invalid</strong>.</li>
+              <li>If it has fewer than <em>d</em>.<code>min</code>, the variation is <strong>incomplete</strong>: it is still resolved, but it cannot be ordered.</li>
+            </ul>
+          </li>
+          <li><strong>Start from the default values.</strong> <em>V</em> is a deep copy of <em>E</em>.<code>defaults</code>.</li>
+          <li><strong>Find the matching overrides.</strong> An override matches if, for each pair (<em>d</em>, <em>o</em>) of its <code>when</code>, <em>o</em> is in <em>S[d]</em>. <em>M</em> is the list of matching overrides, with their original position in <em>E</em>.<code>overrides</code>.</li>
+          <li><strong>Decide the operation of each value.</strong> For each override in <em>M</em> and each key <em>k</em> of its <code>values</code>, gather the operations requested by the dimensions of its <code>when</code>: <em>d</em>.<code>operations[k]</code> if it exists, otherwise <em>d</em>.<code>behavior</code>.
+            <ul>
+              <li>If any is arithmetic and the key is numeric (section 5), the operation is that arithmetic one.</li>
+              <li>Otherwise, it is <code>replace</code> if any dimension asks for it.</li>
+              <li>Otherwise, it is <code>override</code>.</li>
+            </ul>
+          </li>
+          <li><strong>Phase 1.</strong> Sort <em>M</em> by number of pairs in <code>when</code>, from lowest to highest, with ties broken by original position. In that order, apply to <em>V</em> the values whose operation is <code>override</code> or <code>replace</code>.</li>
+          <li><strong>Phase 2.</strong> In the original order of <em>M</em>, apply the values with <code>multiply</code> or <code>divide</code>.</li>
+          <li><strong>Phase 3.</strong> In the original order of <em>M</em>, apply the values with <code>sum</code> or <code>subtract</code>.</li>
+          <li><strong>Customization.</strong> The options of <em>S</em> in <code>customize</code> dimensions are delivered separately, without changing <em>V</em>.</li>
+        </ol>
+        <p>The result of the resolution <span class="req">MUST</span> include the final values <em>V</em> and the completed selection. It <span class="req">SHOULD</span> include the customization and whether the variation is complete and available.</p>
+        <pre><code>S = complete(S, B)
+V = copy(E.defaults)
+M = E.overrides
+  .map((o, i) => { o, i })
+  .filter(({ o }) => every(o.when, (d, op) => S[d].includes(op)))
+
+for { o } in M.sortBy(({ o, i }) => [size(o.when), i]):
+  for (k, b) in o.values where op(o, k) in [override, replace]:
+    V[k] = op(o, k) == override ? merge(V[k], b) : b
+
+for { o } in M:
+  for (k, b) in o.values where op(o, k) in [multiply, divide]:
+    V[k] = op(o, k) == multiply ? V[k] * b : V[k] / b
+
+for { o } in M:
+  for (k, b) in o.values where op(o, k) in [sum, subtract]:
+    V[k] = op(o, k) == sum ? V[k] + b : V[k] - b
+
+customization = { d: S[d] for d in B.dimensions if d.behavior == customize }</code></pre>
+      </section>
+
+      <section id="prioridad">
+        <h2><span class="num">9.</span>Priority</h2>
+        <p>The rules of section 8 imply the following, which every resolver <span class="req">MUST</span> respect:</p>
+        <ol>
+          <li><strong>The most specific wins.</strong> In phase 1, the override with more pairs in <code>when</code> is applied last and its value stays.</li>
+          <li><strong>On a tie, the later one wins</strong> in the <code>overrides</code> list.</li>
+          <li><strong>Each key is decided separately.</strong> Two overrides only compete for the keys that both write.</li>
+          <li><strong>Arithmetic operations accumulate.</strong> In phases 2 and 3 all matching overrides are applied, without competing.</li>
+          <li><strong>Base first, then scale, aggregates last.</strong> A multiplication does not affect what is added in phase 3.</li>
+        </ol>
+      </section>
+
+      <section id="validez">
+        <h2><span class="num">10.</span>Invalid documents</h2>
+        <p>A document is <strong>invalid</strong> when:</p>
+        <ul>
+          <li>It does not satisfy its JSON Schema (section 13).</li>
+          <li>It has repeated dimension <code>key</code>s or option <code>value</code>s.</li>
+          <li>A <code>when</code> names a dimension that does not exist, an option that does not exist in that dimension, or a <code>customize</code> dimension.</li>
+          <li>A single override asks for two different arithmetic operations for the same key.</li>
+        </ul>
+        <p>A resolver <span class="req">MUST</span> reject the resolution, delivering no values, when <em>E</em>.<code>behavior</code> is not the <code>id</code> of <em>B</em> or when the selection has more options than <code>max</code> in any dimension. It <span class="req">SHOULD</span> also reject invalid documents; if it does not validate them, the result with an invalid document is undefined.</p>
+        <p>An incomplete variation (fewer options than <code>min</code>) is not an error.</p>
+      </section>
+
+      <section id="conformidad">
+        <h2><span class="num">11.</span>Conformance</h2>
+        <ul>
+          <li>A <strong>conforming document</strong> satisfies sections 3, 4 and 6, and its JSON Schema.</li>
+          <li>A <strong>conforming resolver</strong> accepts every conforming document, rejects the resolutions that section 10 requires it to reject and delivers, for each selection, the same final values as the algorithm of section 8.</li>
+          <li>A <strong>conforming editor</strong> (for example a form generated from the behavior) <span class="req">SHOULD</span> present a dimension with <code>max: 1</code> as a single selection, one with <code>max &gt; 1</code> as a multiple selection, and mark as required the one with <code>min ≥ 1</code>. It <span class="req">SHOULD NOT</span> offer options with <code>available: false</code>.</li>
+        </ul>
+      </section>
+
+      <section id="extensiones">
+        <h2><span class="num">12.</span>Extensions</h2>
+        <p>An implementation <span class="req">MAY</span> offer capabilities outside this standard, as long as it does not change the result of conforming documents. A document that depends on an extension is not conforming to v1.</p>
+        <p>override.js offers these extensions, which are not part of v1:</p>
+        <ul>
+          <li><code>behavior</code> as a reducer function, to operate on custom values.</li>
+          <li><code>type</code> on a dimension (for example <code>"locale"</code>, which makes <code>es-CL</code> match <code>when: { "language": "es" }</code>). See <a href="../#matchers">dimension types</a>.</li>
+        </ul>
+      </section>
+
+      <section id="schemas">
+        <h2><span class="num">13.</span>JSON Schema</h2>
+        <p>The schemas (JSON Schema draft 2020-12) are a normative part of v1:</p>
+        <ul>
+          <li><a href="../../v1/schemas/behavior.schema.json"><code>https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json</code></a></li>
+          <li><a href="../../v1/schemas/entity.schema.json"><code>https://jondotsoy.github.io/override/v1/schemas/entity.schema.json</code></a></li>
+        </ul>
+        <p>A document <span class="req">MAY</span> declare its schema in <code>$schema</code>. The rules that cross the two documents (section 10) cannot be expressed in JSON Schema and <span class="req">MUST</span> be checked separately.</p>
+      </section>
+
+      <section id="ejemplo">
+        <h2>Annex A. Example (informative)</h2>
+        <p>Behavior:</p>
+        <pre><code>{
+  "kind": "override/behavior",
+  "id": "clothing",
+  "dimensions": [
+    { "key": "color", "label": "Color", "behavior": "override", "min": 1, "max": 1, "default": ["white"],
+      "options": [{ "value": "white", "label": "White" }, { "value": "black", "label": "Black" }] },
+    { "key": "size", "label": "Size", "behavior": "override", "min": 1, "max": 1, "default": ["M"],
+      "options": [{ "value": "S", "label": "S" }, { "value": "M", "label": "M" }, { "value": "XL", "label": "XL" }] }
+  ]
+}</code></pre>
+        <p>Entity:</p>
+        <pre><code>{
+  "kind": "override/entity",
+  "id": "basic-tee",
+  "behavior": "clothing",
+  "defaults": { "title": "Basic white tee", "price": 9990, "stock": 12, "image": "white.jpg" },
+  "overrides": [
+    { "when": { "size": "XL" }, "values": { "price": 10990, "stock": 4 } },
+    { "when": { "color": "black" }, "values": { "title": "Basic black tee", "image": "black.jpg" } },
+    { "when": { "color": "black", "size": "S" }, "values": { "stock": 0 } }
+  ]
+}</code></pre>
+        <p>With the selection <code>{ "color": ["black"], "size": ["S"] }</code> the second and third overrides match. The result is:</p>
+        <pre><code>{ "title": "Basic black tee", "price": 9990, "stock": 0, "image": "black.jpg" }</code></pre>
+        <p>The variation is complete and sold out (<code>stock</code> is 0).</p>
+      </section>
+
+      <footer class="footer">
+        <p>override.json v1 · <a href="../">Documentation</a> · <a href="https://github.com/JonDotsoy/override">GitHub</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    for (const a of document.querySelectorAll("a.lang")) a.addEventListener("click", () => { a.hash = location.hash; });
+    const sidebar = document.querySelector(".sidebar");
+    const toggle = document.querySelector(".menu-toggle");
+    toggle.addEventListener("click", () => {
+      const open = sidebar.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+    sidebar.addEventListener("click", (e) => {
+      if (e.target.closest("a")) { sidebar.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); }
+    });
+  </script>
+</body>
+</html>
