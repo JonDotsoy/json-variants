@@ -18,7 +18,7 @@ on:
         options: [keep, patch, minor, major]
 
 permissions:
-  contents: read
+  contents: write # commit del incremento de versión
   id-token: write # requerido por npm trusted publishing
 
 jobs:
@@ -60,3 +60,15 @@ jobs:
           echo "Publicando $name@$version"
 
       - run: npm stage publish --access public --tag "${{ inputs.tag }}"
+
+      # Tras publicar, commitea y sube el package.json con la nueva versión.
+      - name: Commit de la versión
+        if: inputs.bump != 'keep'
+        working-directory: .
+        run: |
+          version=$(node -p "require('./packages/override/package.json').version")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/override/package.json
+          git commit -m "chore(release): v$version"
+          git push origin "HEAD:${{ github.ref_name }}"
