@@ -280,7 +280,7 @@ const INGREDIENTS = { tomate: t("Tomate", "Tomato"), lechuga: t("Lechuga", "Lett
 // Orden de las capas, de arriba hacia abajo.
 const STACK = ["pan-arriba", "lechuga", "tomate", "cebolla", "palta", "huevo", "tocino", "queso", "carne-2", "carne", "pan-abajo"];
 
-const IVA = 0.21; // tasa de ejemplo; en Chile es 19 %
+const IVA = 0.19; // tasa de ejemplo: la de Chile
 
 function burgerDemo(host) {
   const behavior = {

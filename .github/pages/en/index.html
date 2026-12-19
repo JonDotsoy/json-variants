@@ -320,7 +320,7 @@ const { values: confirmed } = override(hamburger, behavior, item.selection);</co
 
       <section id="caso-restaurante">
         <h3>Restaurant with a customizable hamburger</h3>
-        <p>Ingredients <strong>go in</strong> with the <code>extras</code> dimension (<code>sum</code>: adds price and calories) and <strong>come out</strong> with <code>sin</code> ("without", <code>customize</code>: it travels in the order, it does not change values). The <code>doble</code> (double) size multiplies before adding the extras: 6,990 × 1.5 + extras. VAT (21 % in the example) is not in the entity: a <a href="#recomendaciones">separate component</a> applies it to the subtotal.</p>
+        <p>Ingredients <strong>go in</strong> with the <code>extras</code> dimension (<code>sum</code>: adds price and calories) and <strong>come out</strong> with <code>sin</code> ("without", <code>customize</code>: it travels in the order, it does not change values). The <code>doble</code> (double) size multiplies before adding the extras: 6,990 × 1.5 + extras. VAT (19 % in the example) is not in the entity: a <a href="#recomendaciones">separate component</a> applies it to the subtotal.</p>
         <div class="uc" id="uc-burger"></div>
       </section>
 
@@ -353,19 +353,19 @@ const { values: confirmed } = override(hamburger, behavior, item.selection);</co
           <li><strong>Customize at the edge, not at the origin.</strong> On a web page, an entity can customize its texts, images, photos and galleries, but it should not decide <em>which content</em> is shown on the home page. That composition is the job of another tool (the CMS that builds the page, a recommendation engine or feature flags). override.json answers "how does this content look?", not "which content goes here?".</li>
         </ul>
         <h3>Business calculations go in another component</h3>
-        <p>An example with the hamburger: the entity resolves the price of the chosen variation, but it <strong>does not apply taxes</strong>. VAT is applied by another component that receives the final value and adds the rate that corresponds to the country (in the example, 21 %; in Chile it is 19 %). If the rate changes, or the dish is sold in another country, the entity is not touched.</p>
+        <p>An example with the hamburger: the entity resolves the price of the chosen variation, but it <strong>does not apply taxes</strong>. VAT is applied by another component that receives the final value and adds the rate that corresponds to the country (in the example, 19 %, Chile's rate). If the rate changes, or the dish is sold in another country, the entity is not touched.</p>
         <div class="flow">
           <div><p class="tag">override/entity</p>Hamburger + choices</div>
           <span>→</span>
           <div><p class="tag">override()</p>Price of the variation<strong>100</strong></div>
           <span>→</span>
-          <div class="ext"><p class="tag">tax component</p>+ VAT 21 %<strong>121</strong></div>
+          <div class="ext"><p class="tag">tax component</p>+ VAT 19 %<strong>119</strong></div>
         </div>
 <pre><code>const { values } = override(hamburger, behavior, selection); // values.price = 100
 
 // Another component, outside override.json:
-const withVat = (price, rate = 0.21) =&gt; price * (1 + rate);
-withVat(values.price); // 121</code></pre>
+const withVat = (price, rate = 0.19) =&gt; price * (1 + rate);
+withVat(values.price); // 119</code></pre>
         <p>Don't store VAT as an override with <code>multiply</code> or as a <code>country</code> dimension: it would mix a tax rule with the product data. The <a href="#caso-restaurante">restaurant demo</a> shows the subtotal that override.json delivers and, separately, the component that applies VAT.</p>
         <p class="note">Not everything is worth keeping in a single entity split by dimensions: review each case according to the business need.</p>
       </section>
