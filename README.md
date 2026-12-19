@@ -417,7 +417,7 @@ Los dos documentos tienen su JSON Schema (draft 2020-12):
 - [`schemas/behavior.schema.json`](./schemas/behavior.schema.json): documentos `override/behavior`.
 - [`schemas/entity.schema.json`](./schemas/entity.schema.json): documentos `override/entity`.
 
-Su `$id` incluye la versión del estándar: `https://jondotsoy.github.io/override/v1/schemas/<nombre>.schema.json`. Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor.
+Su `$id` incluye la versión del estándar: `https://jondotsoy.github.io/override/v1/schemas/<nombre>.schema.json`. Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor (ver [Cómo crear un documento override](./docs/crear-un-documento.md#paso-1-opcional-declarar-schema)).
 
 JSON Schema valida la forma de cada documento por separado. Hay reglas que relacionan campos o documentos entre sí y que un validador debe comprobar aparte:
 
@@ -586,6 +586,7 @@ Por qué conviene separarlos:
 
 ## Guías
 
+- [Cómo crear un documento override](./docs/crear-un-documento.md): paso a paso para escribir un comportamiento y una entidad, empezando (opcionalmente) por declarar `$schema` con el `$id` del schema para tener autocompletado y validación.
 - [De override a JSON-LD `ProductGroup`](./docs/json-ld-product-group.md): cómo publicar una entidad y sus variaciones como datos estructurados de schema.org para buscadores ([ejemplo de salida](./examples/json-ld/polera-basica.productgroup.json)).
 - [Casos de uso](./docs/casos-de-uso.md): sitio web por región, idioma y tema; galería de productos; restaurante con una hamburguesa personalizable.
 - [Matchers](./docs/matchers.md): el `type` de una dimensión de override.js, con la sintaxis y los formatos de valor de cada tipo (idiomas, fechas y horas, zonas, versiones y matchers propios).
