@@ -446,6 +446,8 @@ JSON Schema valida la forma de cada documento por separado. Hay reglas que relac
 - Cada clave de `values` existe en `defaults`.
 - Los valores de operaciones aritméticas son numéricos, y no se divide por cero.
 
+El [estándar v1](https://jondotsoy.github.io/override/v1/) distingue su fuerza: son **DEBE** las claves únicas (dimensiones y opciones), que `when` use dimensiones existentes y ninguna `customize`, y que `behavior` apunte a un comportamiento existente; son **DEBERÍA** `min` ≤ `max` y que cada clave de `values` exista en `defaults`. Los tests de este repositorio comprueban todas.
+
 Los tests de este repositorio ([`packages/override/test/`](./packages/override/test)) comprueban el schema y estas reglas contra los ejemplos y contra documentos inválidos:
 
 ```sh
