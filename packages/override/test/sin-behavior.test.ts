@@ -62,18 +62,20 @@ describe("sin behavior: varios matches", () => {
   });
 });
 
-describe("sin behavior: inferencia de dimensiones", () => {
-  test("cada clave de los when es una dimensión con los valores vistos como opciones", () => {
-    const b = inferBehavior(polera);
+describe("sin behavior: inferencia desde picked", () => {
+  test("cada clave de picked es una dimensión override con min 0 y sus valores como opciones", () => {
+    const b = inferBehavior({ talla: ["XL", "XL"], color: ["rojo"] });
     assert.deepEqual(b.dimensions.map((d) => d.key), ["talla", "color"]);
     assert.deepEqual(b.dimensions[0].options.map((o) => o.value), ["XL"]);
     assert.ok(b.dimensions.every((d) => d.behavior === "override" && d.min === 0));
   });
-  test("un valor desconocido se descarta y queda en el trace", () => {
+  test("no mira los when de la entidad: lo elegido se acepta aunque ningún when lo use", () => {
     const r = override(polera, undefined, { talla: ["XXL"] });
+    assert.deepEqual(r.selection, { talla: ["XXL"] });
+    assert.deepEqual(r.trace.find((t: any) => t.step === "selection" && t.dimension === "talla"), {
+      step: "selection", dimension: "talla", source: "picked", requested: ["XXL"], chosen: ["XXL"], discarded: [],
+    });
     assert.equal(r.values.imagen, "base.jpg");
-    const sel: any = r.trace.find((t: any) => t.step === "selection" && t.dimension === "talla");
-    assert.deepEqual(sel.discarded, [{ value: "XXL", reason: "unknown" }]);
   });
   test("se pueden elegir varias opciones de una dimensión", () => {
     const e: any = { kind: "override/entity", id: "z", defaults: { t: 0 }, overrides: [{ when: { c: "a" }, values: { t: 1 } }, { when: { c: "b" }, values: { t: 2 } }] };

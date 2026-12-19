@@ -59,7 +59,7 @@ export interface OverrideRule {
 export interface Entity {
   kind: "override/entity";
   id: string;
-  /** Id del comportamiento. Opcional: sin comportamiento, las dimensiones se infieren de los `when`. */
+  /** Id del comportamiento. Opcional: sin comportamiento, las dimensiones se infieren de `picked`. */
   behavior?: string;
   defaults: Record<string, any>;
   overrides?: OverrideRule[];
@@ -209,37 +209,30 @@ function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key:
 }
 
 /**
- * Comportamiento implícito para una entidad usada sin behavior: cada clave de los `when`
+ * Comportamiento implícito para una entidad usada sin behavior: cada clave de `picked`
  * es una dimensión (literal, min 0, sin máximo, operación override) y sus opciones son
- * los valores que aparecen en los `when`.
+ * los valores elegidos. Así todo lo pedido se acepta y solo importa qué `when` calza.
  */
-export function inferBehavior(entity: Entity): Behavior {
-  const options = new Map<string, Set<string>>();
-  for (const ov of entity.overrides ?? []) {
-    for (const [k, v] of Object.entries(ov.when)) {
-      if (!options.has(k)) options.set(k, new Set());
-      options.get(k)!.add(v);
-    }
-  }
+export function inferBehavior(picked: Selection = {}, id = "inferred"): Behavior {
   return {
     kind: "override/behavior",
-    id: entity.behavior ?? `inferred:${entity.id}`,
-    dimensions: [...options].map(([key, values]) => ({
+    id,
+    dimensions: Object.entries(picked).map(([key, values]) => ({
       key,
       behavior: "override" as const,
       min: 0,
       max: Infinity,
-      options: [...values].map((value) => ({ value })),
+      options: [...new Set(values)].map((value) => ({ value })),
     })),
   };
 }
 
 /**
  * Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`.
- * Sin `behavior`, las dimensiones se infieren de los `when` de la entidad y todo actúa como override.
+ * Sin `behavior`, las dimensiones se infieren de `picked` y todo actúa como override.
  */
 export function override(entity: Entity, behavior?: Behavior | null, picked: Selection = {}): OverrideResult {
-  behavior ??= inferBehavior(entity);
+  behavior ??= inferBehavior(picked, entity.behavior);
   if (entity.behavior !== undefined && entity.behavior !== behavior.id) {
     throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
   }

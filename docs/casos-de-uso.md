@@ -78,7 +78,7 @@ El precio que entrega override.json es el subtotal de la variación. El IVA (19 
 
 ## Entidad sin comportamiento: un aviso por idioma y región
 
-Un aviso de bienvenida solo necesita cambiar textos y un umbral según `idioma` y `region`. No hace falta un formulario con opciones, etiquetas ni mínimos y máximos, así que se omite el behavior: la entidad no declara `behavior` y override.js infiere las dimensiones a partir de los `when`.
+Un aviso de bienvenida solo necesita cambiar textos y un umbral según `idioma` y `region`. No hace falta un formulario con opciones, etiquetas ni mínimos y máximos, así que se omite el behavior: la entidad no declara `behavior` y override.js infiere las dimensiones a partir del `picked` (lo que se elige).
 
 ```json
 {
@@ -104,9 +104,9 @@ override(aviso).values; // solo los defaults
 
 Qué hace override.js sin behavior:
 
-- Cada clave de los `when` es una dimensión, y los valores que aparecen en los `when` son sus opciones.
+- Cada clave de `picked` es una dimensión, y los valores elegidos son sus opciones: no hace falta declararlas.
 - Todas actúan como `override`: sin sumas, multiplicaciones ni `customize`.
-- Los valores de `picked` que no aparezcan en ningún `when` se descartan (queda en el `trace`).
+- Un override se aplica cuando todas las condiciones de su `when` calzan con lo elegido; lo que ningún `when` usa no tiene efecto.
 - La comparación es literal. Para fechas, `locale` o semver, o para operaciones aritméticas, define un behavior.
 
 Cuando la entidad crezca (necesita un formulario, límites de selección o precios que se suman), agrega el behavior sin cambiar la entidad: basta con declarar `behavior` en ella.

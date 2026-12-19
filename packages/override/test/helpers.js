@@ -44,7 +44,7 @@ export function behaviorRules(b) {
 
 export function entityRules(e, behaviors) {
   const errors = [];
-  // Sin behavior las dimensiones se infieren de los when: solo aplican las reglas sobre defaults.
+  // Sin behavior las dimensiones se infieren de picked: solo aplican las reglas sobre defaults.
   const b = e.behavior === undefined
     ? { dimensions: [...new Set((e.overrides ?? []).flatMap((o) => Object.keys(o.when)))].map((key) => ({
         key, behavior: "override", options: (e.overrides ?? []).map((o) => o.when[key]).filter(Boolean).map((value) => ({ value })),
