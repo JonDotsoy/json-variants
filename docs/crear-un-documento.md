@@ -105,7 +105,7 @@ Igual que en el paso 1, puedes declarar `$schema`, ahora con el schema de entida
 
 ### 3.2 Escribe los valores por defecto
 
-`defaults` es la variación de partida, la que corresponde a las opciones por defecto del comportamiento (blanca y chica). También define qué claves existen: un override no puede agregar una clave que no esté aquí. Los valores pueden ser cualquier valor JSON (ver [valores](../README.md#valores)).
+`defaults` es la variación de partida, la que corresponde a las opciones por defecto del comportamiento (blanca y chica). También define qué claves existen: un override DEBERÍA usar solo claves que estén aquí (el [estándar v1](https://jondotsoy.github.io/override/v1/) lo recomienda y los tests de este repositorio lo comprueban). Los valores pueden ser cualquier valor JSON (ver [valores](../README.md#valores)).
 
 ```json
 "defaults": {
