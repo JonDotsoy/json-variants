@@ -631,7 +631,7 @@ npm install override.js
 Implementación de referencia del algoritmo en `packages/override/src/override.ts`. Sus dependencias en tiempo de ejecución son [`temporal-polyfill`](https://github.com/fullcalendar/temporal-polyfill), que usan los matchers de fecha y hora, y [`semver`](https://github.com/npm/node-semver), para el matcher de versiones.
 
 ```ts
-import { override } from "./packages/override/src/override.ts";
+import { override } from "override.js";
 
 const result = override(entity, behavior, {
   color: ["negro"],
