@@ -11,6 +11,8 @@ rm -rf "$out"
 mkdir -p "$out"
 
 cp "$root"/.github/pages/*.html "$root"/.github/pages/*.css "$root"/.github/pages/*.js "$out"/
+# Estándar versionado: .github/pages/v1/ se publica en /v1/.
+cp -R "$root/.github/pages/v1" "$out/v1"
 cp -R "$root/assets" "$out/assets"
 cp -R "$root/examples" "$out/examples"
 cp -R "$root/schemas" "$out/schemas"
