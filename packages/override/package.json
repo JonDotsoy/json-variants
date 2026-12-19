@@ -1,7 +1,7 @@
 {
   "name": "override.js",
   "version": "0.1.0",
-  "description": "override.js: resuelve entidades con variaciones por dimensiones según el formato override.json.",
+  "description": "Resuelve entidades con variaciones (talla, color, extras, idioma…) a partir de documentos JSON, según el formato override.json. Implementación de referencia con matchers de fecha, idioma y versión.",
   "type": "module",
   "scripts": {
     "test": "bun test",
@@ -38,5 +38,21 @@
   "dependencies": {
     "semver": "^7.8.6",
     "temporal-polyfill": "^1.0.9"
+  },
+  "keywords": [
+    "override",
+    "override.json",
+    "variants",
+    "variations",
+    "product-variants",
+    "i18n",
+    "locale",
+    "json",
+    "catalog",
+    "semver"
+  ],
+  "homepage": "https://jondotsoy.github.io/override/",
+  "bugs": {
+    "url": "https://github.com/JonDotsoy/override/issues"
   }
 }
