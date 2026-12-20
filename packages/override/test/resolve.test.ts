@@ -74,7 +74,7 @@ test("más opciones que max lanza error", () => {
 });
 
 test("la entidad debe apuntar al comportamiento recibido", () => {
-  assert.throws(() => override(polera, hamburguesa), /comportamiento/);
+  assert.throws(() => override(polera, hamburguesa), /uses behavior/);
 });
 
 test("no muta los documentos de entrada", () => {

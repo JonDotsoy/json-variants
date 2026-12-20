@@ -142,7 +142,7 @@ export class Diagnostic extends Error implements DiagnosticInit {
 export class BehaviorMismatchError extends Diagnostic {
   override level = "error" as const;
   constructor(entity: Entity, behavior: Behavior) {
-    super({ code: "behavior-mismatch", message: `la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}` });
+    super({ code: "behavior-mismatch", message: `entity ${entity.id} uses behavior ${entity.behavior}, not ${behavior.id}` });
   }
 }
 
@@ -150,7 +150,7 @@ export class BehaviorMismatchError extends Diagnostic {
 export class MaxExceededError extends Diagnostic {
   override level = "error" as const;
   constructor(dimension: string, chosen: number, max: number) {
-    super({ code: "max-exceeded", dimension, message: `${dimension}: se eligieron ${chosen} opciones y el máximo es ${max}` });
+    super({ code: "max-exceeded", dimension, message: `${dimension}: ${chosen} options were chosen and the maximum is ${max}` });
   }
 }
 
@@ -158,7 +158,7 @@ export class MaxExceededError extends Diagnostic {
 export class NonNumericOperationError extends Diagnostic {
   override level = "error" as const;
   constructor(op: string, key?: string) {
-    super({ code: "non-numeric-operation", key, message: `${key ? `${key}: ` : ""}${op} requiere números; usa un reducer (behavior como función) para otros valores` });
+    super({ code: "non-numeric-operation", key, message: `${key ? `${key}: ` : ""}${op} requires numbers; use a reducer (a behavior as a function) for other values` });
   }
 }
 
@@ -234,7 +234,7 @@ function completeSelection(
 ) {
   for (const k of Object.keys(picked)) {
     if (!behavior.dimensions.some((d) => d.key === k)) {
-      warn(new Diagnostic({ code: "unknown-dimension", dimension: k, message: `«${k}» no es una dimensión del comportamiento ${behavior.id}; se ignora` }));
+      warn(new Diagnostic({ code: "unknown-dimension", dimension: k, message: `"${k}" is not a dimension of behavior ${behavior.id}; ignored` }));
     }
   }
   const selection: Selection = {};
@@ -263,8 +263,8 @@ function completeSelection(
       const known = d.options.some((o) => isOpt(o, value));
       warn(
         known
-          ? new Diagnostic({ code: "unavailable-option", dimension: d.key, value, message: `«${value}» no está disponible en «${d.key}»; se descarta` })
-          : new Diagnostic({ code: "unknown-option", dimension: d.key, value, message: `«${value}» no es una opción de «${d.key}»; se descarta` }),
+          ? new Diagnostic({ code: "unavailable-option", dimension: d.key, value, message: `"${value}" is not available in "${d.key}"; discarded` })
+          : new Diagnostic({ code: "unknown-option", dimension: d.key, value, message: `"${value}" is not an option of "${d.key}"; discarded` }),
       );
     }
     if (chosen.length > d.max) {
@@ -272,7 +272,7 @@ function completeSelection(
     }
     if (chosen.length < d.min) {
       incomplete.push(d.key);
-      warn(new Diagnostic({ code: "incomplete-selection", dimension: d.key, message: `«${d.key}» requiere al menos ${d.min} opción(es) y tiene ${chosen.length}` }));
+      warn(new Diagnostic({ code: "incomplete-selection", dimension: d.key, message: `"${d.key}" requires at least ${d.min} option(s) and has ${chosen.length}` }));
     }
     selection[d.key] = chosen;
   }
@@ -310,9 +310,9 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
     for (const [k, v] of Object.entries(ov.when)) {
       const d = behavior.dimensions.find((x) => x.key === k);
       if (!d) {
-        diagnostics.push(new Diagnostic({ code: "when-unknown-dimension", dimension: k, value: v, index, message: `overrides[${index}]: «${k}» no es una dimensión del comportamiento; nunca se cumple` }));
+        diagnostics.push(new Diagnostic({ code: "when-unknown-dimension", dimension: k, value: v, index, message: `overrides[${index}]: "${k}" is not a dimension of the behavior; it never matches` }));
       } else if (!d.options.some((o) => matcherFor(d.type)(v, o.value))) {
-        diagnostics.push(new Diagnostic({ code: "when-unknown-option", dimension: k, value: v, index, message: `overrides[${index}]: «${v}» no es una opción de «${k}»; nunca se cumple` }));
+        diagnostics.push(new Diagnostic({ code: "when-unknown-option", dimension: k, value: v, index, message: `overrides[${index}]: "${v}" is not an option of "${k}"; it never matches` }));
       }
     }
   });

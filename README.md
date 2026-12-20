@@ -680,7 +680,7 @@ El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) defin
 
 **Errores y advertencias**
 
-Todo problema es una instancia de `Diagnostic` (extiende `Error`) con `level`, `code`, `message` y, según el caso, `dimension`, `value`, `index` y `key`. Las advertencias quedan en `result.diagnostics` y no cambian la API: el valor se descarta como antes.
+Todo problema es una instancia de `Diagnostic` (extiende `Error`) con `level`, `code`, `message` (siempre en inglés) y, según el caso, `dimension`, `value`, `index` y `key`. Las advertencias quedan en `result.diagnostics` y no cambian la API: el valor se descarta como antes.
 
 | `code` | `level` | Cuándo |
 | --- | --- | --- |

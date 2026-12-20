@@ -72,7 +72,7 @@ XX más opciones que el `max` de una dimensión, y `Error` si la entidad apunta 
 
 ## Errores y advertencias
 
-Todo problema es una instancia de la clase `Diagnostic` (que extiende `Error`), con `level`, `code`, `message` y, según el caso, `dimension`, `value`, `index` y `key`. Las advertencias no se lanzan; los errores son subclases que `override()` lanza.
+Todo problema es una instancia de la clase `Diagnostic` (que extiende `Error`), con `level`, `code`, `message` (siempre en inglés) y, según el caso, `dimension`, `value`, `index` y `key`. Las advertencias no se lanzan; los errores son subclases que `override()` lanza.
 
 Las opciones no son estrictas: un valor que no calza con una opción da una **advertencia**, no un error. El valor se descarta (la API y el resultado no cambian).
 
@@ -90,7 +90,7 @@ Las opciones no son estrictas: un valor que no calza con una opción da una **ad
 ```js
 const r = override(entity, behavior, { talla: ["xxl"] });
 r.diagnostics[0].code; // "unknown-option"
-r.diagnostics[0].message; // "«xxl» no es una opción de «talla»; se descarta"
+r.diagnostics[0].message; // "xxl" is not an option of \"talla\"; discarded"
 ```
 
 ### Errores (lanzados, `level: "error"`)
