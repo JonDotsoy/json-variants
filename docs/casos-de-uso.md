@@ -2,7 +2,7 @@
 
 override.json sirve para cualquier ítem que tenga variaciones. Estos tres casos muestran cómo se modela cada uno. La [página de documentación](https://jondotsoy.github.io/override/#casos-de-uso) tiene una demo interactiva de cada caso, resuelta en vivo con override.js.
 
-> No todo caso conviene modelarlo con más dimensiones. Si las variantes cambian de ingredientes, calidad o vigencia (por ejemplo, la misma tienda en dos países), suele ser mejor dividir en entidades distintas. Ver [No todo es una dimensión](../README.md#no-todo-es-una-dimensión-divide-las-entidades-según-el-negocio).
+> No todo caso conviene modelarlo con más dimensiones. Si las variantes cambian de ingredientes, calidad o vigencia (por ejemplo, la misma tienda en dos países), suele ser mejor dividir en entidades distintas. Ver [No todo es una dimensión](./consejos.md#no-todo-es-una-dimensión-divide-las-entidades-según-el-negocio).
 
 | Caso | Dimensiones | Qué aporta override |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ Una portada se guarda **una vez**. Tres dimensiones independientes la personaliz
 }
 ```
 
-Las dimensiones se cruzan: el override con `region` y `idioma` solo aplica a quien lee en español desde EE. UU., y gana sobre los de una condición porque es más específico. En override.js, `idioma` puede declarar `type: "locale"` para que `es-CL` coincida con `es` (extensión de la librería, ver [matchers](./matchers.md)). Si el sitio además usa un sistema de i18n propio, mira el [consejo de dos procesos](../README.md#si-tu-app-usa-i18n-resuelve-en-dos-procesos).
+Las dimensiones se cruzan: el override con `region` y `idioma` solo aplica a quien lee en español desde EE. UU., y gana sobre los de una condición porque es más específico. En override.js, `idioma` puede declarar `type: "locale"` para que `es-CL` coincida con `es` (extensión de la librería, ver [matchers](./matchers.md)). Si el sitio además usa un sistema de i18n propio, mira el [consejo de dos procesos](./consejos.md#si-tu-app-usa-i18n-resuelve-en-dos-procesos).
 
 ## Galería de productos
 
@@ -73,4 +73,4 @@ Primero se multiplica y después se suma, así que una hamburguesa doble con toc
 
 Como el formulario se genera desde el comportamiento, la cocina y la caja leen el mismo documento: `max: 3` en `extras` limita la selección y `available: false` apaga un ingrediente agotado (la palta) sin borrarlo.
 
-El precio que entrega override.json es el subtotal de la variación. El IVA (19 % en la demo, la tasa de Chile) no va en la entidad: lo aplica otro componente sobre ese resultado. Ver [Los cálculos de negocio van en otro componente](../README.md#los-cálculos-de-negocio-van-en-otro-componente).
+El precio que entrega override.json es el subtotal de la variación. El IVA (19 % en la demo, la tasa de Chile) no va en la entidad: lo aplica otro componente sobre ese resultado. Ver [Los cálculos de negocio van en otro componente](./consejos.md#los-cálculos-de-negocio-van-en-otro-componente).
