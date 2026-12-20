@@ -90,7 +90,7 @@ Las opciones no son estrictas: un valor que no calza con una opción da una **ad
 ```js
 const r = override(entity, behavior, { talla: ["xxl"] });
 r.diagnostics[0].code; // "unknown-option"
-r.diagnostics[0].message; // "xxl" is not an option of \"talla\"; discarded"
+r.diagnostics[0].message; // '"xxl" is not an option of "talla"; discarded'
 ```
 
 ### Errores (lanzados, `level: "error"`)
