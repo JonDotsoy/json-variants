@@ -13,8 +13,51 @@ Este repositorio contiene la introducción al formato (este documento), su [JSON
 
 > **La especificación normativa es el [estándar v1](https://jondotsoy.github.io/override/v1/).** Si este README y el estándar difieren, manda el estándar. Este documento lo presenta con ejemplos y consejos, y la [página de documentación](https://jondotsoy.github.io/override/) suma demos interactivas.
 
+## Inicio rápido
+
+Dos documentos JSON y una llamada. El **comportamiento** dice qué dimensiones existen y cómo afectan los valores; la **entidad** guarda los valores por defecto y lo que cambia con cada opción.
+
+```json
+{
+  "kind": "override/behavior",
+  "id": "ropa",
+  "dimensions": [
+    { "key": "color", "behavior": "override", "min": 1, "max": 1, "default": ["blanco"], "options": [{ "value": "blanco" }, { "value": "negro" }] },
+    { "key": "talla", "behavior": "override", "min": 1, "max": 1, "default": ["M"], "options": [{ "value": "M" }, { "value": "XL" }] }
+  ]
+}
+```
+
+```json
+{
+  "kind": "override/entity",
+  "id": "polera-basica",
+  "behavior": "ropa",
+  "defaults": { "titulo": "Polera básica blanca", "precio": 9990, "stock": 12 },
+  "overrides": [
+    { "when": { "color": "negro" }, "values": { "titulo": "Polera básica negra" } },
+    { "when": { "talla": "XL" }, "values": { "precio": 10990, "stock": 4 } }
+  ]
+}
+```
+
+Con [override.js](#overridejs) (`npm install override.js`):
+
+```js
+import { override } from "override.js";
+
+override(entity, behavior).values;
+// { titulo: "Polera básica blanca", precio: 9990, stock: 12 }
+
+override(entity, behavior, { color: ["negro"], talla: ["XL"] }).values;
+// { titulo: "Polera básica negra", precio: 10990, stock: 4 }
+```
+
+Una sola entidad entrega todas las variaciones: no hace falta una fila por color y talla. El resto de este documento explica el formato en detalle.
+
 ## Índice
 
+- [Inicio rápido](#inicio-rápido)
 - [Por qué existe](#por-qué-existe)
 - [Concepto clave: variaciones](#concepto-clave-variaciones)
 - [Dos responsabilidades, dos documentos](#dos-responsabilidades-dos-documentos)
