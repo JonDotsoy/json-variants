@@ -43,3 +43,33 @@ test("los errores extienden Diagnostic y traen code", () => {
   assert.throws(() => override(polera, otro), (e: any) => e instanceof BehaviorMismatchError && e.code === "behavior-mismatch");
   assert.throws(() => override.behaviors.sum("a", 1, { key: "precio", when: {} }), (e: any) => e instanceof NonNumericOperationError && e.key === "precio");
 });
+
+test("when con 3 opciones (||), max 2 y picked con 3: aplica el override y avisa max-exceeded", () => {
+  const behavior: any = {
+    kind: "override/behavior",
+    id: "colores",
+    dimensions: [
+      {
+        key: "color",
+        behavior: "override",
+        min: 0,
+        max: 2,
+        options: [{ value: "rojo" }, { value: "verde" }, { value: "azul" }],
+      },
+    ],
+  };
+  const entity: any = {
+    kind: "override/entity",
+    id: "e",
+    behavior: "colores",
+    defaults: { titulo: "base" },
+    overrides: [{ when: { color: "rojo||verde||azul" }, values: { titulo: "tres colores" } }],
+  };
+  const r = override(entity, behavior, { color: ["rojo", "verde", "azul"] });
+  assert.equal(r.values.titulo, "tres colores");
+  assert.deepEqual(r.selection.color, ["rojo", "verde", "azul"]);
+  const w = r.diagnostics.find((d) => d.code === "max-exceeded");
+  assert.equal(w?.level, "warning");
+  assert.equal(w?.dimension, "color");
+  assert.equal(r.diagnostics.some((d) => d.level !== "warning" || d.code.startsWith("when-")), false);
+});
