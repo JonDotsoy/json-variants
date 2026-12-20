@@ -519,18 +519,6 @@ override.json resuelve bien un problema concreto: un ítem con variaciones. Ante
 - [Matchers](./docs/matchers.md): el `type` de una dimensión de override.js, con la sintaxis y los formatos de valor de cada tipo (idiomas, fechas y horas, zonas, versiones y matchers propios).
 - [Reducers](./docs/reducers.md): `behavior` como función propia de override.js para operar valores que no son números, con `override.behaviors`.
 
-## Relación con el editor de variaciones
-
-El editor de variaciones (prototipo interactivo) usa el mismo modelo con otros nombres:
-
-| Editor | Formato override |
-| --- | --- |
-| JSON de dimensiones | Documento de comportamiento (`override/behavior`), ahora reutilizable con su propio `id`. |
-| JSON de variantes | Documento de entidad (`override/entity`). |
-| `item` | `id` de la entidad, y `behavior` para apuntar al comportamiento. |
-| `matches[]` | `overrides[]`. |
-| `behavior`: `override`, `sum`, `customize` | Los mismos, más `replace`, `subtract`, `multiply` y `divide`. |
-
 ## override.js
 
 **Instalar desde npm:** [`override.js` en npmjs.com](https://www.npmjs.com/package/override.js)
