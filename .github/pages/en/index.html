@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>override.json · Documentation</title>
-  <meta name="description" content="override.json is a format on top of JSON to describe an entity and all its variations. Documentation, demo and free editor with override.js.">
+  <meta name="description" content="override.json is a format on top of JSON to describe an entity and all its variations. Documentation and live demo with override.js.">
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -49,7 +49,6 @@
         <a href="#limites">Limits</a>
         <p class="nav-title">Try it</p>
         <a href="#demo">Demo</a>
-        <a href="#editor">Free editor</a>
         <p class="nav-title">Resources</p>
         <a href="v1/">Standard v1</a>
         <a href="#recursos">Schemas and examples</a>
@@ -624,23 +623,69 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefix }] }, { sku:
 
       <section id="demo">
         <h2>Demo</h2>
-        <p>Choose an example and change the form options. The form is generated from the behavior document, and the result is computed live with <code>override()</code> from <strong>override.js</strong>. You can also edit the two JSON documents directly.</p>
+        <p>A tool to evaluate overrides live. Drag a behavior JSON and an entity JSON (or edit them directly), pick the options in the form and see the result of <code>override()</code> from <strong>override.js</strong> instantly. You can also start from an example.</p>
 
         <div class="demo" id="demo-app">
           <div class="tabs" role="tablist">
-            <button type="button" role="tab" data-example="hamburguesa" aria-selected="true">Classic hamburger</button>
-            <button type="button" role="tab" data-example="polera">Basic tee</button>
-            <button type="button" role="tab" data-example="libre">Free editor</button>
+            <button type="button" role="tab" data-example="hamburguesa" aria-selected="true">Classic burger</button>
+            <button type="button" role="tab" data-example="polera">Basic t-shirt</button>
+            <button type="button" role="tab" data-example="libre">Blank document</button>
+            <button type="button" role="tab" data-example="propio" hidden>Your documents</button>
           </div>
           <p class="example-hint" id="example-hint"></p>
+
+          <div class="docs-toolbar">
+            <button type="button" class="button primary" id="open-files">Open JSON files…</button>
+            <input type="file" id="file-input" accept=".json,.jsonc,application/json" multiple hidden>
+            <button type="button" class="button" id="share">Copy share link</button>
+            <button type="button" class="button" id="reset">Reset</button>
+            <span class="muted">or drag one or two JSON files onto the editors: each one is recognized as behavior or entity by its <code>kind</code>.</span>
+          </div>
+          <p class="docs-status" id="docs-status" role="status" aria-live="polite"></p>
+
+          <div class="demo-grid docs">
+            <div class="panel doc-panel" data-doc="behavior">
+              <div class="doc-head">
+                <h3>Behavior <span class="muted">override/behavior</span></h3>
+                <div class="doc-actions">
+                  <button type="button" class="mini" data-action="open" title="Open a file in this editor">Open</button>
+                  <button type="button" class="mini" data-action="format" title="Format the JSON">Format</button>
+                  <button type="button" class="mini" data-action="download" title="Download as .json">Download</button>
+                  <button type="button" class="mini" data-action="copy" id="copy-behavior" title="Copy to the clipboard">Copy</button>
+                </div>
+              </div>
+              <div class="drop-zone">
+                <textarea id="behavior-json" spellcheck="false" aria-label="Behavior document"></textarea>
+                <div class="drop-overlay" aria-hidden="true">Drop the behavior JSON here</div>
+              </div>
+              <p class="json-error" id="behavior-error" role="alert"></p>
+            </div>
+            <div class="panel doc-panel" data-doc="entity">
+              <div class="doc-head">
+                <h3>Entity <span class="muted">override/entity</span></h3>
+                <div class="doc-actions">
+                  <button type="button" class="mini" data-action="open" title="Open a file in this editor">Open</button>
+                  <button type="button" class="mini" data-action="format" title="Format the JSON">Format</button>
+                  <button type="button" class="mini" data-action="download" title="Download as .json">Download</button>
+                  <button type="button" class="mini" data-action="copy" id="copy-entity" title="Copy to the clipboard">Copy</button>
+                </div>
+              </div>
+              <div class="drop-zone">
+                <textarea id="entity-json" spellcheck="false" aria-label="Entity document"></textarea>
+                <div class="drop-overlay" aria-hidden="true">Drop the entity JSON here</div>
+              </div>
+              <p class="json-error" id="entity-error" role="alert"></p>
+            </div>
+          </div>
+          <ul class="checks" id="docs-checks" aria-live="polite"></ul>
 
           <div class="demo-grid">
             <div class="panel">
               <h3>Form <span class="muted">generated from the behavior</span></h3>
               <form id="variation-form" autocomplete="off"></form>
             </div>
-            <div class="panel">
-              <h3>Result</h3>
+            <div class="panel" id="result-panel">
+              <h3>Result <span class="muted stale-note">last valid result: fix the JSON to update</span></h3>
               <div id="result"></div>
             </div>
           </div>
@@ -656,87 +701,6 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefix }] }, { sku:
             <pre class="output"><code id="output"></code></pre>
           </details>
 
-          <div class="demo-grid">
-            <div class="panel">
-              <h3>Behavior <span class="muted">override/behavior</span></h3>
-              <textarea id="behavior-json" spellcheck="false" aria-label="Behavior document"></textarea>
-              <p class="json-error" id="behavior-error" role="alert"></p>
-            </div>
-            <div class="panel">
-              <h3>Entity <span class="muted">override/entity</span></h3>
-              <textarea id="entity-json" spellcheck="false" aria-label="Entity document"></textarea>
-              <p class="json-error" id="entity-error" role="alert"></p>
-            </div>
-          </div>
-
-          <section id="editor" class="panel editor">
-            <h3>Free editor</h3>
-            <p class="muted">Add your own dimensions, options, fields and overrides. Each change is written to the JSON documents above and evaluated instantly. It works on any example; the "Free editor" tab starts from scratch.</p>
-            <div class="editor-grid">
-              <form id="add-dimension">
-                <h4>New dimension</h4>
-                <label>Key <input name="key" placeholder="flavor" required></label>
-                <label>Name <input name="label" placeholder="Flavor"></label>
-                <label>Operation
-                  <select name="behavior">
-                    <option>override</option><option>replace</option><option>sum</option><option>subtract</option>
-                    <option>multiply</option><option>divide</option><option>customize</option>
-                  </select>
-                </label>
-                <div class="row">
-                  <label>Min. <input name="min" type="number" min="0" value="1"></label>
-                  <label>Max. <input name="max" type="number" min="1" value="1"></label>
-                </div>
-                <label>Options <input name="options" placeholder="vanilla, chocolate" required></label>
-                <button type="submit" class="button primary">Add dimension</button>
-              </form>
-
-              <form id="add-option">
-                <h4>New option</h4>
-                <label>Dimension <select name="dimension" required></select></label>
-                <label>Value <input name="value" placeholder="strawberry" required></label>
-                <label>Name <input name="label" placeholder="Strawberry"></label>
-                <label class="check"><input name="available" type="checkbox" checked> Available</label>
-                <button type="submit" class="button primary">Add option</button>
-              </form>
-
-              <form id="add-field">
-                <h4>New field</h4>
-                <label>Key <input name="key" placeholder="calories" required></label>
-                <label>Type
-                  <select name="type">
-                    <option>text</option><option>money</option><option>number</option><option>integer</option>
-                    <option>color</option><option>image</option><option>boolean</option><option>list</option><option>object</option>
-                  </select>
-                </label>
-                <label>Default value <input name="value" placeholder="350 or &quot;text&quot; or JSON" required></label>
-                <button type="submit" class="button primary">Add field</button>
-              </form>
-
-              <form id="add-override">
-                <h4>New override</h4>
-                <div class="row">
-                  <label>When <select name="dimension" required></select></label>
-                  <label>is <select name="option" required></select></label>
-                </div>
-                <div class="row">
-                  <label>And also <select name="dimension2"></select></label>
-                  <label>is <select name="option2"></select></label>
-                </div>
-                <div class="row">
-                  <label>Field <select name="field" required></select></label>
-                  <label>Value <input name="value" placeholder="1290" required></label>
-                </div>
-                <button type="submit" class="button primary">Add override</button>
-              </form>
-            </div>
-            <p class="editor-status" id="editor-status" role="status"></p>
-            <div class="editor-actions">
-              <button type="button" class="button" id="reset">Reset example</button>
-              <button type="button" class="button" id="copy-entity">Copy entity</button>
-              <button type="button" class="button" id="copy-behavior">Copy behavior</button>
-            </div>
-          </section>
         </div>
       </section>
 
