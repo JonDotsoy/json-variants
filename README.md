@@ -685,10 +685,9 @@ Todo problema es una instancia de `Diagnostic` (extiende `Error`) con `level`, `
 Errores (se lanzan, `level: "error"`):
 
 1. `BehaviorMismatchError` (`behavior-mismatch`): `entity.behavior` no coincide con `behavior.id`.
-2. `MaxExceededError` (`max-exceeded`): se eligen más opciones que el `max` de una dimensión.
-3. `NonNumericOperationError` (`non-numeric-operation`): `sum`/`subtract`/`multiply`/`divide` reciben algo que no es número y no hay reducer propio.
+2. `NonNumericOperationError` (`non-numeric-operation`): `sum`/`subtract`/`multiply`/`divide` reciben algo que no es número y no hay reducer propio.
 
-Advertencias (quedan en `result.diagnostics`, `level: "warning"`; el valor se descarta y la API no cambia):
+Advertencias (quedan en `result.diagnostics`, `level: "warning"`; la API no cambia):
 
 1. `unknown-option`: un valor elegido (o `default`) no es una opción de la dimensión.
 2. `unavailable-option`: la opción existe, pero con `available: false`.
@@ -696,6 +695,7 @@ Advertencias (quedan en `result.diagnostics`, `level: "warning"`; el valor se de
 4. `incomplete-selection`: la dimensión quedó bajo su `min`.
 5. `when-unknown-option`: el `when` de un override usa un valor que no es opción; nunca se cumple.
 6. `when-unknown-dimension`: el `when` de un override usa una dimensión inexistente; nunca se cumple.
+7. `max-exceeded`: se eligen más opciones que el `max` de una dimensión; se conservan todas.
 
 **Ejemplos**
 

@@ -146,14 +146,6 @@ export class BehaviorMismatchError extends Diagnostic {
   }
 }
 
-/** Error: se eligieron más opciones que el `max` de la dimensión. */
-export class MaxExceededError extends Diagnostic {
-  override level = "error" as const;
-  constructor(dimension: string, chosen: number, max: number) {
-    super({ code: "max-exceeded", dimension, message: `${dimension}: ${chosen} options were chosen and the maximum is ${max}` });
-  }
-}
-
 /** Error: sum/subtract/multiply/divide recibieron algo que no es número. */
 export class NonNumericOperationError extends Diagnostic {
   override level = "error" as const;
@@ -268,7 +260,7 @@ function completeSelection(
       );
     }
     if (chosen.length > d.max) {
-      throw new MaxExceededError(d.key, chosen.length, d.max);
+      warn(new Diagnostic({ code: "max-exceeded", dimension: d.key, message: `${d.key}: ${chosen.length} options were chosen and the maximum is ${d.max}` }));
     }
     if (chosen.length < d.min) {
       incomplete.push(d.key);

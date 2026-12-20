@@ -423,7 +423,7 @@ result.soldOut;       // true (stock 0)</code></pre>
           </tbody>
         </table>
         <p>El trace está activo por defecto. Para apagarlo (<code>trace</code> queda como <code>[]</code>) define <code>OVERRIDE_TRACE=0</code> (también <code>false</code>, <code>off</code> o <code>no</code>) como variable de ambiente, o en el navegador <code>globalThis.OVERRIDE_TRACE = false</code> antes de llamar a <code>override()</code>.</p>
-        <p>Los problemas son instancias de <code>Diagnostic</code>. Lanza <code>MaxExceededError</code> si se eligen más opciones que el <code>max</code> de una dimensión y <code>BehaviorMismatchError</code> si <code>entity.behavior</code> no coincide con <code>behavior.id</code>; los valores fuera de las opciones son advertencias en <code>result.diagnostics</code>.</p>
+        <p>Los problemas son instancias de <code>Diagnostic</code>. Pasarse del <code>max</code> de una dimensión es una advertencia (<code>max-exceeded</code>). Lanza <code>BehaviorMismatchError</code> si <code>entity.behavior</code> no coincide con <code>behavior.id</code>; los valores fuera de las opciones son advertencias en <code>result.diagnostics</code>.</p>
 
         <h3 id="reducers">Valores y operaciones propias</h3>
         <p>Un valor puede ser cualquier JSON, incluso un objeto de un tipo propio de la app, por ejemplo <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. Las operaciones por nombre (<code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>) solo operan números: aplican cuando el valor por defecto de la clave y el del override son números. Con cualquier otro valor la clave se reemplaza o combina.</p>

@@ -86,6 +86,7 @@ Las opciones no son estrictas: un valor que no calza con una opción da una **ad
 | `incomplete-selection` | La dimensión quedó bajo su `min` (`complete` es `false`). |
 | `when-unknown-option` | El `when` de un override usa un valor que no es opción de la dimensión; ese override nunca se cumple. |
 | `when-unknown-dimension` | El `when` de un override usa una dimensión inexistente; nunca se cumple. |
+| `max-exceeded` | Se eligen más opciones que el `max` de una dimensión; se conservan todas. |
 
 ```js
 const r = override(entity, behavior, { talla: ["xxl"] });
@@ -95,11 +96,10 @@ r.diagnostics[0].message; // '"xxl" is not an option of "talla"; discarded'
 
 ### Errores (lanzados, `level: "error"`)
 
-`override()` lanza estos tres errores; todos extienden `Diagnostic`:
+`override()` lanza estos dos errores; ambos extienden `Diagnostic`:
 
 1. **`BehaviorMismatchError`** (`behavior-mismatch`): la entidad apunta a otro comportamiento (`entity.behavior` ≠ `behavior.id`).
-2. **`MaxExceededError`** (`max-exceeded`): se eligen más opciones que el `max` de una dimensión (`dimension` indica cuál).
-3. **`NonNumericOperationError`** (`non-numeric-operation`): `sum`, `subtract`, `multiply` o `divide` reciben algo que no es número y no hay reducer propio (`key` indica la clave).
+2. **`NonNumericOperationError`** (`non-numeric-operation`): `sum`, `subtract`, `multiply` o `divide` reciben algo que no es número y no hay reducer propio (`key` indica la clave).
 
 ```js
 try { override(entity, behavior, picked); }
