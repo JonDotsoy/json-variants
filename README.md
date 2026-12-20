@@ -9,7 +9,9 @@
 
 **override.json es un formato.** No es una herramienta, ni una librería, ni un servicio. Es un estándar que define cómo describir, sobre objetos JSON, una entidad y todas sus variaciones: el **formato override.json**.
 
-Este repositorio contiene la especificación (este documento), su [JSON Schema](./schemas) y [ejemplos](./examples) que se validan con tests. Cualquier sistema, en cualquier lenguaje, puede leer y escribir documentos override siguiendo estas reglas.
+Este repositorio contiene la introducción al formato (este documento), su [JSON Schema](./schemas) y [ejemplos](./examples) que se validan con tests. Cualquier sistema, en cualquier lenguaje, puede leer y escribir documentos override siguiendo estas reglas.
+
+> **La especificación normativa es el [estándar v1](https://jondotsoy.github.io/override/v1/).** Si este README y el estándar difieren, manda el estándar. Este documento lo presenta con ejemplos y consejos, y la [página de documentación](https://jondotsoy.github.io/override/) suma demos interactivas.
 
 ## Índice
 
