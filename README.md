@@ -214,36 +214,11 @@ Schema: [`schemas/behavior.schema.json`](./schemas/behavior.schema.json)
 }
 ```
 
-| Campo | Tipo | Descripción |
-| --- | --- | --- |
-| `kind` | `"override/behavior"` | Identifica el tipo de documento. |
-| `id` | clave | Identificador del comportamiento. Las entidades lo referencian en `behavior`. |
-| `label`, `description` | texto | Opcionales, para personas. |
-| `dimensions[]` | lista | Las dimensiones, en el orden en que se presentan. |
-| `dimensions[].key` | clave | Única dentro del comportamiento. La usan los overrides en `when`. |
-| `dimensions[].label` | texto | Nombre visible. |
-| `dimensions[].behavior` | operación | Cómo afecta la dimensión a los valores. Ver [operaciones](#operaciones). |
-| `dimensions[].operations` | objeto | Opcional. Operación por clave de valor que reemplaza a `behavior` para esa clave. No se permite en dimensiones `customize`. |
-| `dimensions[].min` | entero ≥ 0 | Mínimo de opciones a elegir. `0` = opcional. |
-| `dimensions[].max` | entero ≥ 1 | Máximo de opciones. `1` = una sola. |
-| `dimensions[].default` | lista de claves | Opciones preelegidas (sus `value`). |
-| `dimensions[].options[]` | lista | Cada opción: `value` (clave), `label` y, solo para apagarla sin borrarla, `available: false`. |
+La especificación completa de cada campo está en [el estándar v1, sección 4](https://jondotsoy.github.io/override/es/v1/#comportamiento). En resumen: `dimensions[]` lista las dimensiones en el orden en que se presentan; cada una tiene `key`, `behavior` (la operación), `min`/`max` (cuántas opciones se eligen), `default` y `options[]`.
 
 ### Operaciones
 
-La propiedad `behavior` (comportamiento) de una dimensión dice qué hace un override con los valores cuando esa dimensión está en su `when`:
-
-| Operación | Efecto sobre cada valor del override |
-| --- | --- |
-| `override` | **Sobrescribe.** Si el valor actual y el nuevo son objetos, se combinan clave a clave (las claves que no vienen se conservan). En cualquier otro caso, reemplaza. |
-| `replace` | **Reemplaza** el valor completo, también si es un objeto. |
-| `sum` | **Suma** el valor al actual. Para extras con costo. |
-| `subtract` | **Resta** el valor al actual. Para descuentos. |
-| `multiply` | **Multiplica** el valor actual. Para recargos o tamaños proporcionales. |
-| `divide` | **Divide** el valor actual. |
-| `customize` | **No cambia valores.** Lo elegido viaja como personalización (por ejemplo «Sin: tomate»). Una dimensión `customize` no puede aparecer en `when`. |
-
-Las operaciones aritméticas (`sum`, `subtract`, `multiply`, `divide`) solo operan números: aplican cuando el valor por defecto de la clave y el del override son números. Con cualquier otro valor (texto, imagen, objetos como `{ "$type": "currency", "value": 50000 }`…) la clave se reemplaza o combina, salvo que `operations` diga otra cosa. Para operar valores propios, override.js permite que `behavior` sea una función reducer (ver [reducers](./docs/reducers.md)).
+La propiedad `behavior` de una dimensión dice qué hace un override con los valores cuando esa dimensión está en su `when`: `override`, `replace`, `sum`, `subtract`, `multiply`, `divide` o `customize` (no cambia valores; lo elegido viaja como personalización). Qué hace cada una y con qué tipos de valor opera está definido en [Operaciones](https://jondotsoy.github.io/override/es/v1/#operaciones). Para operar valores propios, override.js permite que `behavior` sea una función reducer (ver [reducers](./docs/reducers.md)).
 
 ## Documento de entidad
 
@@ -264,42 +239,11 @@ Schema: [`schemas/entity.schema.json`](./schemas/entity.schema.json)
 }
 ```
 
-| Campo | Tipo | Descripción |
-| --- | --- | --- |
-| `kind` | `"override/entity"` | Identifica el tipo de documento. |
-| `id` | clave | Clave de la entidad. Es lo único que la base de datos necesita indexar. |
-| `behavior` | clave | `id` del documento de comportamiento que define sus dimensiones. |
-| `defaults` | objeto | Valor de partida de cada clave. Define qué claves existen. El formato no define los valores: ver [valores](#valores). |
-| `overrides[]` | lista | Reglas de variación. |
-| `overrides[].when` | objeto | Clave de dimensión → `value` de opción. Se cumple si todas las opciones indicadas están elegidas. Varias claves significan «y». No puede estar vacío. |
-| `overrides[].values` | objeto | Solo las claves que cambian. Las que no aparecen conservan su valor. |
+La especificación completa está en [el estándar v1, sección 6](https://jondotsoy.github.io/override/es/v1/#entidad). En resumen: `defaults` da el valor de partida de cada clave y `overrides[]` lista reglas `when` → `values`. Un override se cumple si todas las opciones de su `when` están elegidas, y solo cambia las claves que aparecen en `values`.
 
 ### Valores
 
-**El formato no define el valor de cada propiedad.** override.json define las claves, cuándo cambian y cómo se combinan, pero no qué contiene cada valor. Un valor puede ser cualquier valor JSON:
-
-```json
-{
-  "defaults": {
-    "precio": 9990,
-    "titulo": "Polera básica",
-    "destacado": false,
-    "descuento": null,
-    "tallas-cercanas": ["S", "L"],
-    "imagen": { "src": "polera/blanco.jpg", "alt": "Polera blanca", "ancho": 1200, "alto": 1600 },
-    "ficha": {
-      "material": { "nombre": "Algodón", "porcentaje": 100 },
-      "cuidados": ["Lavar en frío", "No usar secadora"]
-    }
-  }
-}
-```
-
-El significado de cada valor lo decide la plataforma que consume el documento: un número puede ser un precio o un stock, un texto puede ser un título o una clave de traducción, un objeto puede ser una imagen con sus medidas o una ficha técnica completa. Las únicas restricciones son las de las operaciones:
-
-- `sum`, `subtract`, `multiply` y `divide` solo operan números (el valor por defecto y el del override deben serlo); para valores propios (objetos), `behavior` puede ser una función reducer (override.js).
-- `override` combina objetos clave a clave; con cualquier otro valor, reemplaza.
-- `replace` reemplaza el valor, sea cual sea.
+**El formato no define el valor de cada propiedad.** Un valor puede ser cualquier valor JSON (número, texto, objeto, lista…) y su significado lo decide la plataforma que consume el documento. Las únicas restricciones vienen de las operaciones, ver [Valores](https://jondotsoy.github.io/override/es/v1/#valores).
 
 ### Reglas de claves
 
@@ -307,99 +251,7 @@ Toda clave (`id`, `behavior`, `key` de dimensión, `value` de opción, claves de
 
 ## Cómo se resuelve una variación
 
-Resolver una variación es calcular los valores finales de una entidad para unas opciones elegidas. Las entradas son tres: el documento de entidad, su documento de comportamiento y la selección (por ejemplo `{ "color": ["negro"], "talla": ["S"] }`).
-
-### Paso 1: completar la selección
-
-Para cada dimensión del comportamiento:
-
-- Si no se eligió nada, se usa su `default`.
-- Se descartan las opciones que no existen o tienen `available: false`.
-- Si hay más opciones que `max`, la selección es inválida.
-- Si hay menos que `min`, la variación queda **incompleta**: se puede mostrar, pero no se puede pedir.
-
-### Paso 2: partir de los valores por defecto
-
-`vals` es una copia de `defaults`. Toda clave que ningún override toque conserva este valor.
-
-### Paso 3: encontrar los overrides que coinciden
-
-Un override coincide si **todas** las parejas de su `when` están en la selección. En dimensiones de varias opciones basta con que la opción esté entre las elegidas. Un override que nombra una dimensión no elegida no coincide.
-
-### Paso 4: decidir la operación de cada valor
-
-Cada clave de `values` se aplica con una operación, que sale de las dimensiones de su `when`: `operations[clave]` si existe, si no, el `behavior` de la dimensión.
-
-- Si alguna dimensión pide una operación aritmética (`sum`, `subtract`, `multiply`, `divide`) y la clave es numérica, se usa esa.
-- Si no, se usa `replace` si alguna dimensión lo pide, y `override` en cualquier otro caso.
-- Un mismo override no puede pedir dos operaciones aritméticas distintas para la misma clave (el documento sería inválido).
-
-### Paso 5: aplicar por fases
-
-Los valores se aplican en tres fases, siempre en este orden:
-
-| Fase | Operaciones | Orden dentro de la fase |
-| --- | --- | --- |
-| 1 | `override`, `replace` | Por especificidad (ver abajo). |
-| 2 | `multiply`, `divide` | Orden de la lista `overrides`. |
-| 3 | `sum`, `subtract` | Orden de la lista `overrides`. |
-
-Primero se fija el valor base, luego se escala y al final se suman los agregados. Así, un tamaño doble multiplica el precio base, pero no los extras que se suman después.
-
-### Paso 6: personalización y disponibilidad
-
-- Las opciones elegidas en dimensiones `customize` se entregan aparte, como personalización (por ejemplo «Sin: Tomate»).
-- Si existe la clave `stock` y su valor final es 0 o menos, la variación está agotada.
-
-### Prioridad cuando coinciden muchos `when`
-
-Es común que varios overrides coincidan a la vez y toquen la misma clave. La regla es: **gana el más específico**.
-
-1. **Más condiciones gana.** En la fase 1 los overrides se aplican de menos a más condiciones en `when`. Cada uno escribe encima del anterior, así que el último en aplicarse, el que tiene más condiciones, es el que queda.
-2. **Con empate, gana el que está más abajo en la lista.** Si dos overrides tienen la misma cantidad de condiciones, se aplican en el orden de `overrides`, y el posterior escribe encima.
-3. **Solo compiten por las claves que comparten.** Cada clave se decide por separado. Un override general puede aportar el título y uno específico el stock: los dos se aplican.
-4. **Las sumas y multiplicaciones no compiten: se acumulan.** En las fases 2 y 3 se aplican todos los overrides que coinciden, uno tras otro. Dos extras elegidos suman los dos.
-5. **`override` combina objetos.** Si dos overrides escriben la misma clave de tipo objeto con `override`, se combinan clave a clave y, para cada clave interna, vale la misma prioridad. Con `replace`, el ganador reemplaza el objeto completo.
-
-Ejemplo con la polera, color negro y talla S:
-
-| Orden | Override | Condiciones | Qué escribe |
-| --- | --- | --- | --- |
-| 1 | `{ "talla": "XL" }` | 1 | No coincide: talla no es XL. |
-| 2 | `{ "color": "negro" }` | 1 | Título, tono, sku, imagen y galería negros. |
-| 3 | `{ "color": "rojo" }` | 1 | No coincide. |
-| 4 | `{ "color": "negro", "talla": "S" }` | 2 | `stock: 0`. Gana sobre cualquier stock de overrides de 1 condición. |
-
-Resultado: polera negra con el precio por defecto (9.990) y stock 0, agotada. Si además existiera `{ "talla": "S" }` con `"stock": 20`, igual quedaría stock 0, porque el override de dos condiciones es más específico.
-
-Si quieres que un override general gane sobre uno específico, el diseño está al revés: mueve ese valor a `defaults` o agrega un override con más condiciones.
-
-### Pseudocódigo
-
-```
-seleccion = completar(seleccion, comportamiento)
-vals = copia(entidad.defaults)
-M = entidad.overrides
-  .map((o, indice) => { o, indice })
-  .filter(({ o }) => every(o.when, (dim, opcion) => seleccion[dim].includes(opcion)))
-
-fase1 = M.sortBy(({ o, indice }) => [cantidad(o.when), indice])
-para cada { o } en fase1:
-  para cada (clave, valor) en o.values con operación override o replace:
-    vals[clave] = operación == override ? combinar(vals[clave], valor) : valor
-
-para cada { o } en M (en orden):
-  para cada (clave, valor) en o.values con operación multiply o divide:
-    vals[clave] = operación == multiply ? vals[clave] * valor : vals[clave] / valor
-
-para cada { o } en M (en orden):
-  para cada (clave, valor) en o.values con operación sum o subtract:
-    vals[clave] = operación == sum ? vals[clave] + valor : vals[clave] - valor
-
-personalizacion = opciones elegidas en dimensiones customize
-```
-
-Claves con significado convencional (opcionales): `stock` (si su valor final es 0 o menos, la variación está agotada); la clave `precio` (o `price`) es el precio que se muestra.
+Resolver una variación es calcular los valores finales de una entidad para unas opciones elegidas. Las entradas son tres: el documento de entidad, su documento de comportamiento y la selección (por ejemplo `{ "color": ["negro"], "talla": ["S"] }`). El algoritmo (pasos, fases y prioridad cuando coinciden muchos `when`, donde gana el más específico) está definido en [Resolución](https://jondotsoy.github.io/override/es/v1/#resolucion) y [Prioridad](https://jondotsoy.github.io/override/es/v1/#prioridad) del estándar v1.
 
 ## Casos de uso
 
