@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readJSON } from "./helpers.js";
 
-import { override } from "../src/override.ts";
+import { override, MaxExceededError } from "../src/override.ts";
 
 const resolve = (e: any, b: any, picked?: any) => override(e, b, picked).values;
 
@@ -70,7 +70,7 @@ test("la variación queda incompleta si faltan opciones y no es inválida", () =
 });
 
 test("más opciones que max lanza error", () => {
-  assert.throws(() => override(polera, ropa, { color: ["negro", "rojo"] }), RangeError);
+  assert.throws(() => override(polera, ropa, { color: ["negro", "rojo"] }), MaxExceededError);
 });
 
 test("la entidad debe apuntar al comportamiento recibido", () => {

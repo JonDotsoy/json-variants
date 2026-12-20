@@ -91,27 +91,76 @@ export type TraceStep =
   | { step: "reducer"; key: string; when: Record<string, string>; index: number; operand: unknown; from: unknown; to: unknown }
   | { step: "customization"; dimension: string; chosen: string[] };
 
-/**
- * Aviso no fatal de la resolución. `override()` no lanza por estos casos: descarta o ignora
- * el valor y lo informa en `result.diagnostics` (siempre activo, aunque el trace esté apagado).
- */
-export type Diagnostic = {
-  level: "warning";
-  code:
-    | "unknown-option"
-    | "unavailable-option"
-    | "unknown-dimension"
-    | "when-unknown-option"
-    | "when-unknown-dimension"
-    | "incomplete-selection";
+export type DiagnosticCode =
+  | "unknown-option"
+  | "unavailable-option"
+  | "unknown-dimension"
+  | "when-unknown-option"
+  | "when-unknown-dimension"
+  | "incomplete-selection"
+  | "behavior-mismatch"
+  | "max-exceeded"
+  | "non-numeric-operation";
+
+export interface DiagnosticInit {
+  code: DiagnosticCode;
   message: string;
   /** Dimensión involucrada. */
-  dimension: string;
-  /** Valor elegido o del `when` que originó el aviso. */
+  dimension?: string;
+  /** Valor elegido o del `when` que originó el diagnóstico. */
   value?: string;
   /** Posición del override en `entity.overrides` (solo `when-*`). */
   index?: number;
-};
+  /** Clave de `values` involucrada (solo `non-numeric-operation`). */
+  key?: string;
+}
+
+/**
+ * Un problema de la resolución. Los warnings (`level: "warning"`) no se lanzan: quedan en
+ * `result.diagnostics`. Los errores son subclases (`level: "error"`) y `override()` los lanza.
+ * Todos extienden `Error`, así que sirven con `instanceof Diagnostic` o por `code`.
+ */
+export class Diagnostic extends Error implements DiagnosticInit {
+  level: "warning" | "error" = "warning";
+  code: DiagnosticCode;
+  dimension?: string;
+  value?: string;
+  index?: number;
+  key?: string;
+  constructor(init: DiagnosticInit) {
+    super(init.message);
+    this.name = new.target.name;
+    this.code = init.code;
+    this.dimension = init.dimension;
+    this.value = init.value;
+    this.index = init.index;
+    this.key = init.key;
+  }
+}
+
+/** Error: la entidad apunta a otro comportamiento. */
+export class BehaviorMismatchError extends Diagnostic {
+  override level = "error" as const;
+  constructor(entity: Entity, behavior: Behavior) {
+    super({ code: "behavior-mismatch", message: `la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}` });
+  }
+}
+
+/** Error: se eligieron más opciones que el `max` de la dimensión. */
+export class MaxExceededError extends Diagnostic {
+  override level = "error" as const;
+  constructor(dimension: string, chosen: number, max: number) {
+    super({ code: "max-exceeded", dimension, message: `${dimension}: se eligieron ${chosen} opciones y el máximo es ${max}` });
+  }
+}
+
+/** Error: sum/subtract/multiply/divide recibieron algo que no es número. */
+export class NonNumericOperationError extends Diagnostic {
+  override level = "error" as const;
+  constructor(op: string, key?: string) {
+    super({ code: "non-numeric-operation", key, message: `${key ? `${key}: ` : ""}${op} requiere números; usa un reducer (behavior como función) para otros valores` });
+  }
+}
 
 export interface OverrideResult {
   values: Record<string, any>;
@@ -135,8 +184,7 @@ type StandardReducer = (current: any, operand: any, ctx?: ReducerContext) => unk
 function arithmetic(op: ArithmeticOperation): StandardReducer {
   return (a, b, ctx) => {
     if (typeof a !== "number" || typeof b !== "number") {
-      const where = ctx ? `${ctx.key}: ` : "";
-      throw new TypeError(`${where}${op} requiere números; usa un reducer (behavior como función) para otros valores`);
+      throw new NonNumericOperationError(op, ctx?.key);
     }
     return op === "multiply" ? a * b : op === "divide" ? a / b : op === "sum" ? a + b : a - b;
   };
@@ -186,7 +234,7 @@ function completeSelection(
 ) {
   for (const k of Object.keys(picked)) {
     if (!behavior.dimensions.some((d) => d.key === k)) {
-      warn({ level: "warning", code: "unknown-dimension", dimension: k, message: `«${k}» no es una dimensión del comportamiento ${behavior.id}; se ignora` });
+      warn(new Diagnostic({ code: "unknown-dimension", dimension: k, message: `«${k}» no es una dimensión del comportamiento ${behavior.id}; se ignora` }));
     }
   }
   const selection: Selection = {};
@@ -215,16 +263,16 @@ function completeSelection(
       const known = d.options.some((o) => isOpt(o, value));
       warn(
         known
-          ? { level: "warning", code: "unavailable-option", dimension: d.key, value, message: `«${value}» no está disponible en «${d.key}»; se descarta` }
-          : { level: "warning", code: "unknown-option", dimension: d.key, value, message: `«${value}» no es una opción de «${d.key}»; se descarta` },
+          ? new Diagnostic({ code: "unavailable-option", dimension: d.key, value, message: `«${value}» no está disponible en «${d.key}»; se descarta` })
+          : new Diagnostic({ code: "unknown-option", dimension: d.key, value, message: `«${value}» no es una opción de «${d.key}»; se descarta` }),
       );
     }
     if (chosen.length > d.max) {
-      throw new RangeError(`${d.key}: se eligieron ${chosen.length} opciones y el máximo es ${d.max}`);
+      throw new MaxExceededError(d.key, chosen.length, d.max);
     }
     if (chosen.length < d.min) {
       incomplete.push(d.key);
-      warn({ level: "warning", code: "incomplete-selection", dimension: d.key, message: `«${d.key}» requiere al menos ${d.min} opción(es) y tiene ${chosen.length}` });
+      warn(new Diagnostic({ code: "incomplete-selection", dimension: d.key, message: `«${d.key}» requiere al menos ${d.min} opción(es) y tiene ${chosen.length}` }));
     }
     selection[d.key] = chosen;
   }
@@ -252,7 +300,7 @@ function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key:
 /** Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`. */
 export function override(entity: Entity, behavior: Behavior, picked: Selection = {}): OverrideResult {
   if (entity.behavior !== behavior.id) {
-    throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
+    throw new BehaviorMismatchError(entity, behavior);
   }
   const trace: TraceStep[] = [];
   const emit = traceEnabled() ? (s: TraceStep) => void trace.push(s) : () => {};
@@ -262,9 +310,9 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
     for (const [k, v] of Object.entries(ov.when)) {
       const d = behavior.dimensions.find((x) => x.key === k);
       if (!d) {
-        diagnostics.push({ level: "warning", code: "when-unknown-dimension", dimension: k, value: v, index, message: `overrides[${index}]: «${k}» no es una dimensión del comportamiento; nunca se cumple` });
+        diagnostics.push(new Diagnostic({ code: "when-unknown-dimension", dimension: k, value: v, index, message: `overrides[${index}]: «${k}» no es una dimensión del comportamiento; nunca se cumple` }));
       } else if (!d.options.some((o) => matcherFor(d.type)(v, o.value))) {
-        diagnostics.push({ level: "warning", code: "when-unknown-option", dimension: k, value: v, index, message: `overrides[${index}]: «${v}» no es una opción de «${k}»; nunca se cumple` });
+        diagnostics.push(new Diagnostic({ code: "when-unknown-option", dimension: k, value: v, index, message: `overrides[${index}]: «${v}» no es una opción de «${k}»; nunca se cumple` }));
       }
     }
   });
