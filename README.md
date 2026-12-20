@@ -239,7 +239,7 @@ Schema: [`schemas/entity.schema.json`](./schemas/entity.schema.json)
 }
 ```
 
-La especificación completa está en [el estándar v1, sección 6](https://jondotsoy.github.io/override/es/v1/#entidad). En resumen: `defaults` da el valor de partida de cada clave y `overrides[]` lista reglas `when` → `values`. Un override se cumple si todas las opciones de su `when` están elegidas, y solo cambia las claves que aparecen en `values`.
+La especificación completa está en [el estándar v1, sección 6](https://jondotsoy.github.io/override/es/v1/#entidad). En resumen: `defaults` da el valor de partida de cada clave y `overrides[]` lista reglas `when` → `values`. Un override se cumple si todas las opciones de su `when` están elegidas, y solo cambia las claves que aparecen en `values`. En override.js, `behavior` es opcional: sin él, las dimensiones se infieren de lo elegido y todo actúa como `override` ([detalle](./packages/override/README.md#sin-behavior)).
 
 ### Valores
 
@@ -337,7 +337,7 @@ JSON Schema valida la forma de cada documento por separado. Hay reglas que relac
 - `min` ≤ `max`, y `max` no supera la cantidad de opciones.
 - `default` solo contiene opciones existentes y disponibles, y no supera `max`.
 - Las claves de dimensión y los `value` de opción no se repiten.
-- `behavior` de la entidad apunta a un comportamiento existente.
+- Si la entidad declara `behavior`, apunta a un comportamiento existente (es opcional en override.js).
 - Cada `when` usa dimensiones y opciones existentes en ese comportamiento, y ninguna dimensión `customize`.
 - Cada clave de `values` existe en `defaults`.
 - Los valores de operaciones aritméticas son numéricos, y no se divide por cero.
