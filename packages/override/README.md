@@ -95,11 +95,11 @@ r.diagnostics[0].message; // '"xxl" is not an option of "talla"; discarded'
 
 ### Errores (lanzados, `level: "error"`)
 
-| Clase | `code` | Cuándo |
-| --- | --- | --- |
-| `BehaviorMismatchError` | `behavior-mismatch` | La entidad apunta a otro comportamiento (`entity.behavior` ≠ `behavior.id`). |
-| `MaxExceededError` | `max-exceeded` | Se eligen más opciones que el `max` de una dimensión. |
-| `NonNumericOperationError` | `non-numeric-operation` | `sum`, `subtract`, `multiply` o `divide` reciben algo que no es número y no hay reducer propio. |
+`override()` lanza estos tres errores; todos extienden `Diagnostic`:
+
+1. **`BehaviorMismatchError`** (`behavior-mismatch`): la entidad apunta a otro comportamiento (`entity.behavior` ≠ `behavior.id`).
+2. **`MaxExceededError`** (`max-exceeded`): se eligen más opciones que el `max` de una dimensión (`dimension` indica cuál).
+3. **`NonNumericOperationError`** (`non-numeric-operation`): `sum`, `subtract`, `multiply` o `divide` reciben algo que no es número y no hay reducer propio (`key` indica la clave).
 
 ```js
 try { override(entity, behavior, picked); }

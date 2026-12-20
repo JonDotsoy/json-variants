@@ -680,19 +680,22 @@ El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) defin
 
 **Errores y advertencias**
 
-Todo problema es una instancia de `Diagnostic` (extiende `Error`) con `level`, `code`, `message` (siempre en inglés) y, según el caso, `dimension`, `value`, `index` y `key`. Las advertencias quedan en `result.diagnostics` y no cambian la API: el valor se descarta como antes.
+Todo problema es una instancia de `Diagnostic` (extiende `Error`) con `level`, `code`, `message` (siempre en inglés) y, según el caso, `dimension`, `value`, `index` y `key`.
 
-| `code` | `level` | Cuándo |
-| --- | --- | --- |
-| `unknown-option` | warning | Un valor elegido (o `default`) no es una opción de la dimensión. |
-| `unavailable-option` | warning | La opción existe, pero con `available: false`. |
-| `unknown-dimension` | warning | `picked` trae una dimensión que el comportamiento no define. |
-| `incomplete-selection` | warning | La dimensión quedó bajo su `min`. |
-| `when-unknown-option` | warning | El `when` de un override usa un valor que no es opción; nunca se cumple. |
-| `when-unknown-dimension` | warning | El `when` de un override usa una dimensión inexistente; nunca se cumple. |
-| `max-exceeded` | error (`MaxExceededError`) | Se eligen más opciones que el `max` de una dimensión. |
-| `behavior-mismatch` | error (`BehaviorMismatchError`) | `entity.behavior` no coincide con `behavior.id`. |
-| `non-numeric-operation` | error (`NonNumericOperationError`) | `sum`/`subtract`/`multiply`/`divide` reciben algo que no es número y no hay reducer propio. |
+Errores (se lanzan, `level: "error"`):
+
+1. `BehaviorMismatchError` (`behavior-mismatch`): `entity.behavior` no coincide con `behavior.id`.
+2. `MaxExceededError` (`max-exceeded`): se eligen más opciones que el `max` de una dimensión.
+3. `NonNumericOperationError` (`non-numeric-operation`): `sum`/`subtract`/`multiply`/`divide` reciben algo que no es número y no hay reducer propio.
+
+Advertencias (quedan en `result.diagnostics`, `level: "warning"`; el valor se descarta y la API no cambia):
+
+1. `unknown-option`: un valor elegido (o `default`) no es una opción de la dimensión.
+2. `unavailable-option`: la opción existe, pero con `available: false`.
+3. `unknown-dimension`: `picked` trae una dimensión que el comportamiento no define.
+4. `incomplete-selection`: la dimensión quedó bajo su `min`.
+5. `when-unknown-option`: el `when` de un override usa un valor que no es opción; nunca se cumple.
+6. `when-unknown-dimension`: el `when` de un override usa una dimensión inexistente; nunca se cumple.
 
 **Ejemplos**
 
