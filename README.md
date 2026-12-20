@@ -673,16 +673,26 @@ Las opciones que no existen o tienen `available: false` se descartan, y las repe
 | `complete` | `boolean` | `false` si alguna dimensión quedó con menos opciones que su `min`. |
 | `incomplete` | `string[]` | Claves de las dimensiones incompletas. Una variación incompleta se puede mostrar, pero no pedir. |
 | `soldOut` | `boolean` | `true` si existe `values.stock` numérico y es 0 o menos. |
+| `diagnostics` | `Diagnostic[]` | Advertencias no fatales de la resolución (ver Errores y advertencias). `[]` si no hay. Siempre activo. |
 | `trace` | `TraceStep[]` | Pasos de la resolución, en orden: `selection` (de dónde salió cada elección y qué se descartó), `defaults`, un paso por cada override aplicado (`override`, `replace`, `sum`, `subtract`, `multiply`, `divide` o `reducer`, con su `when`, su `index` y el valor `from` → `to`) y `customization`. |
 
 El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) define `OVERRIDE_TRACE=0` (también `false`, `off` o `no`) como variable de ambiente, o en el navegador `globalThis.OVERRIDE_TRACE = false` antes de llamar a `override()`.
 
-**Errores**
+**Errores y advertencias**
 
-| Error | Cuándo |
-| --- | --- |
-| `RangeError` | Se eligen más opciones que el `max` de una dimensión. |
-| `Error` | `entity.behavior` no coincide con `behavior.id`. |
+Todo problema es una instancia de `Diagnostic` (extiende `Error`) con `level`, `code`, `message` y, según el caso, `dimension`, `value`, `index` y `key`. Las advertencias quedan en `result.diagnostics` y no cambian la API: el valor se descarta como antes.
+
+| `code` | `level` | Cuándo |
+| --- | --- | --- |
+| `unknown-option` | warning | Un valor elegido (o `default`) no es una opción de la dimensión. |
+| `unavailable-option` | warning | La opción existe, pero con `available: false`. |
+| `unknown-dimension` | warning | `picked` trae una dimensión que el comportamiento no define. |
+| `incomplete-selection` | warning | La dimensión quedó bajo su `min`. |
+| `when-unknown-option` | warning | El `when` de un override usa un valor que no es opción; nunca se cumple. |
+| `when-unknown-dimension` | warning | El `when` de un override usa una dimensión inexistente; nunca se cumple. |
+| `max-exceeded` | error (`MaxExceededError`) | Se eligen más opciones que el `max` de una dimensión. |
+| `behavior-mismatch` | error (`BehaviorMismatchError`) | `entity.behavior` no coincide con `behavior.id`. |
+| `non-numeric-operation` | error (`NonNumericOperationError`) | `sum`/`subtract`/`multiply`/`divide` reciben algo que no es número y no hay reducer propio. |
 
 **Ejemplos**
 

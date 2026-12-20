@@ -423,7 +423,7 @@ result.soldOut;      // true (stock 0)</code></pre>
           </tbody>
         </table>
         <p>The trace is on by default. To turn it off (<code>trace</code> stays <code>[]</code>) set <code>OVERRIDE_TRACE=0</code> (also <code>false</code>, <code>off</code> or <code>no</code>) as an environment variable, or in the browser <code>globalThis.OVERRIDE_TRACE = false</code> before calling <code>override()</code>.</p>
-        <p>It throws <code>RangeError</code> if more options than a dimension's <code>max</code> are chosen, and <code>Error</code> if <code>entity.behavior</code> does not match <code>behavior.id</code>.</p>
+        <p>Problems are <code>Diagnostic</code> instances. It throws <code>MaxExceededError</code> if more options than a dimension's <code>max</code> are chosen and <code>BehaviorMismatchError</code> if <code>entity.behavior</code> does not match <code>behavior.id</code>; values outside the options are warnings in <code>result.diagnostics</code>.</p>
 
         <h3 id="reducers">Custom values and operations</h3>
         <p>A value can be any JSON, even an object of an app-specific type, for example <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. The named operations (<code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>) only operate on numbers: they apply when the key's default value and the override's value are numbers. With any other value the key is replaced or merged.</p>

@@ -70,6 +70,44 @@ Devuelve un `OverrideResult`:
 
 XX más opciones que el `max` de una dimensión, y `Error` si la entidad apunta a otro comportamiento.
 
+## Errores y advertencias
+
+Todo problema es una instancia de la clase `Diagnostic` (que extiende `Error`), con `level`, `code`, `message` y, según el caso, `dimension`, `value`, `index` y `key`. Las advertencias no se lanzan; los errores son subclases que `override()` lanza.
+
+Las opciones no son estrictas: un valor que no calza con una opción da una **advertencia**, no un error. El valor se descarta (la API y el resultado no cambian).
+
+### Advertencias (`result.diagnostics`, `level: "warning"`)
+
+| `code` | Cuándo |
+| --- | --- |
+| `unknown-option` | Un valor de `picked` (o del `default`) no es una opción de la dimensión. |
+| `unavailable-option` | El valor es una opción, pero con `available: false`. |
+| `unknown-dimension` | `picked` trae una dimensión que el comportamiento no define. |
+| `incomplete-selection` | La dimensión quedó bajo su `min` (`complete` es `false`). |
+| `when-unknown-option` | El `when` de un override usa un valor que no es opción de la dimensión; ese override nunca se cumple. |
+| `when-unknown-dimension` | El `when` de un override usa una dimensión inexistente; nunca se cumple. |
+
+```js
+const r = override(entity, behavior, { talla: ["xxl"] });
+r.diagnostics[0].code; // "unknown-option"
+r.diagnostics[0].message; // "«xxl» no es una opción de «talla»; se descarta"
+```
+
+### Errores (lanzados, `level: "error"`)
+
+| Clase | `code` | Cuándo |
+| --- | --- | --- |
+| `BehaviorMismatchError` | `behavior-mismatch` | La entidad apunta a otro comportamiento (`entity.behavior` ≠ `behavior.id`). |
+| `MaxExceededError` | `max-exceeded` | Se eligen más opciones que el `max` de una dimensión. |
+| `NonNumericOperationError` | `non-numeric-operation` | `sum`, `subtract`, `multiply` o `divide` reciben algo que no es número y no hay reducer propio. |
+
+```js
+try { override(entity, behavior, picked); }
+catch (e) { if (e instanceof Diagnostic) console.error(e.code, e.dimension); }
+```
+
+> Antes se lanzaban `RangeError`, `TypeError` y `Error`; ahora son estas clases (todas extienden `Error`).
+
 ## Extensiones de override.js
 
 Estas funciones no son parte del estándar:
