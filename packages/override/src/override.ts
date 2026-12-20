@@ -91,6 +91,28 @@ export type TraceStep =
   | { step: "reducer"; key: string; when: Record<string, string>; index: number; operand: unknown; from: unknown; to: unknown }
   | { step: "customization"; dimension: string; chosen: string[] };
 
+/**
+ * Aviso no fatal de la resolución. `override()` no lanza por estos casos: descarta o ignora
+ * el valor y lo informa en `result.diagnostics` (siempre activo, aunque el trace esté apagado).
+ */
+export type Diagnostic = {
+  level: "warning";
+  code:
+    | "unknown-option"
+    | "unavailable-option"
+    | "unknown-dimension"
+    | "when-unknown-option"
+    | "when-unknown-dimension"
+    | "incomplete-selection";
+  message: string;
+  /** Dimensión involucrada. */
+  dimension: string;
+  /** Valor elegido o del `when` que originó el aviso. */
+  value?: string;
+  /** Posición del override en `entity.overrides` (solo `when-*`). */
+  index?: number;
+};
+
 export interface OverrideResult {
   values: Record<string, any>;
   selection: Selection;
@@ -98,6 +120,8 @@ export interface OverrideResult {
   complete: boolean;
   incomplete: string[];
   soldOut: boolean;
+  /** Advertencias de la resolución (valores fuera de las opciones, etc.). Vacío si no hay. */
+  diagnostics: Diagnostic[];
   /** Pasos en el orden en que se aplicaron. */
   trace: TraceStep[];
 }
@@ -158,7 +182,13 @@ function completeSelection(
   behavior: Behavior,
   picked: Selection,
   emit: (s: TraceStep) => void,
+  warn: (d: Diagnostic) => void,
 ) {
+  for (const k of Object.keys(picked)) {
+    if (!behavior.dimensions.some((d) => d.key === k)) {
+      warn({ level: "warning", code: "unknown-dimension", dimension: k, message: `«${k}» no es una dimensión del comportamiento ${behavior.id}; se ignora` });
+    }
+  }
   const selection: Selection = {};
   const incomplete: string[] = [];
   for (const d of behavior.dimensions) {
@@ -180,10 +210,22 @@ function completeSelection(
           reason: d.options.some((o) => isOpt(o, value)) ? ("unavailable" as const) : ("unknown" as const),
         })),
     });
+    for (const value of requested) {
+      if (chosen.includes(value)) continue;
+      const known = d.options.some((o) => isOpt(o, value));
+      warn(
+        known
+          ? { level: "warning", code: "unavailable-option", dimension: d.key, value, message: `«${value}» no está disponible en «${d.key}»; se descarta` }
+          : { level: "warning", code: "unknown-option", dimension: d.key, value, message: `«${value}» no es una opción de «${d.key}»; se descarta` },
+      );
+    }
     if (chosen.length > d.max) {
       throw new RangeError(`${d.key}: se eligieron ${chosen.length} opciones y el máximo es ${d.max}`);
     }
-    if (chosen.length < d.min) incomplete.push(d.key);
+    if (chosen.length < d.min) {
+      incomplete.push(d.key);
+      warn({ level: "warning", code: "incomplete-selection", dimension: d.key, message: `«${d.key}» requiere al menos ${d.min} opción(es) y tiene ${chosen.length}` });
+    }
     selection[d.key] = chosen;
   }
   return { selection, incomplete };
@@ -214,7 +256,18 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
   }
   const trace: TraceStep[] = [];
   const emit = traceEnabled() ? (s: TraceStep) => void trace.push(s) : () => {};
-  const { selection, incomplete } = completeSelection(behavior, picked, emit);
+  const diagnostics: Diagnostic[] = [];
+  const { selection, incomplete } = completeSelection(behavior, picked, emit, (d) => void diagnostics.push(d));
+  (entity.overrides ?? []).forEach((ov, index) => {
+    for (const [k, v] of Object.entries(ov.when)) {
+      const d = behavior.dimensions.find((x) => x.key === k);
+      if (!d) {
+        diagnostics.push({ level: "warning", code: "when-unknown-dimension", dimension: k, value: v, index, message: `overrides[${index}]: «${k}» no es una dimensión del comportamiento; nunca se cumple` });
+      } else if (!d.options.some((o) => matcherFor(d.type)(v, o.value))) {
+        diagnostics.push({ level: "warning", code: "when-unknown-option", dimension: k, value: v, index, message: `overrides[${index}]: «${v}» no es una opción de «${k}»; nunca se cumple` });
+      }
+    }
+  });
   const values: Record<string, any> = structuredClone(entity.defaults);
   emit({ step: "defaults", keys: Object.keys(values) });
 
@@ -261,6 +314,7 @@ export function override(entity: Entity, behavior: Behavior, picked: Selection =
     complete: incomplete.length === 0,
     incomplete,
     soldOut: typeof values.stock === "number" && values.stock <= 0,
+    diagnostics,
     trace,
   };
 }

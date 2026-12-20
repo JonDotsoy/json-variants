@@ -65,9 +65,10 @@ Devuelve un `OverrideResult`:
 | `customization` | Opciones elegidas en dimensiones `customize`; no afectan a `values`. |
 | `complete` / `incomplete` | `false` y las dimensiones que quedaron bajo su `min`. |
 | `soldOut` | `true` si `values.stock` es un número ≤ 0. |
+| `diagnostics` | Advertencias no fatales (ver [Errores y advertencias](#errores-y-advertencias)). `[]` si no hay. Siempre activo. |
 | `trace` | Pasos de la resolución, para depurar. Se apaga con `OVERRIDE_TRACE=0`. |
 
-Lanza `RangeError` si se eligen más opciones que el `max` de una dimensión, y `Error` si la entidad apunta a otro comportamiento.
+XX más opciones que el `max` de una dimensión, y `Error` si la entidad apunta a otro comportamiento.
 
 ## Extensiones de override.js
 
