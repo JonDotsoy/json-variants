@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor · override.json</title>
+  <meta name="description" content="Editor de override.json: define el comportamiento, edita una entrada con overrides, mira el resultado de override.js y todas las variaciones.">
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../editor/editor.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../"><img src="../../assets/logo-light.svg" alt="override.json" height="28"></a>
+    <nav class="topnav editor-nav">
+      <a href="../">Documentación</a>
+      <a href="../v1/">Estándar v1</a>
+      <a href="../#demo">Cómo cargar documentos</a>
+      <a href="https://github.com/JonDotsoy/override">GitHub</a>
+      <a class="lang" href="../../en/editor/" hreflang="en" lang="en">English</a>
+    </nav>
+  </header>
+  <main class="editor-page">
+    <p class="eyebrow">override.json</p>
+    <h1>Editor</h1>
+    <p class="editor-intro">Define el comportamiento, edita la entrada en modo override y revisa el resultado que calcula override.js. Puedes abrir tus documentos con los query params <code>behavior</code> y <code>entry</code> (JSON o URL); ver <a href="../#editor-query">cómo cargar documentos</a>.</p>
+    <div id="root"><p class="muted">Cargando el editor…</p></div>
+    <noscript><p class="note">El editor necesita JavaScript.</p></noscript>
+  </main>
+  <script type="module" src="../../editor/main.js"></script>
+  <script>for (const a of document.querySelectorAll("a.lang")) a.addEventListener("click", () => { a.search = location.search; a.hash = location.hash; });</script>
+</body>
+</html>

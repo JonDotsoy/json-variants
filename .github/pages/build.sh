@@ -27,4 +27,10 @@ cp -R "$root/schemas" "$out/schemas"
 
 bun build "$root/packages/override/src/override.ts" --outdir "$out/lib" --target browser
 
+# Editor (React): página propia en es/editor/ y en/editor/; /editor/ redirige por idioma.
+(cd "$root/.github/pages" && bun install --frozen-lockfile)
+mkdir -p "$out/editor"
+cp "$root/.github/pages/editor/index.html" "$root/.github/pages/editor/editor.css" "$out/editor/"
+NODE_ENV=production bun build "$root/.github/pages/editor/main.tsx" --outdir "$out/editor" --target browser --minify
+
 echo "Sitio generado en $out"

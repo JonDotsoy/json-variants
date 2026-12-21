@@ -2,7 +2,7 @@ name: Pages
 
 # Publica la documentación (.github/pages) en GitHub Pages cada vez que
 # hay un merge en develop. El sitio usa override.js compilado desde
-# packages/override, así que la demo siempre corre la versión de la rama.
+# packages/override, así que el editor siempre corre la versión de la rama.
 on:
   push:
     branches: [develop]
