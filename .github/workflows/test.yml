@@ -1,6 +1,6 @@
 name: Test
 
-# Ejecuta tests, typecheck y build del paquete en cada pull request.
+# Ejecuta tests, typecheck y build del paquete, y los tests e2e del editor, en cada pull request.
 on:
   pull_request:
   workflow_dispatch:
@@ -30,3 +30,20 @@ jobs:
       - run: bun test
 
       - run: bun run build
+
+  # Tests e2e del editor (Playwright + Chromium) contra el sitio compilado.
+  editor-e2e:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .github/pages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: bun install --frozen-lockfile
+
+      - run: bunx playwright install --with-deps chromium
+
+      - run: bun run test:e2e
