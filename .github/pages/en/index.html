@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>override.json · Documentation</title>
-  <meta name="description" content="override.json is a format on top of JSON to describe an entity and all its variations. Documentation, demo and free editor with override.js.">
+  <meta name="description" content="override.json is a format on top of JSON to describe an entity and all its variations. Documentation and editor with override.js.">
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -13,7 +13,7 @@
     <a class="brand" href="#inicio"><img src="../assets/logo-light.svg" alt="override.json" height="28"></a>
     <nav class="topnav">
       <a href="v1/">Standard v1</a>
-      <a href="#demo">Demo</a>
+      <a href="editor/">Editor</a>
       <a href="#overridejs">override.js</a>
       <a href="https://www.npmjs.com/package/override.js">npm</a>
       <a href="https://github.com/JonDotsoy/override">GitHub</a>
@@ -48,8 +48,7 @@
         <a href="#recomendaciones">Recommendations</a>
         <a href="#limites">Limits</a>
         <p class="nav-title">Try it</p>
-        <a href="#demo">Demo</a>
-        <a href="#editor">Free editor</a>
+        <a href="#demo">Editor</a>
         <p class="nav-title">Resources</p>
         <a href="v1/">Standard v1</a>
         <a href="#recursos">Schemas and examples</a>
@@ -63,7 +62,7 @@
         <p class="lead"><strong>override.json is a format.</strong> It defines how to describe, on top of JSON objects, an entity and all its variations: a t-shirt with colors and sizes, a hamburger with sizes and extras, an article in several languages.</p>
         <p>Instead of storing one row per variant, you store <strong>one entity</strong> with its default values and some rules that say what changes in each variation. The logic of how those variations combine lives separately, in a reusable document.</p>
         <div class="hero-actions">
-          <a class="button primary" href="#demo">Try the demo</a>
+          <a class="button primary" href="editor/">Open the editor</a>
           <a class="button" href="https://www.npmjs.com/package/override.js">Install from npm: <code>npm i override.js</code></a>
           <a class="button" href="https://github.com/JonDotsoy/override">View on GitHub</a>
         </div>
@@ -290,7 +289,7 @@ const { values: confirmed } = override(hamburger, behavior, item.selection);</co
             <tr><td>black, large</td><td>"Black logo mug", 7,490 and stock 0: sold out.</td></tr>
           </tbody>
         </table>
-        <p>Paste or drag the two documents into the <a href="#demo">demo</a> to see the variations live, or resolve them with <a href="#api"><code>override(entity, behavior, picked)</code></a>. The full guide is in <a href="https://github.com/JonDotsoy/override/blob/develop/docs/crear-un-documento.md"><code>docs/crear-un-documento.md</code></a> (in Spanish).</p>
+        <p>Open the two documents in the <a href="#demo">editor</a> (with the <a href="#editor-query">query params</a> <code>behavior</code> and <code>entry</code>) to see the variations live, or resolve them with <a href="#api"><code>override(entity, behavior, picked)</code></a>. The full guide is in <a href="https://github.com/JonDotsoy/override/blob/develop/docs/crear-un-documento.md"><code>docs/crear-un-documento.md</code></a> (in Spanish).</p>
       </section>
 
       <section id="casos-de-uso">
@@ -393,7 +392,7 @@ withVat(values.price); // 119</code></pre>
 
       <section id="overridejs">
         <h2>override.js</h2>
-        <p>The reference implementation of the algorithm, in TypeScript. It depends on <code>temporal-polyfill</code> and <code>semver</code> for the <a href="#matchers">dimension types</a>. It is the same library the <a href="#demo">demo</a> on this page uses.</p>
+        <p>The reference implementation of the algorithm, in TypeScript. It depends on <code>temporal-polyfill</code> and <code>semver</code> for the <a href="#matchers">dimension types</a>. It is the same library the <a href="#demo">editor</a> uses.</p>
 <pre><code>npm install override.js</code></pre>
         <p><a class="button primary" href="https://www.npmjs.com/package/override.js">Download override.js from npm</a></p>
 <pre><code>import { override } from "override.js";
@@ -611,7 +610,7 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefix }] }, { sku:
 
       <section id="evaluador">
         <h2>Pattern evaluator</h2>
-        <p>Try a <a href="#matchers">matcher</a> without writing documents: choose the type, write a <code>pattern</code> and a <code>value</code>, and see whether they match. It uses the same override.js code as the demo. Changing the type loads example values.</p>
+        <p>Try a <a href="#matchers">matcher</a> without writing documents: choose the type, write a <code>pattern</code> and a <code>value</code>, and see whether they match. It uses the same override.js code as the editor. Changing the type loads example values.</p>
         <form class="panel evaluator" id="pattern-eval" autocomplete="off">
           <div class="eval-grid">
             <label>Type <select id="eval-type" name="type"></select></label>
@@ -623,121 +622,22 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefix }] }, { sku:
       </section>
 
       <section id="demo">
-        <h2>Demo</h2>
-        <p>Choose an example and change the form options. The form is generated from the behavior document, and the result is computed live with <code>override()</code> from <strong>override.js</strong>. You can also edit the two JSON documents directly.</p>
-
-        <div class="demo" id="demo-app">
-          <div class="tabs" role="tablist">
-            <button type="button" role="tab" data-example="hamburguesa" aria-selected="true">Classic hamburger</button>
-            <button type="button" role="tab" data-example="polera">Basic tee</button>
-            <button type="button" role="tab" data-example="libre">Free editor</button>
-          </div>
-          <p class="example-hint" id="example-hint"></p>
-
-          <div class="demo-grid">
-            <div class="panel">
-              <h3>Form <span class="muted">generated from the behavior</span></h3>
-              <form id="variation-form" autocomplete="off"></form>
-            </div>
-            <div class="panel">
-              <h3>Result</h3>
-              <div id="result"></div>
-            </div>
-          </div>
-
-          <div class="panel">
-            <h3>Step trace <span class="muted">how each value was obtained</span></h3>
-            <ol class="trace" id="trace"></ol>
-          </div>
-
-          <details class="panel" open>
-            <summary><h3>Output of <code>override(entity, behavior, picked)</code></h3></summary>
-            <pre class="output"><code id="call"></code></pre>
-            <pre class="output"><code id="output"></code></pre>
-          </details>
-
-          <div class="demo-grid">
-            <div class="panel">
-              <h3>Behavior <span class="muted">override/behavior</span></h3>
-              <textarea id="behavior-json" spellcheck="false" aria-label="Behavior document"></textarea>
-              <p class="json-error" id="behavior-error" role="alert"></p>
-            </div>
-            <div class="panel">
-              <h3>Entity <span class="muted">override/entity</span></h3>
-              <textarea id="entity-json" spellcheck="false" aria-label="Entity document"></textarea>
-              <p class="json-error" id="entity-error" role="alert"></p>
-            </div>
-          </div>
-
-          <section id="editor" class="panel editor">
-            <h3>Free editor</h3>
-            <p class="muted">Add your own dimensions, options, fields and overrides. Each change is written to the JSON documents above and evaluated instantly. It works on any example; the "Free editor" tab starts from scratch.</p>
-            <div class="editor-grid">
-              <form id="add-dimension">
-                <h4>New dimension</h4>
-                <label>Key <input name="key" placeholder="flavor" required></label>
-                <label>Name <input name="label" placeholder="Flavor"></label>
-                <label>Operation
-                  <select name="behavior">
-                    <option>override</option><option>replace</option><option>sum</option><option>subtract</option>
-                    <option>multiply</option><option>divide</option><option>customize</option>
-                  </select>
-                </label>
-                <div class="row">
-                  <label>Min. <input name="min" type="number" min="0" value="1"></label>
-                  <label>Max. <input name="max" type="number" min="1" value="1"></label>
-                </div>
-                <label>Options <input name="options" placeholder="vanilla, chocolate" required></label>
-                <button type="submit" class="button primary">Add dimension</button>
-              </form>
-
-              <form id="add-option">
-                <h4>New option</h4>
-                <label>Dimension <select name="dimension" required></select></label>
-                <label>Value <input name="value" placeholder="strawberry" required></label>
-                <label>Name <input name="label" placeholder="Strawberry"></label>
-                <label class="check"><input name="available" type="checkbox" checked> Available</label>
-                <button type="submit" class="button primary">Add option</button>
-              </form>
-
-              <form id="add-field">
-                <h4>New field</h4>
-                <label>Key <input name="key" placeholder="calories" required></label>
-                <label>Type
-                  <select name="type">
-                    <option>text</option><option>money</option><option>number</option><option>integer</option>
-                    <option>color</option><option>image</option><option>boolean</option><option>list</option><option>object</option>
-                  </select>
-                </label>
-                <label>Default value <input name="value" placeholder="350 or &quot;text&quot; or JSON" required></label>
-                <button type="submit" class="button primary">Add field</button>
-              </form>
-
-              <form id="add-override">
-                <h4>New override</h4>
-                <div class="row">
-                  <label>When <select name="dimension" required></select></label>
-                  <label>is <select name="option" required></select></label>
-                </div>
-                <div class="row">
-                  <label>And also <select name="dimension2"></select></label>
-                  <label>is <select name="option2"></select></label>
-                </div>
-                <div class="row">
-                  <label>Field <select name="field" required></select></label>
-                  <label>Value <input name="value" placeholder="1290" required></label>
-                </div>
-                <button type="submit" class="button primary">Add override</button>
-              </form>
-            </div>
-            <p class="editor-status" id="editor-status" role="status"></p>
-            <div class="editor-actions">
-              <button type="button" class="button" id="reset">Reset example</button>
-              <button type="button" class="button" id="copy-entity">Copy entity</button>
-              <button type="button" class="button" id="copy-behavior">Copy behavior</button>
-            </div>
-          </section>
-        </div>
+        <h2>Editor</h2>
+        <p>The <a href="editor/">override.json editor</a> has its own page. Define the behavior (properties and dimensions), edit the entry in override mode by picking dimension values, see the result that <code>override()</code> from <strong>override.js</strong> computes with a preview inferred from the JSON, browse the table of every variation and copy both documents.</p>
+        <p><a class="button primary" href="editor/">Open the editor</a></p>
+        <p>Examples: <a href="editor/?profile=hamburguesa">burger</a> · <a href="editor/?profile=polera">t-shirt</a> · <a href="editor/?profile=poleron">sweatshirt</a> · <a href="editor/?profile=vacio">empty document</a>.</p>
+        <h3 id="editor-query">Open your documents with query params</h3>
+        <p>The page reads the behavior and the entry from the URL. Each parameter takes the JSON inline (when it starts with <code>{</code>) or a URL or path to download it from. The editor's "Copy link" button builds the link with the documents you are editing.</p>
+        <table>
+          <thead><tr><th>Parameter</th><th>Content</th></tr></thead>
+          <tbody>
+            <tr><td><code>behavior</code></td><td>Behavior document (<code>kind: override/behavior</code>).</td></tr>
+            <tr><td><code>entry</code> (or <code>entity</code>)</td><td>Entity document (<code>kind: override/entity</code>).</td></tr>
+            <tr><td><code>profile</code></td><td>Example loaded when there are no documents: <code>hamburguesa</code>, <code>polera</code>, <code>poleron</code> or <code>vacio</code>.</td></tr>
+          </tbody>
+        </table>
+<pre><code>editor/?behavior=../../examples/behaviors/ropa.json&amp;entry=../../examples/entities/polera-basica.json</code></pre>
+        <p class="muted">Encode the value with <code>encodeURIComponent</code> when you pass the JSON inline.</p>
       </section>
 
       <section id="recursos">

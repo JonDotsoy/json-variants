@@ -167,6 +167,6 @@ import { override } from "override.js";
 override(entity, behavior, { color: ["negro"], tamano: ["grande"] });
 ```
 
-También puedes pegar o arrastrar los dos documentos en la demo del [sitio de documentación](https://jondotsoy.github.io/override/#demo) para ver las variaciones en vivo.
+También puedes abrir los dos documentos en el [editor](https://jondotsoy.github.io/override/es/editor/) del sitio de documentación para ver las variaciones en vivo: acepta el JSON o una URL en los query params `behavior` y `entry`.
 
 Por último, revisa las reglas que relacionan los dos documentos y que JSON Schema no comprueba por sí solo (ver [validación con JSON Schema](../README.md#validación-con-json-schema)): `behavior` apunta a un comportamiento que existe, cada `when` usa dimensiones y opciones de ese comportamiento (y ninguna dimensión `customize`), y cada clave de `values` existe en `defaults`.
