@@ -62,7 +62,7 @@ La moneda (`priceCurrency`) no está en la entidad: la entrega la plataforma (la
 ```
 grupo = { "@type": "ProductGroup", productGroupID: entidad.id, variesBy: [...], hasVariant: [] }
 usadas = claves de todos los entidad.overrides[].when
-dims = dimensiones.dimensions.filter(d => d.options && d.max == 1 && d.key in usadas)
+dims = dimensiones.dimensions.filter(d => d.options && (d.max ?? 1) == 1 && d.key in usadas)
 para cada combinación en producto(dims.map(d => opcionesDisponibles(d))):
   vals = resolver(entidad, dimensiones, combinación)
   grupo.hasVariant.push(producto(vals, combinación))

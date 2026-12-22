@@ -47,14 +47,14 @@
     "selectionDimension": {
       "type": "object",
       "description": "Algo que se elige. Los formularios generan un campo solo para estas dimensiones.",
-      "required": ["key", "label", "min", "max", "options"],
+      "required": ["key", "label", "options"],
       "additionalProperties": false,
       "properties": {
         "key": { "$ref": "#/$defs/key", "description": "Clave única de la dimensión (talla, color, extras)." },
         "label": { "type": "string" },
         "description": { "type": "string" },
-        "min": { "type": "integer", "minimum": 0, "description": "Mínimo de opciones a elegir. 0 = opcional." },
-        "max": { "type": "integer", "minimum": 1, "description": "Máximo de opciones. 1 = una sola." },
+        "min": { "type": "integer", "minimum": 0, "description": "Mínimo de opciones a elegir. 0 = opcional. Si se omite, es 1.", "default": 1 },
+        "max": { "type": "integer", "minimum": 1, "description": "Máximo de opciones. 1 = una sola. Si se omite, es 1.", "default": 1 },
         "default": {
           "type": "array",
           "uniqueItems": true,

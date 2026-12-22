@@ -136,7 +136,7 @@ Las opciones que no existen o tienen `available: false` se descartan, y las repe
 | --- | --- | --- |
 | `values` | `Record<string, any>` | La variación resuelta: `defaults` más los overrides que coinciden. |
 | `selection` | `Record<string, string[]>` | Selección final por dimensión, ya completada con defaults y depurada. Incluye lo elegido que ningún override usa, como «sin tomate». |
-| `complete` | `boolean` | `false` si alguna dimensión quedó con menos opciones que su `min`. |
+| `complete` | `boolean` | `false` si alguna dimensión quedó con menos opciones que su `min` (1 si se omite). |
 | `incomplete` | `string[]` | Claves de las dimensiones incompletas. Una variación incompleta se puede mostrar, pero no pedir. |
 | `soldOut` | `boolean` | `true` si existe `values.stock` numérico y es 0 o menos. |
 | `trace` | `TraceStep[]` | Pasos de la resolución, en orden: `selection` (de dónde salió cada elección y qué se descartó), `defaults`, `list` (las propiedades con `push` que pasan a lista) y un paso por cada valor aplicado (`override` o `push`, con su `when`, su `index` y el valor `from` → `to`). |
@@ -147,7 +147,7 @@ El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) defin
 
 | Error | Cuándo |
 | --- | --- |
-| `RangeError` | Se eligen más opciones que el `max` de una dimensión. |
+| `RangeError` | Se eligen más opciones que el `max` de una dimensión (1 si se omite). |
 | `Error` | La entidad declara `dimensions` y falta el documento o su `id` es otro. |
 | `Error` | La entidad usa `behavior`, de la definición anterior. |
 

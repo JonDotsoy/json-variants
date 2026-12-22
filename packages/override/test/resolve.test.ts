@@ -452,3 +452,11 @@ test("merge: __proto__ es una clave común y el trace nombra la operación", () 
   const { trace } = override(e, doc(extras, propiedad("p", "merge")), { extras: ["a"] });
   assert.deepEqual(trace.at(-1), { step: "merge", key: "p", when: { extras: "a" }, index: 0, operand: { a: null }, from: { a: "b" }, to: {} });
 });
+
+test("min y max son opcionales y valen 1 por defecto", () => {
+  const d = doc({ key: "color", label: "Color", options: [{ value: "a" }, { value: "b" }] });
+  const e = entidad({});
+  assert.deepEqual(override(e, d, {}).incomplete, ["color"]);
+  assert.equal(override(e, d, { color: ["a"] }).complete, true);
+  assert.throws(() => override(e, d, { color: ["a", "b"] }), RangeError);
+});

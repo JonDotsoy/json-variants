@@ -46,7 +46,7 @@ Cada dimensión es una forma en que el producto puede variar. Para cada una defi
 
 - `key`: la clave que usarán los overrides en `when`.
 - `label`: el nombre visible en el formulario.
-- `min` y `max`: cuántas opciones se pueden elegir. `min: 1, max: 1` es un selector único y obligatorio.
+- `min` y `max` (opcionales): cuántas opciones se pueden elegir. Si se omiten, valen `1` y `1`: un selector único y obligatorio. Escríbelos solo para apartarte de eso.
 - `default` (opcional): las opciones preelegidas.
 - `options`: la lista de opciones, cada una con `value` y `label`.
 

@@ -224,7 +224,7 @@ Schema: [`schemas/dimensions.schema.json`](./schemas/dimensions.schema.json)
 
 La especificación completa de cada campo está en [el estándar v1, sección 4](https://jondotsoy.github.io/json-variants/es/v1/#comportamiento). En resumen, cada elemento de `dimensions[]` es de uno de dos tipos:
 
-- **Con `options`, se elige.** Lleva `key`, `label`, `min`/`max` (cuántas opciones se eligen), `options[]` y, si quieres, `default`. Es lo que se muestra en el formulario y lo que usan los `when`.
+- **Con `options`, se elige.** Lleva `key`, `label`, `min`/`max` (opcionales, por defecto 1 y 1: cuántas opciones se eligen), `options[]` y, si quieres, `default`. Es lo que se muestra en el formulario y lo que usan los `when`.
 - **Con `operation`, declara cómo se combina una propiedad.** Su `key` es el nombre de la propiedad. No se elige, así que no lleva `min`, `max` ni `options`, y los formularios la ignoran.
 
 ### Operaciones

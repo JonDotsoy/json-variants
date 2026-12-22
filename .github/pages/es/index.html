@@ -151,7 +151,7 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
             <tr><td><code>id</code></td><td>Identificador. Las entidades lo nombran en <code>dimensions</code>.</td></tr>
             <tr><td><code>dimensions[].key</code></td><td>Clave única. Si la dimensión se elige, la usan los <code>when</code>. Si tiene <code>operation</code>, es el nombre de la propiedad.</td></tr>
             <tr><td><code>dimensions[].options[]</code></td><td>Lo que se elige: <code>value</code>, <code>label</code> y, para apagar una opción sin borrarla, <code>available: false</code>.</td></tr>
-            <tr><td><code>dimensions[].min</code> / <code>max</code></td><td>Mínimo y máximo de opciones a elegir. Solo con <code>options</code>.</td></tr>
+            <tr><td><code>dimensions[].min</code> / <code>max</code></td><td>Mínimo y máximo de opciones a elegir (opcionales; 1 y 1 por defecto). Solo con <code>options</code>.</td></tr>
             <tr><td><code>dimensions[].default</code></td><td>Opcional. Opciones preelegidas. Solo con <code>options</code>.</td></tr>
             <tr><td><code>dimensions[].operation</code></td><td>La <a href="#operaciones">operación</a> de la propiedad: <code>override</code>, <code>push</code> o <code>merge</code>. No va junto con <code>options</code>, <code>min</code> ni <code>max</code>.</td></tr>
           </tbody>
