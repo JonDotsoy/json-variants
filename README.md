@@ -239,7 +239,7 @@ Schema: [`schemas/entity.schema.json`](./schemas/entity.schema.json)
 }
 ```
 
-La especificación completa está en [el estándar v1, sección 6](https://jondotsoy.github.io/override/es/v1/#entidad). En resumen: `defaults` da el valor de partida de cada clave y `overrides[]` lista reglas `when` → `values`. Un override se cumple si todas las opciones de su `when` están elegidas, y solo cambia las claves que aparecen en `values`.
+La especificación completa está en [el estándar v1, sección 6](https://jondotsoy.github.io/override/es/v1/#entidad). En resumen: `defaults` da el valor de partida de cada clave y `overrides[]` lista reglas `when` → `values`. Un override se cumple si todas las opciones de su `when` están elegidas, y solo cambia las claves que aparecen en `values`. En override.js, `behavior` es opcional: sin él, las dimensiones se infieren de lo elegido y todo actúa como `override` ([detalle](./packages/override/README.md#sin-behavior)).
 
 ### Valores
 
@@ -255,7 +255,7 @@ Resolver una variación es calcular los valores finales de una entidad para unas
 
 ## Casos de uso
 
-Tres casos que el formato cubre bien. Cada uno tiene una demo interactiva en la [página de documentación](https://jondotsoy.github.io/override/#casos-de-uso) y el detalle con documentos de ejemplo en [docs/casos-de-uso.md](./docs/casos-de-uso.md).
+Casos que el formato cubre bien. Cada uno tiene una demo interactiva en la [página de documentación](https://jondotsoy.github.io/override/#casos-de-uso) y el detalle con documentos de ejemplo en [docs/casos-de-uso.md](./docs/casos-de-uso.md).
 
 - **Sitio web con contenido por región, idioma y tema claro/oscuro.** Una portada se guarda una vez y tres dimensiones (`idioma`, `region`, `tema`) cambian textos, moneda y precio, y colores. Un override con varias condiciones cubre un cruce concreto, como español desde EE. UU.
 - **Galería de productos.** Una camisa, un zapato o una cama con distintos tamaños y colores son una entidad cada uno: el color cambia el tono y la galería de imágenes, y la talla o el tamaño cambian precio y stock.
@@ -337,7 +337,7 @@ JSON Schema valida la forma de cada documento por separado. Hay reglas que relac
 - `min` ≤ `max`, y `max` no supera la cantidad de opciones.
 - `default` solo contiene opciones existentes y disponibles, y no supera `max`.
 - Las claves de dimensión y los `value` de opción no se repiten.
-- `behavior` de la entidad apunta a un comportamiento existente.
+- Si la entidad declara `behavior`, apunta a un comportamiento existente (es opcional en override.js).
 - Cada `when` usa dimensiones y opciones existentes en ese comportamiento, y ninguna dimensión `customize`.
 - Cada clave de `values` existe en `defaults`.
 - Los valores de operaciones aritméticas son numéricos, y no se divide por cero.
@@ -367,7 +367,7 @@ override.json resuelve bien un problema concreto: un ítem con variaciones. Ante
 
 - [Cómo crear un documento override](./docs/crear-un-documento.md): paso a paso para escribir un comportamiento y una entidad, empezando (opcionalmente) por declarar `$schema` con el `$id` del schema para tener autocompletado y validación.
 - [De override a JSON-LD `ProductGroup`](./docs/json-ld-product-group.md): cómo publicar una entidad y sus variaciones como datos estructurados de schema.org para buscadores ([ejemplo de salida](./examples/json-ld/polera-basica.productgroup.json)).
-- [Casos de uso](./docs/casos-de-uso.md): sitio web por región, idioma y tema; galería de productos; restaurante con una hamburguesa personalizable.
+- [Casos de uso](./docs/casos-de-uso.md): sitio web por región, idioma y tema; galería de productos; restaurante con una hamburguesa personalizable; entidad sin comportamiento.
 - [Matchers](./docs/matchers.md): el `type` de una dimensión de override.js, con la sintaxis y los formatos de valor de cada tipo (idiomas, fechas y horas, zonas, versiones y matchers propios).
 - [Reducers](./docs/reducers.md): `behavior` como función propia de override.js para operar valores que no son números, con `override.behaviors`.
 

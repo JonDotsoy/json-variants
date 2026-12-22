@@ -1,0 +1,11 @@
+{
+  "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
+  "kind": "override/entity",
+  "id": "aviso-bienvenida",
+  "defaults": { "titulo": "Bienvenido", "cuerpo": "Gracias por visitarnos.", "umbral-envio": 30000 },
+  "overrides": [
+    { "when": { "idioma": "en" }, "values": { "titulo": "Welcome", "cuerpo": "Thanks for visiting." } },
+    { "when": { "region": "us" }, "values": { "umbral-envio": 50 } },
+    { "when": { "region": "us", "idioma": "en" }, "values": { "cuerpo": "Free shipping over US$ 50." } }
+  ]
+}

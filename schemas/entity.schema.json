@@ -4,7 +4,7 @@
   "title": "override.json: documento de entidad",
   "description": "Una entidad completa (una polera, una hamburguesa, un libro) con sus valores por defecto y los overrides que cambian valores según las opciones elegidas en las dimensiones de su comportamiento. No contiene lógica de negocio.",
   "type": "object",
-  "required": ["kind", "id", "behavior", "defaults"],
+  "required": ["kind", "id", "defaults"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
@@ -12,7 +12,7 @@
     "id": { "$ref": "#/$defs/key", "description": "Clave de la entidad." },
     "behavior": {
       "$ref": "#/$defs/key",
-      "description": "id del documento de comportamiento que define sus dimensiones."
+      "description": "id del documento de comportamiento que define sus dimensiones. Opcional: sin él, override.js infiere las dimensiones del picked y todo actúa como override."
     },
     "defaults": {
       "type": "object",

@@ -48,10 +48,10 @@ result.values; // { precio: 10990, stock: 0 }
 result.soldOut; // true
 ```
 
-## `override(entity, behavior, picked?)`
+## `override(entity, behavior?, picked?)`
 
 ```ts
-function override(entity: Entity, behavior: Behavior, picked?: Selection): OverrideResult;
+function override(entity: Entity, behavior?: Behavior | null, picked?: Selection): OverrideResult;
 ```
 
 Resuelve una variación: aplica los pasos 1 a 6 del [algoritmo de resolución](https://jondotsoy.github.io/override/v1/). No muta `entity` ni `behavior`.
@@ -61,10 +61,27 @@ Resuelve una variación: aplica los pasos 1 a 6 del [algoritmo de resolución](h
 | Nombre | Tipo | Descripción |
 | --- | --- | --- |
 | `entity` | `Entity` | Documento `override/entity`. |
-| `behavior` | `Behavior` | Documento `override/behavior`. Su `id` debe ser el `behavior` de la entidad. |
+| `behavior` | `Behavior` (opcional) | Documento `override/behavior`. Si se pasa, su `id` debe ser el `behavior` de la entidad. Sin él, ver [sin behavior](#sin-behavior). |
 | `picked` | `Record<string, string[]>` | Opciones elegidas por clave de dimensión. Opcional. Las dimensiones que no aparecen usan su `default`. |
 
 Las opciones que no existen o tienen `available: false` se descartan, y las repetidas se cuentan una vez.
+
+### Sin behavior
+
+Si no pasas `behavior` (o pasas `undefined`/`null`), override.js infiere uno a partir de `picked` (`inferBehavior(picked)`, también exportada): cada clave de `picked` es una dimensión que actúa como `override` (comparación literal, sin mínimo ni máximo) y sus valores son las opciones.
+
+- Sin `picked`, devuelve los `defaults`.
+- Un override se aplica cuando todas las condiciones de su `when` calzan con lo elegido; si varios calzan sobre la misma clave, gana el último, y uno con más condiciones gana sobre uno de menos.
+- Lo elegido que ningún `when` usa no tiene efecto ni da error.
+- No hay sumas, multiplicaciones, `customize`, tipos de dimensión (`locale`, fechas, `semver`…) ni validación de opciones: para eso define un behavior.
+- En la entidad, `behavior` es opcional.
+
+```ts
+override(aviso).values; // los defaults
+override(aviso, undefined, { idioma: ["en"] }).values; // aplica los when con idioma: en
+```
+
+Caso completo: [entidad sin comportamiento](../../docs/casos-de-uso.md#entidad-sin-comportamiento-un-aviso-por-idioma-y-región).
 
 **Retorno (`OverrideResult`)**
 

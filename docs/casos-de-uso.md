@@ -1,6 +1,6 @@
 # Casos de uso
 
-override.json sirve para cualquier ítem que tenga variaciones. Estos tres casos muestran cómo se modela cada uno. La [página de documentación](https://jondotsoy.github.io/override/#casos-de-uso) tiene una demo interactiva de cada caso, resuelta en vivo con override.js.
+override.json sirve para cualquier ítem que tenga variaciones. Estos casos muestran cómo se modela cada uno. La [página de documentación](https://jondotsoy.github.io/override/#casos-de-uso) tiene una demo interactiva de cada caso, resuelta en vivo con override.js.
 
 > No todo caso conviene modelarlo con más dimensiones. Si las variantes cambian de ingredientes, calidad o vigencia (por ejemplo, la misma tienda en dos países), suele ser mejor dividir en entidades distintas. Ver [No todo es una dimensión](./consejos.md#no-todo-es-una-dimensión-divide-las-entidades-según-el-negocio).
 
@@ -9,6 +9,7 @@ override.json sirve para cualquier ítem que tenga variaciones. Estos tres casos
 | [Sitio web](#sitio-web-por-región-idioma-y-tema) | región, idioma, tema claro/oscuro | Un solo contenido; cada variante declara solo lo que cambia. |
 | [Galería de productos](#galería-de-productos) | color, talla o tamaño | Precio, stock e imágenes por variación, sin una fila por combinación. |
 | [Restaurante](#restaurante-una-hamburguesa-personalizable) | tamaño, ingredientes que salen, extras que entran | Precio y calorías calculados con multiplicaciones y sumas. |
+| [Entidad sin comportamiento](#entidad-sin-comportamiento-un-aviso-por-idioma-y-región) | idioma y región, inferidas de la entidad | Variaciones simples sin escribir ni mantener un behavior. |
 
 ## Sitio web por región, idioma y tema
 
@@ -74,3 +75,40 @@ Primero se multiplica y después se suma, así que una hamburguesa doble con toc
 Como el formulario se genera desde el comportamiento, la cocina y la caja leen el mismo documento: `max: 3` en `extras` limita la selección y `available: false` apaga un ingrediente agotado (la palta) sin borrarlo.
 
 El precio que entrega override.json es el subtotal de la variación. El IVA (19 % en la demo, la tasa de Chile) no va en la entidad: lo aplica otro componente sobre ese resultado. Ver [Los cálculos de negocio van en otro componente](./consejos.md#los-cálculos-de-negocio-van-en-otro-componente).
+
+## Entidad sin comportamiento: un aviso por idioma y región
+
+Un aviso de bienvenida solo necesita cambiar textos y un umbral según `idioma` y `region`. No hace falta un formulario con opciones, etiquetas ni mínimos y máximos, así que se omite el behavior: la entidad no declara `behavior` y override.js infiere las dimensiones a partir del `picked` (lo que se elige).
+
+```json
+{
+  "kind": "override/entity",
+  "id": "aviso-bienvenida",
+  "defaults": { "titulo": "Bienvenido", "cuerpo": "Gracias por visitarnos.", "umbral-envio": 30000 },
+  "overrides": [
+    { "when": { "idioma": "en" }, "values": { "titulo": "Welcome", "cuerpo": "Thanks for visiting." } },
+    { "when": { "region": "us" }, "values": { "umbral-envio": 50 } },
+    { "when": { "region": "us", "idioma": "en" }, "values": { "cuerpo": "Free shipping over US$ 50." } }
+  ]
+}
+```
+
+```js
+import override from "override.js";
+
+override(aviso, undefined, { idioma: ["en"], region: ["us"] }).values;
+// { titulo: "Welcome", cuerpo: "Free shipping over US$ 50.", "umbral-envio": 50 }
+
+override(aviso).values; // solo los defaults
+```
+
+Qué hace override.js sin behavior:
+
+- Cada clave de `picked` es una dimensión, y los valores elegidos son sus opciones: no hace falta declararlas.
+- Todas actúan como `override`: sin sumas, multiplicaciones ni `customize`.
+- Un override se aplica cuando todas las condiciones de su `when` calzan con lo elegido; lo que ningún `when` usa no tiene efecto.
+- La comparación es literal. Para fechas, `locale` o semver, o para operaciones aritméticas, define un behavior.
+
+Cuando la entidad crezca (necesita un formulario, límites de selección o precios que se suman), agrega el behavior sin cambiar la entidad: basta con declarar `behavior` en ella.
+
+Ejemplo: [`aviso-bienvenida`](../examples/entities/aviso-bienvenida.json).
