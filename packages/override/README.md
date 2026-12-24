@@ -1,7 +1,5 @@
 # json-variants
 
-> Antes se publicaba como `override.js`. Para migrar desde `override.js` 0.2.0, instala `json-variants`, cambia el import a `import { override } from "json-variants"` y, en tus documentos, cambia `kind: "override/dimensions"` por `"json-variants/dimensions"` y `"override/entity"` por `"json-variants/entity"`. `override()` rechaza los anteriores. La API y el resto de los documentos no cambian.
-
 Implementación de referencia del formato [JSON Variants](https://jondotsoy.github.io/json-variants/): resuelve una entidad con variaciones (talla, color, extras, idioma…) a partir de dos documentos JSON: las dimensiones que se eligen y la entidad.
 
 - Sitio y demo en vivo: <https://jondotsoy.github.io/json-variants/>
