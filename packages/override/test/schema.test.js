@@ -42,7 +42,7 @@ describe("ejemplos válidos", () => {
 describe("schema de dimensiones rechaza documentos inválidos", () => {
   const cases = {
     "sin kind": (b) => { delete b.kind; },
-    "kind anterior": (b) => { b.kind = "override/behavior"; },
+    "kind anterior": (b) => { b.kind = "override/dimensions"; },
     "behavior ya no existe": (b) => { b.dimensions[0].behavior = "override"; },
     "operations ya no existe": (b) => { b.dimensions[0].operations = { titulo: "replace" }; },
     "clave con espacios": (b) => { b.dimensions[0].key = "mi color"; },

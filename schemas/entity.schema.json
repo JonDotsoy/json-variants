@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
-    "kind": { "const": "override/entity" },
+    "kind": { "const": "json-variants/entity" },
     "id": { "$ref": "#/$defs/key", "description": "Clave de la entidad." },
     "dimensions": {
       "$ref": "#/$defs/key",

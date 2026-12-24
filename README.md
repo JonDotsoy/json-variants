@@ -7,7 +7,7 @@
 
 # JSON Variants
 
-> Antes se llamaba **override.json**, y su librería **override.js** (hoy [`json-variants`](https://www.npmjs.com/package/json-variants)). Los documentos no cambian: los `kind` siguen siendo `override/dimensions` y `override/entity`.
+> Antes se llamaba **override.json**, y su librería **override.js** (hoy [`json-variants`](https://www.npmjs.com/package/json-variants)). Los `kind` también cambiaron: `override/dimensions` y `override/entity` pasan a ser `json-variants/dimensions` y `json-variants/entity`, y los anteriores ya no son válidos.
 
 **JSON Variants es un formato.** No es una herramienta, ni una librería, ni un servicio. Es un estándar que define cómo describir, sobre objetos JSON, una entidad y todas sus variaciones: el **formato JSON Variants**.
 
@@ -21,7 +21,7 @@ Dos documentos JSON y una llamada. Las **dimensiones** dicen qué se puede elegi
 
 ```json
 {
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "ropa",
   "dimensions": [
     { "key": "color", "label": "Color", "min": 1, "max": 1, "default": ["blanco"],
@@ -34,7 +34,7 @@ Dos documentos JSON y una llamada. Las **dimensiones** dicen qué se puede elegi
 
 ```json
 {
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "polera-basica",
   "dimensions": "ropa",
   "defaults": { "titulo": "Polera básica blanca", "precio": 9990, "stock": 12 },
@@ -176,7 +176,7 @@ El formato separa dos responsabilidades:
 ```
  ┌───────────────────────────────┐        ┌───────────────────────────────┐
  │    Documento de dimensiones   │        │      Documento de entidad     │
- │    kind: override/dimensions  │◄───────│  kind: override/entity        │
+ │    kind: json-variants/dimensions  │◄───────│  kind: json-variants/entity        │
  │                               │ usa    │                               │
  │  · qué se elige: opciones,    │        │  · valores por defecto        │
  │    mínimo, máximo, defaults   │        │  · overrides (when → values)  │
@@ -202,7 +202,7 @@ Schema: [`schemas/dimensions.schema.json`](./schemas/dimensions.schema.json)
 ```json
 {
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "hamburguesa",
   "label": "Hamburguesas",
   "dimensions": [
@@ -245,7 +245,7 @@ Schema: [`schemas/entity.schema.json`](./schemas/entity.schema.json)
 ```json
 {
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "polera-basica",
   "dimensions": "ropa",
   "defaults": { "titulo": "Polera básica blanca", "precio": 9990, "stock": 12, "imagen": "blanco.jpg" },
@@ -347,8 +347,8 @@ Resultados de `hamburguesa-clasica` (`precio_base` es siempre 6990):
 
 Los dos documentos tienen su JSON Schema (draft 2020-12):
 
-- [`schemas/dimensions.schema.json`](./schemas/dimensions.schema.json): documentos `override/dimensions`.
-- [`schemas/entity.schema.json`](./schemas/entity.schema.json): documentos `override/entity`.
+- [`schemas/dimensions.schema.json`](./schemas/dimensions.schema.json): documentos `json-variants/dimensions`.
+- [`schemas/entity.schema.json`](./schemas/entity.schema.json): documentos `json-variants/entity`.
 
 Su `$id` incluye la versión del estándar: `https://jondotsoy.github.io/override/v1/schemas/<nombre>.schema.json`. Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor (ver [Cómo crear un documento JSON Variants](./docs/crear-un-documento.md#paso-1-opcional-declarar-schema)).
 

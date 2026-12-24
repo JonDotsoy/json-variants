@@ -43,11 +43,11 @@ test("semver: un prerelease solo coincide con rangos que lo nombran", () => {
 
 test("override(): type semver en option y when", () => {
   const doc: any = {
-    kind: "override/dimensions", id: "v",
+    kind: "json-variants/dimensions", id: "v",
     dimensions: [{ key: "version", type: "semver", min: 1, max: 1, options: [{ value: ">=1.0.0" }] }],
   };
   const entity: any = {
-    kind: "override/entity", id: "e", dimensions: "v", defaults: { t: "base" },
+    kind: "json-variants/entity", id: "e", dimensions: "v", defaults: { t: "base" },
     overrides: [
       { when: { version: "^1.0.0" }, values: { t: "v1" } },
       { when: { version: ">=2.0.0 <3.0.0 || 4.x" }, values: { t: "v2 o v4" } },

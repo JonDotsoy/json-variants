@@ -29,11 +29,11 @@ function documentsIn(path) {
 for (const path of [...markdown, ...pages]) {
   test(`documentos de ejemplo en ${path}`, () => {
     // El paso a paso de la guía muestra documentos a medio escribir.
-    const complete = documentsIn(path).filter((doc) => doc.dimensions && (doc.kind === "override/dimensions" || doc.defaults));
+    const complete = documentsIn(path).filter((doc) => doc.dimensions && (doc.kind === "json-variants/dimensions" || doc.defaults));
     for (const doc of complete) {
-      const validate = doc.kind === "override/dimensions" ? validateDimensions : validateEntity;
+      const validate = doc.kind === "json-variants/dimensions" ? validateDimensions : validateEntity;
       assert.ok(validate(doc), `${doc.id}: ${JSON.stringify(validate.errors)}`);
-      if (doc.kind === "override/dimensions") assert.deepEqual(dimensionsRules(doc), [], doc.id);
+      if (doc.kind === "json-variants/dimensions") assert.deepEqual(dimensionsRules(doc), [], doc.id);
     }
   });
 }

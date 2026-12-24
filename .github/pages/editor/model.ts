@@ -1,4 +1,4 @@
-// Modelo del editor: convierte los documentos override/dimensions y override/entity en el
+// Modelo del editor: convierte los documentos json-variants/dimensions y json-variants/entity en el
 // estado que edita la interfaz, y vuelve a armarlos. Los cálculos los hace json-variants.
 import { override, type Dimensions, type Entity, type Operation, type OverrideResult, type PropertyDimension, type SelectionDimension } from "../../../packages/override/src/json-variants.ts";
 
@@ -125,7 +125,7 @@ export const props = (s: EditorState) => s.fields.filter((f) => !f.isDimension);
 
 export function toDimensions(s: EditorState): Dimensions {
   return {
-    kind: "override/dimensions",
+    kind: "json-variants/dimensions",
     id: s.id,
     ...(s.label ? { label: s.label } : {}),
     dimensions: [
@@ -155,7 +155,7 @@ export function toEntity(s: EditorState): Entity {
   const defaults = Object.fromEntries(props(s).filter((p) => p.defaultValue !== undefined).map((p) => [p.key, p.defaultValue]));
   const overrides = s.overrides.filter((o) => Object.keys(o.when).length && Object.keys(o.values).length);
   const linked = s.linked || s.fields.some((f) => f.isDimension || f.operation);
-  return { kind: "override/entity", id: s.entryId, ...(linked ? { dimensions: s.id } : {}), defaults, ...(overrides.length ? { overrides } : {}) };
+  return { kind: "json-variants/entity", id: s.entryId, ...(linked ? { dimensions: s.id } : {}), defaults, ...(overrides.length ? { overrides } : {}) };
 }
 
 /** `when` de la selección actual: una sola opción por dimensión (el formato no admite más). */

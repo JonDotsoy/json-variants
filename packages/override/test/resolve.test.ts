@@ -124,12 +124,12 @@ test("OVERRIDE_TRACE apaga el trace (globalThis y process.env)", () => {
 
 test("dimensión locale: es-CL hace match con es y con es-CL", () => {
   const b: any = {
-    kind: "override/dimensions", id: "i18n",
+    kind: "json-variants/dimensions", id: "i18n",
     dimensions: [{ key: "idioma", type: "locale", min: 1, max: 1, default: ["es"],
       options: [{ value: "es" }, { value: "en" }, { value: "pt-BR", available: false }] }],
   };
   const e: any = {
-    kind: "override/entity", id: "x", dimensions: "i18n", defaults: { t: "?" },
+    kind: "json-variants/entity", id: "x", dimensions: "i18n", defaults: { t: "?" },
     overrides: [
       { when: { idioma: "es" }, values: { t: "hola" } },
       { when: { idioma: "en" }, values: { t: "hi" } },
@@ -150,21 +150,21 @@ test("dimensión locale: es-CL hace match con es y con es-CL", () => {
 
 test("un type sin matcher lanza error", () => {
   const b: any = {
-    kind: "override/dimensions", id: "m",
+    kind: "json-variants/dimensions", id: "m",
     dimensions: [{ key: "sku", type: "prefijo", min: 1, max: 1, options: [{ value: "POL" }] }],
   };
-  const e: any = { kind: "override/entity", id: "x", dimensions: "m", defaults: {} };
+  const e: any = { kind: "json-variants/entity", id: "x", dimensions: "m", defaults: {} };
   assert.throws(() => override(e, b, { sku: ["POL"] }), /prefijo/);
 });
 
 test("type como función es un matcher propio", () => {
   const b: any = {
-    kind: "override/dimensions", id: "m",
+    kind: "json-variants/dimensions", id: "m",
     dimensions: [{ key: "sku", min: 1, max: 1, options: [{ value: "POL" }],
       type: (p: string, v: string) => v.startsWith(p) }],
   };
   const e: any = {
-    kind: "override/entity", id: "x", dimensions: "m", defaults: { t: "?" },
+    kind: "json-variants/entity", id: "x", dimensions: "m", defaults: { t: "?" },
     overrides: [{ when: { sku: "POL" }, values: { t: "polera" } }],
   };
   assert.equal(override(e, b, { sku: ["POL-NEG"] }).values.t, "polera");
@@ -197,8 +197,8 @@ test("matchers PlainDate y PlainDateTime", async () => {
     [">2026-12-18", "2026-12-18T23:00"], ["2026-12-18T10:30", "2026-12-18T10:31"],
     ["2026-12-18T10:30", "2026-12-18T10:30:00Z"], ["2026-12-18T25:00", "2026-12-18T10:00"], ["2026-12-18", "2026-12-18T24:00"],
   ]);
-  const b: any = { kind: "override/dimensions", id: "f", dimensions: [{ key: "fecha", type: "PlainDateTime", min: 1, max: 1, options: [{ value: "2026" }] }] };
-  const e: any = { kind: "override/entity", id: "x", dimensions: "f", defaults: { t: "?" }, overrides: [{ when: { fecha: "2026-12" }, values: { t: "navidad" } }] };
+  const b: any = { kind: "json-variants/dimensions", id: "f", dimensions: [{ key: "fecha", type: "PlainDateTime", min: 1, max: 1, options: [{ value: "2026" }] }] };
+  const e: any = { kind: "json-variants/entity", id: "x", dimensions: "f", defaults: { t: "?" }, overrides: [{ when: { fecha: "2026-12" }, values: { t: "navidad" } }] };
   assert.equal(override(e, b, { fecha: ["2026-12-18T10:00:00"] }).values.t, "navidad");
 });
 
@@ -293,9 +293,9 @@ test("matcher PlainZoned: extrae la zona del value y la compara", async () => {
 });
 
 const propiedad = (key: string, operation = "push") => ({ key, operation });
-const doc = (...dimensions: any[]): any => ({ kind: "override/dimensions", id: "d", dimensions });
+const doc = (...dimensions: any[]): any => ({ kind: "json-variants/dimensions", id: "d", dimensions });
 const extras = { key: "extras", label: "Extras", min: 0, max: 3, options: [{ value: "a" }, { value: "b" }, { value: "c" }] };
-const entidad = (defaults: any, overrides: any[] = []): any => ({ kind: "override/entity", id: "e", dimensions: "d", defaults, overrides });
+const entidad = (defaults: any, overrides: any[] = []): any => ({ kind: "json-variants/entity", id: "e", dimensions: "d", defaults, overrides });
 
 test("push: el resultado siempre es una lista", () => {
   const D = doc(extras, propiedad("p"));
@@ -337,7 +337,7 @@ test("una dimensión de propiedad no se elige ni aparece en la selección", () =
 
 test("sin dimensions, la selección se usa tal cual y todo se sobrescribe", () => {
   const e: any = {
-    kind: "override/entity", id: "e", defaults: { p: 0 },
+    kind: "json-variants/entity", id: "e", defaults: { p: 0 },
     overrides: [{ when: { x: "a" }, values: { p: 1 } }, { when: { x: "b" }, values: { p: 2 } }],
   };
   const r = override(e, undefined, { x: ["a", "b"], libre: ["z"] });
@@ -357,7 +357,7 @@ test("el trace muestra la conversión a lista y cada valor agregado", () => {
 test("nombres como constructor o __proto__ son claves comunes", () => {
   for (const k of ["__proto__", "constructor", "toString"]) {
     const dim = { key: k, label: k, min: 0, max: 1, options: [{ value: "a" }] };
-    const e = JSON.parse(`{"kind":"override/entity","id":"e","dimensions":"d","defaults":{"${k}":1,"p":0},
+    const e = JSON.parse(`{"kind":"json-variants/entity","id":"e","dimensions":"d","defaults":{"${k}":1,"p":0},
       "overrides":[{"when":{"${k}":"a"},"values":{"${k}":2,"p":9}}]}`);
     assert.equal(resolve(e, doc(dim)).p, 0, k);
     const r = override(e, doc(dim), JSON.parse(`{"${k}":["a"]}`));
@@ -371,7 +371,14 @@ test("nombres como constructor o __proto__ son claves comunes", () => {
 test("override.matchers: son los matchers por nombre y sirven como type", () => {
   assert.equal(override.matchers.literal("a", "a"), true);
   assert.equal(override.matchers.locale("es", "es-CL"), true);
-  const b: any = { kind: "override/dimensions", id: "lb", dimensions: [{ key: "idioma", type: override.matchers.locale, min: 1, max: 1, options: [{ value: "es" }] }] };
-  const e: any = { kind: "override/entity", id: "l", dimensions: "lb", defaults: { t: "hola" }, overrides: [{ when: { idioma: "es" }, values: { t: "ok" } }] };
+  const b: any = { kind: "json-variants/dimensions", id: "lb", dimensions: [{ key: "idioma", type: override.matchers.locale, min: 1, max: 1, options: [{ value: "es" }] }] };
+  const e: any = { kind: "json-variants/entity", id: "l", dimensions: "lb", defaults: { t: "hola" }, overrides: [{ when: { idioma: "es" }, values: { t: "ok" } }] };
   assert.equal(override(e, b, { idioma: ["es-CL"] }).values.t, "ok");
+});
+
+test("rechaza los kind anteriores a JSON Variants", () => {
+  const old = (kind: string) => ({ kind, id: "x", defaults: {}, dimensions: [] }) as any;
+  assert.throws(() => override(old("override/entity")), /json-variants\/entity/);
+  const entity = { kind: "json-variants/entity", id: "x", dimensions: "x", defaults: {} } as const;
+  assert.throws(() => override(entity, old("override/dimensions")), /json-variants\/dimensions/);
 });

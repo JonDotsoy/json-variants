@@ -1,6 +1,6 @@
 {
   "$schema": "../../schemas/entity.schema.json",
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "poleron",
   "dimensions": "ropa",
   "defaults": { "titulo": "Polerón con capucha blanco", "precio": 19990, "stock": 6, "tono": "#f2f2f0" },

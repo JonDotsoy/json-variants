@@ -1,6 +1,6 @@
 {
   "$schema": "../../schemas/dimensions.schema.json",
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "ropa",
   "label": "Prendas con color y talla",
   "dimensions": [

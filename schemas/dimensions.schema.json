@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
-    "kind": { "const": "override/dimensions" },
+    "kind": { "const": "json-variants/dimensions" },
     "id": {
       "$ref": "#/$defs/key",
       "description": "Identificador del documento. Las entidades lo referencian en su campo dimensions."

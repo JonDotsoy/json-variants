@@ -84,7 +84,7 @@ function docs(entity, dimensions) {
 /* ---------- 1. Sitio web: región, idioma y tema ---------- */
 function siteDemo(host) {
   const dimensions = {
-    kind: "override/dimensions", id: "sitio", label: t("Sitio web", "Website"),
+    kind: "json-variants/dimensions", id: "sitio", label: t("Sitio web", "Website"),
     dimensions: [
       dim("idioma", t("Idioma", "Language"), [opt("es", "Español"), opt("en", "English"), opt("pt", "Português")], ["es"], { type: "locale" }),
       dim("region", t("Región", "Region"), [opt("cl", "🇨🇱 Chile"), opt("es", t("🇪🇸 España", "🇪🇸 Spain")), opt("us", t("🇺🇸 EE. UU.", "🇺🇸 USA"))], ["cl"]),
@@ -92,7 +92,7 @@ function siteDemo(host) {
     ],
   };
   const entity = {
-    kind: "override/entity", id: "portada", dimensions: "sitio",
+    kind: "json-variants/entity", id: "portada", dimensions: "sitio",
     defaults: {
       menu: ["Tienda", "Origen", "Contacto"],
       titulo: "Café de especialidad", bajada: "Tostado en Santiago, directo a tu casa.",
@@ -180,8 +180,8 @@ const sizes = (list) => list.map((s) => opt(s, s));
 const PRODUCTS = {
   camisa: {
     label: t("👔 Camisa", "👔 Shirt"),
-    dimensions: { kind: "override/dimensions", id: "ropa", label: t("Ropa", "Clothing"), dimensions: [colorDim("camisa"), dim("talla", t("Talla", "Size"), sizes(["S", "M", "L", "XL"]), ["M"])] },
-    entity: { kind: "override/entity", id: "camisa-oxford", dimensions: "ropa",
+    dimensions: { kind: "json-variants/dimensions", id: "ropa", label: t("Ropa", "Clothing"), dimensions: [colorDim("camisa"), dim("talla", t("Talla", "Size"), sizes(["S", "M", "L", "XL"]), ["M"])] },
+    entity: { kind: "json-variants/entity", id: "camisa-oxford", dimensions: "ropa",
       defaults: { forma: "camisa", titulo: t("Camisa oxford", "Oxford shirt"), precio: 24990, stock: 14, escala: 1, medidas: t("Pecho 102 cm · Largo 74 cm", "Chest 102 cm · Length 74 cm"), material: t("100% algodón", "100% cotton") },
       overrides: [...colorOverrides("camisa", "CAM-OXF"),
         { when: { talla: "S" }, values: { escala: 0.88, medidas: t("Pecho 96 cm · Largo 71 cm", "Chest 96 cm · Length 71 cm") } },
@@ -192,8 +192,8 @@ const PRODUCTS = {
   },
   zapato: {
     label: t("👞 Zapato", "👞 Shoe"),
-    dimensions: { kind: "override/dimensions", id: "calzado", label: t("Calzado", "Footwear"), dimensions: [colorDim("zapato"), dim("talla", t("Talla", "Size"), sizes(["38", "40", "42", "44"]), ["40"])] },
-    entity: { kind: "override/entity", id: "zapato-cuero", dimensions: "calzado",
+    dimensions: { kind: "json-variants/dimensions", id: "calzado", label: t("Calzado", "Footwear"), dimensions: [colorDim("zapato"), dim("talla", t("Talla", "Size"), sizes(["38", "40", "42", "44"]), ["40"])] },
+    entity: { kind: "json-variants/entity", id: "zapato-cuero", dimensions: "calzado",
       defaults: { forma: "zapato", titulo: t("Zapato de cuero", "Leather shoe"), precio: 49990, stock: 8, escala: 1, medidas: t("Plantilla 26 cm", "Insole 26 cm"), material: t("Cuero vacuno, suela de goma", "Cowhide leather, rubber sole") },
       overrides: [...colorOverrides("zapato", "ZAP-CUE"),
         { when: { talla: "38" }, values: { escala: 0.9, medidas: t("Plantilla 24,5 cm", "Insole 24.5 cm") } },
@@ -204,8 +204,8 @@ const PRODUCTS = {
   },
   cama: {
     label: t("🛏️ Cama", "🛏️ Bed"),
-    dimensions: { kind: "override/dimensions", id: "cama", label: t("Camas", "Beds"), dimensions: [dim("tamano", t("Tamaño", "Size"), [opt("1-plaza", t("1 plaza", "Twin")), opt("2-plazas", t("2 plazas", "Double")), opt("king", "King")], ["2-plazas"]), colorDim("cama")] },
-    entity: { kind: "override/entity", id: "cama-nordica", dimensions: "cama",
+    dimensions: { kind: "json-variants/dimensions", id: "cama", label: t("Camas", "Beds"), dimensions: [dim("tamano", t("Tamaño", "Size"), [opt("1-plaza", t("1 plaza", "Twin")), opt("2-plazas", t("2 plazas", "Double")), opt("king", "King")], ["2-plazas"]), colorDim("cama")] },
+    entity: { kind: "json-variants/entity", id: "cama-nordica", dimensions: "cama",
       defaults: { forma: "cama", titulo: t("Cama nórdica 2 plazas", "Nordic double bed"), precio: 289990, stock: 5, escala: 1, medidas: "150 × 200 cm", material: t("Tapiz de lino, base de pino", "Linen upholstery, pine base") },
       overrides: [...colorOverrides("cama", "CAM-NOR"),
         { when: { tamano: "1-plaza" }, values: { titulo: t("Cama nórdica 1 plaza", "Nordic twin bed"), precio: 189990, escala: 0.72, medidas: "90 × 190 cm" } },
@@ -292,7 +292,7 @@ const total = (v) => {
 
 function burgerDemo(host) {
   const dimensions = {
-    kind: "override/dimensions", id: "hamburguesa", label: t("Hamburguesas", "Hamburgers"),
+    kind: "json-variants/dimensions", id: "hamburguesa", label: t("Hamburguesas", "Hamburgers"),
     dimensions: [
       dim("tamano", t("Tamaño", "Size"), [opt("simple", "Simple"), opt("doble", t("Doble", "Double"))], ["simple"]),
       dim("country", t("País", "Country"), [opt("cl", "🇨🇱 Chile"), opt("ar", "🇦🇷 Argentina")], ["cl"]),
@@ -303,7 +303,7 @@ function burgerDemo(host) {
     ],
   };
   const entity = {
-    kind: "override/entity", id: "hamburguesa-clasica", dimensions: "hamburguesa",
+    kind: "json-variants/entity", id: "hamburguesa-clasica", dimensions: "hamburguesa",
     defaults: {
       titulo: t("Hamburguesa clásica", "Classic hamburger"),
       precio_base: 6990, factor_precio: 1, precio_extras: 0, iva: 0.19,

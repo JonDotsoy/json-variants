@@ -20,7 +20,7 @@ Una portada se guarda **una vez**. Tres dimensiones independientes la personaliz
 
 ```json
 {
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "portada",
   "dimensions": "sitio",
   "defaults": { "titulo": "Café de especialidad", "precio": 9990, "moneda": "CLP", "fondo": "#ffffff", "texto": "#12141a" },
@@ -45,7 +45,7 @@ Una camisa, un zapato y una cama son **tres entidades** con **tres documentos de
 
 ```json
 {
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "cama-nordica",
   "dimensions": "cama",
   "defaults": { "titulo": "Cama nórdica 2 plazas", "precio": 289990, "stock": 5, "galeria": ["gris-1.jpg", "gris-2.jpg"] },
@@ -83,7 +83,7 @@ En la entidad los valores van sueltos. JSON Variants los junta en una lista:
 
 ```json
 {
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "hamburguesa-clasica",
   "dimensions": "hamburguesa",
   "defaults": { "precio_base": 6990, "factor_precio": 1, "precio_extras": 0, "iva": 0.19 },

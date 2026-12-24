@@ -117,7 +117,7 @@ Proceso 1, la entidad (extracto):
 
 ```json
 {
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "polera-basica",
   "dimensions": "ropa",
   "defaults": { "precio": 9990, "titulo": "polera-basica-titulo-blanco" },
@@ -133,7 +133,7 @@ Proceso 2, las traducciones como documento JSON Variants:
 
 ```json
 {
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "polera-basica-i18n",
   "dimensions": "locale",
   "defaults": {

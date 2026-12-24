@@ -1,6 +1,6 @@
 # Cómo crear un documento JSON Variants
 
-Esta guía arma, paso a paso, los dos documentos de JSON Variants: primero las **dimensiones** (`override/dimensions`), que definen qué se puede elegir, y después la **entidad** (`override/entity`), que guarda los datos y sus variaciones.
+Esta guía arma, paso a paso, los dos documentos de JSON Variants: primero las **dimensiones** (`json-variants/dimensions`), que definen qué se puede elegir, y después la **entidad** (`json-variants/entity`), que guarda los datos y sus variaciones.
 
 El ejemplo es una taza que se vende en dos colores y dos tamaños.
 
@@ -27,12 +27,12 @@ El paso es opcional. `$schema` no cambia cómo se resuelve una variación, y un 
 
 ### 2.1 Identifica el documento
 
-Agrega `kind` con el valor `override/dimensions` y un `id`. El `id` es una clave: letras, dígitos, guiones y guiones bajos, sin espacios ni tildes. `label` y `description` son opcionales y sirven para personas.
+Agrega `kind` con el valor `json-variants/dimensions` y un `id`. El `id` es una clave: letras, dígitos, guiones y guiones bajos, sin espacios ni tildes. `label` y `description` son opcionales y sirven para personas.
 
 ```json
 {
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "tazas",
   "label": "Tazas con color y tamaño"
 }
@@ -51,7 +51,7 @@ Cada dimensión es una forma en que el producto puede variar. Para cada una defi
 ```json
 {
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "tazas",
   "label": "Tazas con color y tamaño",
   "dimensions": [
@@ -105,12 +105,12 @@ La segunda no lleva `min`, `max` ni `options`: no se elige y no aparece en los f
 
 ### 3.1 Identifica la entidad y sus dimensiones
 
-Igual que en el paso 1, puedes declarar `$schema`, ahora con el schema de entidad. Después agrega `kind: "override/entity"`, el `id` de la entidad y, en `dimensions`, el `id` del documento del paso 2.
+Igual que en el paso 1, puedes declarar `$schema`, ahora con el schema de entidad. Después agrega `kind: "json-variants/entity"`, el `id` de la entidad y, en `dimensions`, el `id` del documento del paso 2.
 
 ```json
 {
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "taza-logo",
   "dimensions": "tazas"
 }
@@ -146,7 +146,7 @@ El documento completo:
 ```json
 {
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "taza-logo",
   "dimensions": "tazas",
   "defaults": {

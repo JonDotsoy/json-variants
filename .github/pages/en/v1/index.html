@@ -61,9 +61,9 @@
         <dl class="spec-meta">
           <dt>Version</dt><dd>1</dd>
           <dt>Status</dt><dd>Working draft, in use</dd>
-          <dt>Document types</dt><dd><code>override/dimensions</code>, <code>override/entity</code></dd>
+          <dt>Document types</dt><dd><code>json-variants/dimensions</code>, <code>json-variants/entity</code></dd>
           <dt>Schemas</dt><dd><a href="../../v1/schemas/dimensions.schema.json"><code>dimensions.schema.json</code></a>, <a href="../../v1/schemas/entity.schema.json"><code>entity.schema.json</code></a></dd>
-          <dt>Reference implementation</dt><dd><a href="../#json-variants">json-variants</a> (formerly <code>override.js</code>; from version 0.2.0; up to 0.1.x it implements a previous definition, with <code>override/behavior</code>)</dd>
+          <dt>Reference implementation</dt><dd><a href="../#json-variants">json-variants</a> (from version 0.3.0; formerly <code>override.js</code>, whose versions use the <code>override/…</code> <code>kind</code> values)</dd>
         </dl>
         <p class="note">The <a href="../">documentation</a> explains the format with examples, use cases and a demo. This page sets the rules: what a valid document is and what result any implementation must deliver when it resolves a variation.</p>
       </section>
@@ -104,7 +104,7 @@
         <table>
           <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
           <tbody>
-            <tr><td><code>kind</code></td><td>Yes</td><td><span class="req">MUST</span> be <code>"override/dimensions"</code>.</td></tr>
+            <tr><td><code>kind</code></td><td>Yes</td><td><span class="req">MUST</span> be <code>"json-variants/dimensions"</code>.</td></tr>
             <tr><td><code>id</code></td><td>Yes</td><td>Key of the document.</td></tr>
             <tr><td><code>label</code>, <code>description</code></td><td>No</td><td>Text for people. They do not affect resolution.</td></tr>
             <tr><td><code>$schema</code></td><td>No</td><td>Text. It does not affect resolution.</td></tr>
@@ -169,7 +169,7 @@
         <table>
           <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
           <tbody>
-            <tr><td><code>kind</code></td><td>Yes</td><td><span class="req">MUST</span> be <code>"override/entity"</code>.</td></tr>
+            <tr><td><code>kind</code></td><td>Yes</td><td><span class="req">MUST</span> be <code>"json-variants/entity"</code>.</td></tr>
             <tr><td><code>id</code></td><td>Yes</td><td>Key of the entity.</td></tr>
             <tr><td><code>dimensions</code></td><td>No</td><td>The <code>id</code> of the dimensions document. Without this field, every property is overwritten and the selection is used as given.</td></tr>
             <tr><td><code>$schema</code></td><td>No</td><td>Text. It does not affect resolution.</td></tr>
@@ -292,7 +292,7 @@ for k in push:
         <h2>Annex A. Example (informative)</h2>
         <p>Dimensions. <code>size</code>, <code>country</code> and <code>extras</code> are chosen; <code>extras_price</code> only declares its operation:</p>
         <pre><code>{
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "burger",
   "dimensions": [
     { "key": "size", "label": "Size", "min": 1, "max": 1, "default": ["single"],
@@ -306,7 +306,7 @@ for k in push:
 }</code></pre>
         <p>Entity. Each part of the price is a property, and the tax is kept out of the base price:</p>
         <pre><code>{
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "classic-burger",
   "dimensions": "burger",
   "defaults": { "base_price": 6990, "price_factor": 1, "extras_price": 0, "vat": 0.19 },

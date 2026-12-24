@@ -7,12 +7,12 @@ import { override } from "../src/json-variants.ts";
 /** Documento con una dimensión de `type`, y una entidad que cambia `t` según el `when`. */
 function setup(type: string, option: string, when: string) {
   const doc: any = {
-    kind: "override/dimensions",
+    kind: "json-variants/dimensions",
     id: "fechas",
     dimensions: [{ key: "f", type, min: 1, max: 1, options: [{ value: option }] }],
   };
   const entity: any = {
-    kind: "override/entity",
+    kind: "json-variants/entity",
     id: "e",
     dimensions: "fechas",
     defaults: { t: "defecto" },

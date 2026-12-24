@@ -61,9 +61,9 @@
         <dl class="spec-meta">
           <dt>Versión</dt><dd>1</dd>
           <dt>Estado</dt><dd>Borrador en uso</dd>
-          <dt>Tipos de documento</dt><dd><code>override/dimensions</code>, <code>override/entity</code></dd>
+          <dt>Tipos de documento</dt><dd><code>json-variants/dimensions</code>, <code>json-variants/entity</code></dd>
           <dt>Schemas</dt><dd><a href="../../v1/schemas/dimensions.schema.json"><code>dimensions.schema.json</code></a>, <a href="../../v1/schemas/entity.schema.json"><code>entity.schema.json</code></a></dd>
-          <dt>Implementación de referencia</dt><dd><a href="../#json-variants">json-variants</a> (antes <code>override.js</code>; desde la versión 0.2.0; hasta 0.1.x implementa una definición anterior, con <code>override/behavior</code>)</dd>
+          <dt>Implementación de referencia</dt><dd><a href="../#json-variants">json-variants</a> (desde la versión 0.3.0; antes <code>override.js</code>, cuyas versiones usan los <code>kind</code> <code>override/…</code>)</dd>
         </dl>
         <p class="note">La <a href="../">documentación</a> explica el formato con ejemplos, casos de uso y una demo. Esta página fija las reglas: qué es un documento válido y qué resultado debe entregar cualquier implementación al resolver una variación.</p>
       </section>
@@ -104,7 +104,7 @@
         <table>
           <thead><tr><th>Campo</th><th>Requerido</th><th>Regla</th></tr></thead>
           <tbody>
-            <tr><td><code>kind</code></td><td>Sí</td><td><span class="req">DEBE</span> ser <code>"override/dimensions"</code>.</td></tr>
+            <tr><td><code>kind</code></td><td>Sí</td><td><span class="req">DEBE</span> ser <code>"json-variants/dimensions"</code>.</td></tr>
             <tr><td><code>id</code></td><td>Sí</td><td>Clave del documento.</td></tr>
             <tr><td><code>label</code>, <code>description</code></td><td>No</td><td>Texto para personas. No afectan la resolución.</td></tr>
             <tr><td><code>$schema</code></td><td>No</td><td>Texto. No afecta la resolución.</td></tr>
@@ -169,7 +169,7 @@
         <table>
           <thead><tr><th>Campo</th><th>Requerido</th><th>Regla</th></tr></thead>
           <tbody>
-            <tr><td><code>kind</code></td><td>Sí</td><td><span class="req">DEBE</span> ser <code>"override/entity"</code>.</td></tr>
+            <tr><td><code>kind</code></td><td>Sí</td><td><span class="req">DEBE</span> ser <code>"json-variants/entity"</code>.</td></tr>
             <tr><td><code>id</code></td><td>Sí</td><td>Clave de la entidad.</td></tr>
             <tr><td><code>dimensions</code></td><td>No</td><td>El <code>id</code> del documento de dimensiones. Sin este campo, todas las propiedades se sobrescriben y la selección se usa tal como llega.</td></tr>
             <tr><td><code>$schema</code></td><td>No</td><td>Texto. No afecta la resolución.</td></tr>
@@ -292,7 +292,7 @@ for k in push:
         <h2>Anexo A. Ejemplo (informativo)</h2>
         <p>Dimensiones. <code>tamano</code>, <code>country</code> y <code>extras</code> se eligen; <code>precio_extras</code> solo declara su operación:</p>
         <pre><code>{
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "hamburguesa",
   "dimensions": [
     { "key": "tamano", "label": "Tamaño", "min": 1, "max": 1, "default": ["simple"],
@@ -306,7 +306,7 @@ for k in push:
 }</code></pre>
         <p>Entidad. Cada parte del precio es una propiedad, y el impuesto va fuera del precio base:</p>
         <pre><code>{
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "hamburguesa-clasica",
   "dimensions": "hamburguesa",
   "defaults": { "precio_base": 6990, "factor_precio": 1, "precio_extras": 0, "iva": 0.19 },

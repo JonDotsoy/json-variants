@@ -1,4 +1,4 @@
-// json-variants: resuelve una entidad override/entity con su documento override/dimensions
+// json-variants: resuelve una entidad json-variants/entity con su documento json-variants/dimensions
 // siguiendo el algoritmo de la sección 8 del estándar v1.
 
 import { matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
@@ -45,9 +45,9 @@ export interface PropertyDimension {
 
 export type Dimension = SelectionDimension | PropertyDimension;
 
-/** Documento `override/dimensions`. */
+/** Documento `json-variants/dimensions`. */
 export interface Dimensions {
-  kind: "override/dimensions";
+  kind: "json-variants/dimensions";
   id: string;
   label?: string;
   description?: string;
@@ -59,9 +59,9 @@ export interface OverrideRule {
   values: Record<string, unknown>;
 }
 
-/** Documento `override/entity`. */
+/** Documento `json-variants/entity`. */
 export interface Entity {
-  kind: "override/entity";
+  kind: "json-variants/entity";
   id: string;
   /** `id` del documento de dimensiones. Sin este campo, todo se sobrescribe. */
   dimensions?: string;
@@ -170,8 +170,14 @@ function completeSelection(dimensions: SelectionDimension[], picked: Selection, 
  * una propiedad con `push` se sobrescribiría y el resultado sería incorrecto.
  */
 function dimensionsOf(entity: Entity, doc: Dimensions | null | undefined): Dimension[] | null {
+  for (const d of [entity, doc]) {
+    const kind: string = d?.kind ?? "";
+    if (kind.startsWith("override/")) {
+      throw new Error(`${d!.id}: el kind «${kind}» ya no existe: usa «${kind.replace("override/", "json-variants/")}»`);
+    }
+  }
   if ("behavior" in entity) {
-    throw new Error(`la entidad ${entity.id} usa «behavior», que ya no existe: declara «dimensions» con un documento override/dimensions`);
+    throw new Error(`la entidad ${entity.id} usa «behavior», que ya no existe: declara «dimensions» con un documento json-variants/dimensions`);
   }
   if (entity.dimensions === undefined) return null;
   if (!doc) throw new Error(`la entidad ${entity.id} necesita el documento de dimensiones ${entity.dimensions}`);
