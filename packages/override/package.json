@@ -29,7 +29,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JonDotsoy/override.git",
+    "url": "git+https://github.com/JonDotsoy/json-variants.git",
     "directory": "packages/override"
   },
   "publishConfig": {
@@ -50,8 +50,8 @@
     "catalog",
     "semver"
   ],
-  "homepage": "https://jondotsoy.github.io/override/",
+  "homepage": "https://jondotsoy.github.io/json-variants/",
   "bugs": {
-    "url": "https://github.com/JonDotsoy/override/issues"
+    "url": "https://github.com/JonDotsoy/json-variants/issues"
   }
 }

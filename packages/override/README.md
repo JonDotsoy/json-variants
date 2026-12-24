@@ -2,11 +2,11 @@
 
 > Antes se publicaba como `override.js`. Para migrar desde `override.js` 0.2.0, instala `json-variants`, cambia el import a `import { override } from "json-variants"` y, en tus documentos, cambia `kind: "override/dimensions"` por `"json-variants/dimensions"` y `"override/entity"` por `"json-variants/entity"`. `override()` rechaza los anteriores. La API y el resto de los documentos no cambian.
 
-Implementación de referencia del formato [JSON Variants](https://jondotsoy.github.io/override/): resuelve una entidad con variaciones (talla, color, extras, idioma…) a partir de dos documentos JSON: las dimensiones que se eligen y la entidad.
+Implementación de referencia del formato [JSON Variants](https://jondotsoy.github.io/json-variants/): resuelve una entidad con variaciones (talla, color, extras, idioma…) a partir de dos documentos JSON: las dimensiones que se eligen y la entidad.
 
-- Sitio y demo en vivo: <https://jondotsoy.github.io/override/>
-- Estándar normativo (v1): <https://jondotsoy.github.io/override/v1/>
-- Repositorio y especificación completa: <https://github.com/JonDotsoy/override>
+- Sitio y demo en vivo: <https://jondotsoy.github.io/json-variants/>
+- Estándar normativo (v1): <https://jondotsoy.github.io/json-variants/v1/>
+- Repositorio y especificación completa: <https://github.com/JonDotsoy/json-variants>
 
 ## Instalación
 
@@ -95,7 +95,7 @@ Una propiedad con `push` siempre es una lista en el resultado, también si no se
 function override(entity: Entity, dimensions?: Dimensions | null, picked?: Selection): OverrideResult;
 ```
 
-Resuelve una variación: aplica el [algoritmo de resolución](https://jondotsoy.github.io/override/v1/#resolucion) del estándar. No muta `entity` ni `dimensions`.
+Resuelve una variación: aplica el [algoritmo de resolución](https://jondotsoy.github.io/json-variants/v1/#resolucion) del estándar. No muta `entity` ni `dimensions`.
 
 **Parámetros**
 
@@ -128,7 +128,7 @@ El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) defin
 | `Error` | La entidad declara `dimensions` y falta el documento o su `id` es otro. |
 | `Error` | La entidad usa `behavior`, de la definición anterior. |
 
-json-variants no valida los documentos: para eso están los [JSON Schema](https://github.com/JonDotsoy/override/tree/develop/schemas).
+json-variants no valida los documentos: para eso están los [JSON Schema](https://github.com/JonDotsoy/json-variants/tree/develop/schemas).
 
 **Ejemplos**
 
@@ -187,7 +187,7 @@ Cada dimensión elige cómo se comparan sus valores con `type`. Una opción eleg
 
 Todos los matchers incluidos aceptan lógica en el pattern: `||` es OR y un espacio es AND (`es || en-US`, `>=06:00 <09:00`). Un texto que el matcher no entiende nunca coincide.
 
-**Documentación completa de cada type, con valores aceptados, sintaxis y ejemplos: [docs/matchers.md](https://github.com/JonDotsoy/override/blob/develop/docs/matchers.md).**
+**Documentación completa de cada type, con valores aceptados, sintaxis y ejemplos: [docs/matchers.md](https://github.com/JonDotsoy/json-variants/blob/develop/docs/matchers.md).**
 
 ```ts
 // una dimensión con un matcher propio

@@ -1,6 +1,6 @@
 # Consejos y límites
 
-Cuándo conviene dividir entidades, qué no debe hacer JSON Variants y dónde termina su alcance. Es la guía de uso que acompaña al [README](../README.md) y al [estándar v1](https://jondotsoy.github.io/override/v1/).
+Cuándo conviene dividir entidades, qué no debe hacer JSON Variants y dónde termina su alcance. Es la guía de uso que acompaña al [README](../README.md) y al [estándar v1](https://jondotsoy.github.io/json-variants/v1/).
 
 ## Límites
 
@@ -92,7 +92,7 @@ const total = neto * (1 + v.iva); // 15203.65
 - **La tasa puede variar por país.** Una dimensión `country` que sobrescribe `iva` (0,19 en Chile, 0,21 en Argentina) basta para una entidad. Si la misma tasa vale para todo el catálogo, es mejor que la aplique un componente de impuestos y no repetirla en cada entidad.
 - **Descuentos por cupón y despacho van fuera.** Dependen del cliente o del momento, no del ítem.
 
-La [demo del restaurante](https://jondotsoy.github.io/override/#caso-restaurante) muestra el resultado de JSON Variants y, aparte, el cálculo de la aplicación.
+La [demo del restaurante](https://jondotsoy.github.io/json-variants/#caso-restaurante) muestra el resultado de JSON Variants y, aparte, el cálculo de la aplicación.
 
 ### Usa `push` para lo que se acumula
 

@@ -13,7 +13,7 @@
 
 Este repositorio contiene la introducción al formato (este documento), su [JSON Schema](./schemas) y [ejemplos](./examples) que se validan con tests. Cualquier sistema, en cualquier lenguaje, puede leer y escribir documentos override siguiendo estas reglas.
 
-> **La especificación normativa es el [estándar v1](https://jondotsoy.github.io/override/v1/).** Si este README y el estándar difieren, manda el estándar. Este documento lo presenta con ejemplos y consejos, y la [página de documentación](https://jondotsoy.github.io/override/) suma demos interactivas.
+> **La especificación normativa es el [estándar v1](https://jondotsoy.github.io/json-variants/v1/).** Si este README y el estándar difieren, manda el estándar. Este documento lo presenta con ejemplos y consejos, y la [página de documentación](https://jondotsoy.github.io/json-variants/) suma demos interactivas.
 
 ## Inicio rápido
 
@@ -201,7 +201,7 @@ Schema: [`schemas/dimensions.schema.json`](./schemas/dimensions.schema.json)
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
+  "$schema": "https://jondotsoy.github.io/json-variants/v1/schemas/dimensions.schema.json",
   "kind": "json-variants/dimensions",
   "id": "hamburguesa",
   "label": "Hamburguesas",
@@ -222,14 +222,14 @@ Schema: [`schemas/dimensions.schema.json`](./schemas/dimensions.schema.json)
 }
 ```
 
-La especificación completa de cada campo está en [el estándar v1, sección 4](https://jondotsoy.github.io/override/es/v1/#comportamiento). En resumen, cada elemento de `dimensions[]` es de uno de dos tipos:
+La especificación completa de cada campo está en [el estándar v1, sección 4](https://jondotsoy.github.io/json-variants/es/v1/#comportamiento). En resumen, cada elemento de `dimensions[]` es de uno de dos tipos:
 
 - **Con `options`, se elige.** Lleva `key`, `label`, `min`/`max` (cuántas opciones se eligen), `options[]` y, si quieres, `default`. Es lo que se muestra en el formulario y lo que usan los `when`.
 - **Con `operation`, declara cómo se combina una propiedad.** Su `key` es el nombre de la propiedad. No se elige, así que no lleva `min`, `max` ni `options`, y los formularios la ignoran.
 
 ### Operaciones
 
-Una propiedad se sobrescribe, salvo que se declare otra cosa. Hay solo dos [operaciones](https://jondotsoy.github.io/override/es/v1/#operaciones):
+Una propiedad se sobrescribe, salvo que se declare otra cosa. Hay solo dos [operaciones](https://jondotsoy.github.io/json-variants/es/v1/#operaciones):
 
 | `operation` | Qué hace |
 | --- | --- |
@@ -244,7 +244,7 @@ Schema: [`schemas/entity.schema.json`](./schemas/entity.schema.json)
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
+  "$schema": "https://jondotsoy.github.io/json-variants/v1/schemas/entity.schema.json",
   "kind": "json-variants/entity",
   "id": "polera-basica",
   "dimensions": "ropa",
@@ -257,11 +257,11 @@ Schema: [`schemas/entity.schema.json`](./schemas/entity.schema.json)
 }
 ```
 
-La especificación completa está en [el estándar v1, sección 6](https://jondotsoy.github.io/override/es/v1/#entidad). En resumen: `defaults` da el valor de partida de cada clave y `overrides[]` lista reglas `when` → `values`. `dimensions` nombra el documento de dimensiones; es opcional, y sin él todo se sobrescribe. Un override se cumple si todas las opciones de su `when` están elegidas, y solo cambia las claves que aparecen en `values`.
+La especificación completa está en [el estándar v1, sección 6](https://jondotsoy.github.io/json-variants/es/v1/#entidad). En resumen: `defaults` da el valor de partida de cada clave y `overrides[]` lista reglas `when` → `values`. `dimensions` nombra el documento de dimensiones; es opcional, y sin él todo se sobrescribe. Un override se cumple si todas las opciones de su `when` están elegidas, y solo cambia las claves que aparecen en `values`.
 
 ### Valores
 
-**El formato no define el valor de cada propiedad.** Un valor puede ser cualquier valor JSON (número, texto, objeto, lista…) y su significado lo decide la plataforma que consume el documento. La única restricción es que un override no cambia el tipo que la propiedad tiene en `defaults` (salvo `null` y las propiedades con `push`), ver [Valores](https://jondotsoy.github.io/override/es/v1/#valores).
+**El formato no define el valor de cada propiedad.** Un valor puede ser cualquier valor JSON (número, texto, objeto, lista…) y su significado lo decide la plataforma que consume el documento. La única restricción es que un override no cambia el tipo que la propiedad tiene en `defaults` (salvo `null` y las propiedades con `push`), ver [Valores](https://jondotsoy.github.io/json-variants/es/v1/#valores).
 
 ### Reglas de claves
 
@@ -269,11 +269,11 @@ Toda clave (`id`, `dimensions`, `key` de dimensión, `value` de opción, claves 
 
 ## Cómo se resuelve una variación
 
-Resolver una variación es calcular los valores finales de una entidad para unas opciones elegidas. Las entradas son tres: el documento de entidad, su documento de dimensiones y la selección (por ejemplo `{ "color": ["negro"], "talla": ["S"] }`). El algoritmo (pasos, fases y prioridad cuando coinciden muchos `when`, donde gana el más específico) está definido en [Resolución](https://jondotsoy.github.io/override/es/v1/#resolucion) y [Prioridad](https://jondotsoy.github.io/override/es/v1/#prioridad) del estándar v1.
+Resolver una variación es calcular los valores finales de una entidad para unas opciones elegidas. Las entradas son tres: el documento de entidad, su documento de dimensiones y la selección (por ejemplo `{ "color": ["negro"], "talla": ["S"] }`). El algoritmo (pasos, fases y prioridad cuando coinciden muchos `when`, donde gana el más específico) está definido en [Resolución](https://jondotsoy.github.io/json-variants/es/v1/#resolucion) y [Prioridad](https://jondotsoy.github.io/json-variants/es/v1/#prioridad) del estándar v1.
 
 ## Casos de uso
 
-Tres casos que el formato cubre bien. Cada uno tiene una demo interactiva en la [página de documentación](https://jondotsoy.github.io/override/#casos-de-uso) y el detalle con documentos de ejemplo en [docs/casos-de-uso.md](./docs/casos-de-uso.md).
+Tres casos que el formato cubre bien. Cada uno tiene una demo interactiva en la [página de documentación](https://jondotsoy.github.io/json-variants/#casos-de-uso) y el detalle con documentos de ejemplo en [docs/casos-de-uso.md](./docs/casos-de-uso.md).
 
 - **Sitio web con contenido por región, idioma y tema claro/oscuro.** Una portada se guarda una vez y tres dimensiones (`idioma`, `region`, `tema`) cambian textos, moneda y precio, y colores. Un override con varias condiciones cubre un cruce concreto, como español desde EE. UU.
 - **Galería de productos.** Una camisa, un zapato o una cama con distintos tamaños y colores son una entidad cada uno: el color cambia el tono y la galería de imágenes, y la talla o el tamaño cambian precio y stock.
@@ -350,7 +350,7 @@ Los dos documentos tienen su JSON Schema (draft 2020-12):
 - [`schemas/dimensions.schema.json`](./schemas/dimensions.schema.json): documentos `json-variants/dimensions`.
 - [`schemas/entity.schema.json`](./schemas/entity.schema.json): documentos `json-variants/entity`.
 
-Su `$id` incluye la versión del estándar: `https://jondotsoy.github.io/override/v1/schemas/<nombre>.schema.json`. Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor (ver [Cómo crear un documento JSON Variants](./docs/crear-un-documento.md#paso-1-opcional-declarar-schema)).
+Su `$id` incluye la versión del estándar: `https://jondotsoy.github.io/json-variants/v1/schemas/<nombre>.schema.json`. Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor (ver [Cómo crear un documento JSON Variants](./docs/crear-un-documento.md#paso-1-opcional-declarar-schema)).
 
 JSON Schema valida la forma de cada documento por separado. Hay reglas que relacionan campos o documentos entre sí y que un validador debe comprobar aparte:
 
@@ -362,7 +362,7 @@ JSON Schema valida la forma de cada documento por separado. Hay reglas que relac
 - Cada clave de `values`, y cada propiedad con `push`, existe en `defaults`.
 - Un override no cambia el tipo que la propiedad tiene en `defaults`, salvo `null` y las propiedades con `push`.
 
-El [estándar v1](https://jondotsoy.github.io/override/v1/) distingue su fuerza: son **DEBE** las claves únicas (dimensiones y opciones), que `when` use dimensiones con `options` y opciones existentes, que un override no cambie el tipo de una propiedad y que exista el documento que nombra `dimensions`; son **DEBERÍA** `min` ≤ `max` y que cada clave de `values` exista en `defaults`. Los tests de este repositorio comprueban todas.
+El [estándar v1](https://jondotsoy.github.io/json-variants/v1/) distingue su fuerza: son **DEBE** las claves únicas (dimensiones y opciones), que `when` use dimensiones con `options` y opciones existentes, que un override no cambie el tipo de una propiedad y que exista el documento que nombra `dimensions`; son **DEBERÍA** `min` ≤ `max` y que cada clave de `values` exista en `defaults`. Los tests de este repositorio comprueban todas.
 
 Los tests de este repositorio ([`packages/override/test/`](./packages/override/test)) comprueban el schema y estas reglas contra los ejemplos y contra documentos inválidos:
 
