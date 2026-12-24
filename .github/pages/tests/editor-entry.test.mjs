@@ -170,6 +170,24 @@ test("en la tarjeta, una dimensión con varias opciones respeta su máximo", asy
   assert.match(await b.page.textContent(".pv-choice-l"), /Extras: b/);
 });
 
+test("en Output, la tarjeta va antes del JSON", async () => {
+  await openEditor(b.page, srv.base, "/es/editor/?profile=shopify");
+  await tab(b.page, "output");
+  const top = async (sel) => (await b.page.locator(`#oe-p-output ${sel}`).first().boundingBox()).y;
+  assert.ok((await top(".pv-card")) < (await top("pre")));
+});
+
+test("los estilos y scripts del sitio llevan la versión del despliegue en la URL", async () => {
+  for (const path of ["/es/", "/es/editor/", "/en/compiler/"]) {
+    const html = await (await fetch(srv.base + path)).text();
+    const urls = [...html.matchAll(/(?:href|src)="(\.[^"]+\.(?:css|js)(?:\?[^"]*)?)"/g)].map((m) => m[1]);
+    assert.ok(urls.length >= 2, path);
+    const versions = new Set(urls.map((u) => u.match(/\?v=([0-9a-f]{10})$/)?.[1]));
+    assert.equal(versions.size, 1, `${path}: ${urls}`);
+    assert.ok(![...versions].includes(undefined), `${path}: ${urls}`);
+  }
+});
+
 test("la preview no aparece si no hay portada ni título", async () => {
   await openEditor(b.page, srv.base, withDocs(dimensionsDoc(), entityDoc({ defaults: { price: 10 }, overrides: [] })));
   await tab(b.page, "output");
