@@ -14,6 +14,7 @@
     <nav class="topnav">
       <a href="v1/">Standard v1</a>
       <a href="editor/">Editor</a>
+      <a href="compiler/">Table compiler</a>
       <a href="#json-variants">json-variants</a>
       <a href="https://www.npmjs.com/package/json-variants">npm</a>
       <a href="https://github.com/JonDotsoy/json-variants">GitHub</a>
@@ -45,10 +46,12 @@
         <p class="nav-title">Library</p>
         <a href="#json-variants">json-variants</a>
         <a href="#api">API</a>
+        <a href="#compilar">Compile a table</a>
         <a href="#matchers">Dimension types</a>
         <a href="#evaluador">Pattern evaluator</a>
         <p class="nav-title">Try it</p>
         <a href="#demo">Editor</a>
+        <a href="compiler/">Table compiler</a>
         <p class="nav-title">Resources</p>
         <a href="v1/">Standard v1</a>
         <a href="#recursos">Schemas and examples</a>
@@ -429,6 +432,43 @@ result.soldOut;      // true (stock 0)</code></pre>
         <p>A value can be any JSON, even an object of an app-specific type, for example <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. json-variants delivers it as is; with <code>push</code> it is appended whole to the list.</p>
       </section>
 
+      <section id="compilar">
+        <h2>Compile a table</h2>
+        <h3><code>compile(rows, dimensions, options?)</code></h3>
+        <p>Takes an Excel or CSV style table, with one row per variation, and reduces it to a single entity. The first parameter is the rows already converted to JSON and the second, the names of the columns that are dimensions. Resolving the entity with a row's options returns exactly that row's values.</p>
+        <p>Is your table in a file? Load it in the <a href="compiler/">table compiler</a>: drag an Excel or CSV file, pick the dimensions in the header and download the entity.</p>
+        <p><a class="button primary" href="compiler/">Open the compiler</a></p>
+<pre><code>import { compile, override } from "json-variants";
+
+const rows = [
+  { color: "white", size: "M",  price: 9990,  stock: 12, image: "white.jpg" },
+  { color: "white", size: "XL", price: 10990, stock: 12, image: "white.jpg" },
+  { color: "black",  size: "M",  price: 9990,  stock: 12, image: "black.jpg" },
+  { color: "black",  size: "XL", price: 10990, stock: 0,  image: "black.jpg" },
+];
+
+const entity = compile(rows, ["color", "size"], { id: "basic-tee" });
+// {
+//   kind: "json-variants/entity",
+//   id: "basic-tee",
+//   defaults: { price: 9990, stock: 12, image: "white.jpg" },
+//   overrides: [
+//     { when: { size: "XL" }, values: { price: 10990 } },
+//     { when: { color: "black" }, values: { image: "black.jpg" } },
+//     { when: { color: "black", size: "XL" }, values: { stock: 0 } },
+//   ],
+// }
+
+override(entity, null, { color: ["black"], size: ["XL"] }).values;
+// { price: 10990, stock: 0, image: "black.jpg" }</code></pre>
+        <ul>
+          <li><code>defaults</code> gets the most repeated value of each property and <code>overrides</code> only the differences.</li>
+          <li>An empty cell in a dimension means the row does not use that dimension. A missing property is <code>null</code>.</li>
+          <li>A combination that is <strong>not in the table</strong> also resolves, with the values the other rows share. If it is not for sale, add its row (for example, with <code>stock: 0</code>).</li>
+          <li>It throws <code>Error</code> if two rows contradict each other, if a dimension is not a column, or if a column or option is not a valid key (letters, digits, <code>-</code> and <code>_</code>).</li>
+        </ul>
+      </section>
+
       <section id="matchers">
         <h2>Dimension types (matchers)</h2>
         <p>A <strong>matcher</strong> decides whether what the person chose (<code>value</code>) satisfies what the document says (<code>pattern</code>: the value of an option or of a <code>when</code>). Each dimension picks its own with <code>type</code>; without <code>type</code> the comparison is exact.</p>
@@ -629,6 +669,7 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefix }] }, { sku: ["PO
           <li><a href="../v1/schemas/entity.schema.json"><code>schemas/entity.schema.json</code></a>: <code>json-variants/entity</code> documents.</li>
           <li><a href="../examples/dimensions/ropa.json"><code>examples/dimensions/ropa.json</code></a> and <a href="../examples/entities/polera-basica.json"><code>examples/entities/polera-basica.json</code></a>.</li>
           <li><a href="../examples/dimensions/hamburguesa.json"><code>examples/dimensions/hamburguesa.json</code></a> and <a href="../examples/entities/hamburguesa-clasica.json"><code>examples/entities/hamburguesa-clasica.json</code></a>.</li>
+          <li><a href="../examples/tables/burton-boots.csv"><code>examples/tables/burton-boots.csv</code></a>: a table with the variants of a Shopify product, for the <a href="compiler/">table compiler</a>.</li>
           <li><a href="v1/">Standard v1</a>: the normative specification of the format.</li>
           <li><a href="https://github.com/JonDotsoy/json-variants#readme">Full guide in the README</a> (in Spanish).</li>
         </ul>

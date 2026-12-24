@@ -2,6 +2,8 @@
 
 Esta guía arma, paso a paso, los dos documentos de JSON Variants: primero las **dimensiones** (`json-variants/dimensions`), que definen qué se puede elegir, y después la **entidad** (`json-variants/entity`), que guarda los datos y sus variaciones.
 
+Si ya tienes las variaciones en una tabla de Excel o CSV, no hace falta escribir la entidad a mano: [`compile`](../packages/override/README.md#compilerows-dimensions-options) la genera a partir de las filas.
+
 El ejemplo es una taza que se vende en dos colores y dos tamaños.
 
 ## Paso 1 (opcional): declarar `$schema`

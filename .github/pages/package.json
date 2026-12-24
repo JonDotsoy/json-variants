@@ -2,12 +2,15 @@
   "name": "json-variants-site",
   "private": true,
   "type": "module",
-  "description": "Componentes React del sitio de documentación (editor de JSON Variants y preview). Se compilan con bun en build.sh.",
+  "description": "Componentes React del sitio de documentación (editor, preview y compilador de tablas). Se compilan con bun en build.sh.",
   "dependencies": {
+    "papaparse": "^5.7.2",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "read-excel-file": "^9.3.32"
   },
   "devDependencies": {
+    "@types/papaparse": "^5.5.3",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "playwright": "1.63.0"

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compilador de tablas · JSON Variants</title>
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="es" href="../es/compiler/">
+  <link rel="alternate" hreflang="en" href="../en/compiler/">
+  <script>
+    // Elige el idioma según el navegador.
+    const lang = (navigator.languages?.[0] ?? navigator.language ?? "en").toLowerCase().startsWith("es") ? "es" : "en";
+    location.replace(`../${lang}/compiler/${location.search}${location.hash}`);
+  </script>
+</head>
+<body>
+  <p><a href="../es/compiler/">Español</a> · <a href="../en/compiler/">English</a></p>
+</body>
+</html>
