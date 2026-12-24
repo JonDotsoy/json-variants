@@ -1,5 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="Override">
-  <rect x="8" y="8" width="64" height="64" rx="14" fill="none" stroke="#12141A" stroke-width="6" opacity="0.35"/>
-  <rect x="24" y="24" width="64" height="64" rx="14" fill="none" stroke="#12141A" stroke-width="6" opacity="0.65"/>
-  <rect x="40" y="40" width="64" height="64" rx="14" fill="#3D5AFE"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="JSON Variants">
+  <rect width="112" height="112" rx="26" fill="#3D5AFE"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 22C27 22 27 28 27 36V45C27 52 23 56 17 56C23 56 27 60 27 67V76C27 84 27 90 36 90"/>
+    <path d="M76 22C85 22 85 28 85 36V45C85 52 89 56 95 56C89 56 85 60 85 67V76C85 84 85 90 76 90"/>
+  </g>
+  <g fill="#FFFFFF">
+    <rect x="42" y="29" width="28" height="13" rx="6.5" opacity="0.45"/>
+    <rect x="39" y="49" width="34" height="14" rx="7"/>
+    <rect x="42" y="70" width="28" height="13" rx="6.5" opacity="0.45"/>
+  </g>
 </svg>

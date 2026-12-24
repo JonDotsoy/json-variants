@@ -39,8 +39,8 @@ test("?dimensions= y ?entry= aceptan JSON en línea, y ?entity= es alias de ?ent
 });
 
 test("un documento con kind equivocado muestra un error", async () => {
-  await openEditor(b.page, srv.base, withDocs(dimensionsDoc({ kind: "override/entity" }), entityDoc()));
-  assert.match(await b.page.textContent(".editor-source.bad"), /override\/dimensions/);
+  await openEditor(b.page, srv.base, withDocs(dimensionsDoc({ kind: "json-variants/entity" }), entityDoc()));
+  assert.match(await b.page.textContent(".editor-source.bad"), /json-variants\/dimensions/);
 });
 
 test("los documentos de la definición anterior muestran qué cambió", async () => {

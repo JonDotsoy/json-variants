@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>override.json · Documentación</title>
-  <meta name="description" content="override.json es un formato sobre JSON para describir una entidad y todas sus variaciones. Documentación y editor con override.js.">
+  <title>JSON Variants · Documentación</title>
+  <meta name="description" content="JSON Variants es un formato sobre JSON para describir una entidad y todas sus variaciones. Documentación y editor con json-variants.">
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#inicio"><img src="../assets/logo-light.svg" alt="override.json" height="28"></a>
+    <a class="brand" href="#inicio"><img src="../assets/logo-light.svg" alt="JSON Variants" height="28"></a>
     <nav class="topnav">
       <a href="v1/">Estándar v1</a>
       <a href="editor/">Editor</a>
-      <a href="#overridejs">override.js</a>
-      <a href="https://www.npmjs.com/package/override.js">npm</a>
+      <a href="#json-variants">json-variants</a>
+      <a href="https://www.npmjs.com/package/json-variants">npm</a>
       <a href="https://github.com/JonDotsoy/override">GitHub</a>
       <a class="lang" href="../en/" hreflang="en" lang="en">English</a>
     </nav>
@@ -43,7 +43,7 @@
         <a href="#recomendaciones">Recomendaciones</a>
         <a href="#limites">Límites</a>
         <p class="nav-title">Librería</p>
-        <a href="#overridejs">override.js</a>
+        <a href="#json-variants">json-variants</a>
         <a href="#api">API</a>
         <a href="#matchers">Tipos de dimensión</a>
         <a href="#evaluador">Evaluador de patterns</a>
@@ -58,12 +58,12 @@
     <main class="content">
       <section id="inicio" class="hero">
         <p class="eyebrow">Especificación</p>
-        <h1>override.json</h1>
-        <p class="lead"><strong>override.json es un formato.</strong> Define cómo describir, sobre objetos JSON, una entidad y todas sus variaciones: una polera con colores y tallas, una hamburguesa con tamaños y extras, un artículo en varios idiomas.</p>
+        <h1>JSON Variants</h1>
+        <p class="lead"><strong>JSON Variants es un formato.</strong> Define cómo describir, sobre objetos JSON, una entidad y todas sus variaciones: una polera con colores y tallas, una hamburguesa con tamaños y extras, un artículo en varios idiomas.</p>
         <p>En vez de guardar una fila por cada variante, guardas <strong>una entidad</strong> con sus valores por defecto y unas reglas que dicen qué cambia en cada variación. Lo que se puede elegir se define aparte, en un documento reutilizable.</p>
         <div class="hero-actions">
           <a class="button primary" href="editor/">Abrir el editor</a>
-          <a class="button" href="https://www.npmjs.com/package/override.js">Instalar desde npm: <code>npm i override.js</code></a>
+          <a class="button" href="https://www.npmjs.com/package/json-variants">Instalar desde npm: <code>npm i json-variants</code></a>
           <a class="button" href="https://github.com/JonDotsoy/override">Ver en GitHub</a>
         </div>
         <div class="compare">
@@ -72,7 +72,7 @@
             <p><code>polera-blanco-S</code>, <code>polera-blanco-M</code>, <code>polera-negro-S</code>… 3 colores × 5 tallas = <strong>15 filas</strong>, con precio, título e imagen repetidos.</p>
           </div>
           <div>
-            <h3>Modelo override</h3>
+            <h3>Modelo JSON Variants</h3>
             <p><strong>1 fila</strong>: <code>polera-basica</code>. Sus valores por defecto y lo que cambia con cada talla o color están en un solo documento de entidad.</p>
           </div>
         </div>
@@ -98,12 +98,12 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
         <p>El formato separa dos responsabilidades en dos documentos JSON:</p>
         <div class="cards two">
           <div class="card">
-            <p class="tag">kind: override/dimensions</p>
+            <p class="tag">kind: json-variants/dimensions</p>
             <h3>Dimensiones</h3>
             <p>Qué se puede elegir: dimensiones, opciones, mínimos y máximos. Define el formulario. <strong>Se reutiliza</strong> en muchas entidades.</p>
           </div>
           <div class="card">
-            <p class="tag">kind: override/entity</p>
+            <p class="tag">kind: json-variants/entity</p>
             <h3>Entidad</h3>
             <p>Los datos: valores por defecto y overrides (<code>when</code> → <code>values</code>). <strong>Sin lógica</strong>. Una por cada objeto real.</p>
           </div>
@@ -124,7 +124,7 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
         <h2>Documento de dimensiones</h2>
         <p>Cada elemento de <code>dimensions</code> es de uno de dos tipos: con <code>options</code> es algo que <strong>se elige</strong>; con <code>operation</code> declara <strong>cómo se combina una propiedad</strong>.</p>
 <pre><code>{
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "hamburguesa",
   "label": "Hamburguesas",
   "dimensions": [
@@ -174,7 +174,7 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
         <h2>Documento de entidad</h2>
         <p>Guarda los valores por defecto y solo lo que cambia en cada variación. Nombra su documento de dimensiones con <code>dimensions</code>.</p>
 <pre><code>{
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "polera-basica",
   "dimensions": "ropa",
   "defaults": { "titulo": "Polera básica blanca", "precio": 9990, "stock": 12 },
@@ -231,10 +231,10 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
         <p class="note">El <code>v1</code> del <code>$id</code> es la versión del estándar. <code>$schema</code> no cambia cómo se resuelve una variación: un documento sin él es igual de válido.</p>
 
         <h3 id="crear-comportamiento">Paso 2: crear las dimensiones</h3>
-        <p>Agrega <code>kind: "override/dimensions"</code>, un <code>id</code> y las dimensiones. Cada dimensión lleva su <code>key</code>, su <code>label</code>, <code>min</code>, <code>max</code>, <code>default</code> y sus <code>options</code>. Si alguna propiedad debe acumular valores, agrega además un elemento con su nombre y <a href="#operaciones"><code>"operation": "push"</code></a>; este ejemplo no lo necesita.</p>
+        <p>Agrega <code>kind: "json-variants/dimensions"</code>, un <code>id</code> y las dimensiones. Cada dimensión lleva su <code>key</code>, su <code>label</code>, <code>min</code>, <code>max</code>, <code>default</code> y sus <code>options</code>. Si alguna propiedad debe acumular valores, agrega además un elemento con su nombre y <a href="#operaciones"><code>"operation": "push"</code></a>; este ejemplo no lo necesita.</p>
 <pre><code>{
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "tazas",
   "label": "Tazas con color y tamaño",
   "dimensions": [
@@ -259,10 +259,10 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
         <p>Revisa lo que el schema no alcanza a comprobar: <code>min</code> ≤ <code>max</code>, <code>default</code> solo usa opciones que existen, y ni las <code>key</code> ni los <code>value</code> se repiten.</p>
 
         <h3 id="crear-entidad">Paso 3: crear la entidad</h3>
-        <p>Agrega <code>kind: "override/entity"</code>, su <code>id</code> y, en <code>dimensions</code>, el <code>id</code> del paso 2. <code>defaults</code> es la variación de partida y define qué claves existen; cada override dice cuándo (<code>when</code>) y qué cambia (<code>values</code>).</p>
+        <p>Agrega <code>kind: "json-variants/entity"</code>, su <code>id</code> y, en <code>dimensions</code>, el <code>id</code> del paso 2. <code>defaults</code> es la variación de partida y define qué claves existen; cada override dice cuándo (<code>when</code>) y qué cambia (<code>values</code>).</p>
 <pre><code>{
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "taza-logo",
   "dimensions": "tazas",
   "defaults": {
@@ -293,9 +293,9 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
 
       <section id="casos-de-uso">
         <h2>Casos de uso</h2>
-        <p>El formato sirve para cualquier ítem que tenga variaciones. Estos tres casos muestran cómo se ve en la práctica; cada uno tiene una demo que resuelve los documentos en vivo con override.js, y puedes abrir los JSON bajo cada una.</p>
+        <p>El formato sirve para cualquier ítem que tenga variaciones. Estos tres casos muestran cómo se ve en la práctica; cada uno tiene una demo que resuelve los documentos en vivo con json-variants, y puedes abrir los JSON bajo cada una.</p>
         <table>
-          <thead><tr><th>Caso</th><th>Dimensiones</th><th>Qué aporta override</th></tr></thead>
+          <thead><tr><th>Caso</th><th>Dimensiones</th><th>Qué aporta JSON Variants</th></tr></thead>
           <tbody>
             <tr><td><a href="#caso-sitio">Sitio web</a></td><td>región, idioma, tema claro/oscuro</td><td>Un solo contenido; cada variante declara solo lo que cambia.</td></tr>
             <tr><td><a href="#caso-galeria">Galería de productos</a></td><td>color, talla o tamaño</td><td>Precio, stock e imágenes por variación, sin una fila por combinación.</td></tr>
@@ -306,7 +306,7 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
 
       <section id="caso-sitio">
         <h3>Sitio web que varía por región, idioma y tema</h3>
-        <p>Una portada se guarda una vez. <code>idioma</code> cambia los textos, <code>region</code> cambia la moneda, el precio y el banner, y <code>tema</code> cambia los colores. Las dimensiones se cruzan: un override con <code>{ "region": "us", "idioma": "es" }</code> cubre solo a quien lee en español desde EE. UU. La dimensión <code>idioma</code> usa <code>type: "locale"</code>, una <a href="#matchers">extensión de override.js</a>.</p>
+        <p>Una portada se guarda una vez. <code>idioma</code> cambia los textos, <code>region</code> cambia la moneda, el precio y el banner, y <code>tema</code> cambia los colores. Las dimensiones se cruzan: un override con <code>{ "region": "us", "idioma": "es" }</code> cubre solo a quien lee en español desde EE. UU. La dimensión <code>idioma</code> usa <code>type: "locale"</code>, una <a href="#matchers">extensión de json-variants</a>.</p>
         <div class="uc" id="uc-site"></div>
       </section>
 
@@ -318,7 +318,7 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
 
       <section id="caso-restaurante">
         <h3>Restaurante con una hamburguesa personalizable</h3>
-        <p>Los ingredientes <strong>entran</strong> con la dimensión <code>extras</code>: cada uno agrega su valor a <code>precio_extras</code>, que declara <code>push</code>. <strong>Salen</strong> con <code>sin</code>, que no cambia valores y viaja en la selección. El tamaño <code>doble</code> sobrescribe <code>factor_precio</code> y el país sobrescribe <code>iva</code> (19 % en Chile, 21 % en Argentina). override.json entrega las partes y <a href="#calculos">la aplicación calcula</a>: base × factor + extras, y sobre eso el IVA.</p>
+        <p>Los ingredientes <strong>entran</strong> con la dimensión <code>extras</code>: cada uno agrega su valor a <code>precio_extras</code>, que declara <code>push</code>. <strong>Salen</strong> con <code>sin</code>, que no cambia valores y viaja en la selección. El tamaño <code>doble</code> sobrescribe <code>factor_precio</code> y el país sobrescribe <code>iva</code> (19 % en Chile, 21 % en Argentina). JSON Variants entrega las partes y <a href="#calculos">la aplicación calcula</a>: base × factor + extras, y sobre eso el IVA.</p>
         <div class="uc" id="uc-burger"></div>
       </section>
 
@@ -348,12 +348,12 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
           <li><strong>Acota las dimensiones.</strong> Cada dimensión nueva multiplica las combinaciones que alguien tiene que revisar. Mantén solo las que el cliente realmente elige o el negocio realmente necesita, con pocas opciones.</li>
           <li><strong>Piensa en quien edita.</strong> Para content authors y content editors, una entidad con muchos overrides cruzados es difícil de leer y fácil de romper. Muchas veces es mejor <strong>dividir que sobrepersonalizar</strong>.</li>
           <li><strong>No uses propiedades como interruptores de personalización.</strong> Un booleano como <code>mostrarBannerPromo</code> para que la app muestre un banner de promoción parece inofensivo, pero cada campaña o experimento suma otro, y una misma entrada puede terminar con cientos de propiedades. La entidad describe <em>qué es</em> el ítem; <em>cuándo y a quién</em> mostrarle algo es mejor resolverlo con un servicio de <strong>feature flags</strong>, un motor de campañas u otro componente que maneje ese contexto.</li>
-          <li><strong>Personaliza en el extremo, no en el origen.</strong> En una página web, una entidad puede personalizar sus textos, imágenes, fotos y galerías, pero no debería decidir <em>qué contenido</em> se muestra en el home. Esa composición es tarea de otra herramienta (el CMS que arma la página, un motor de recomendaciones o feature flags). override.json responde «¿cómo se ve este contenido?», no «¿qué contenido va aquí?».</li>
+          <li><strong>Personaliza en el extremo, no en el origen.</strong> En una página web, una entidad puede personalizar sus textos, imágenes, fotos y galerías, pero no debería decidir <em>qué contenido</em> se muestra en el home. Esa composición es tarea de otra herramienta (el CMS que arma la página, un motor de recomendaciones o feature flags). JSON Variants responde «¿cómo se ve este contenido?», no «¿qué contenido va aquí?».</li>
         </ul>
         <h3 id="calculos">Los cálculos los hace la aplicación</h3>
-        <p>override.json entrega los valores de la variación, no el precio final de una boleta. Guarda <strong>cada parte del cálculo en su propia propiedad</strong> y deja la fórmula en la aplicación, en una función que compartan el front y el back.</p>
+        <p>JSON Variants entrega los valores de la variación, no el precio final de una boleta. Guarda <strong>cada parte del cálculo en su propia propiedad</strong> y deja la fórmula en la aplicación, en una función que compartan el front y el back.</p>
         <div class="flow">
-          <div><p class="tag">override/entity</p>Hamburguesa + elecciones</div>
+          <div><p class="tag">json-variants/entity</p>Hamburguesa + elecciones</div>
           <span>→</span>
           <div><p class="tag">override()</p>Partes del precio<strong>6990 · 1.5 · [0, 1290, 790] · 0.21</strong></div>
           <span>→</span>
@@ -375,10 +375,10 @@ const total = neto * (1 + v.iva); // 15203.65</code></pre>
 
       <section id="limites">
         <h2>Límites</h2>
-        <p>override.json resuelve bien un problema concreto: un ítem con variaciones. Fuera de eso tiene límites que conviene conocer antes de adoptarlo.</p>
+        <p>JSON Variants resuelve bien un problema concreto: un ítem con variaciones. Fuera de eso tiene límites que conviene conocer antes de adoptarlo.</p>
         <h3>Del formato</h3>
         <ul>
-          <li><strong>Las condiciones son solo «y».</strong> No hay «o», negación ni comparaciones en <code>when</code>; se escribe un override por caso. Los <a href="#matchers">matchers</a> de override.js agregan patterns, pero son una extensión de la librería.</li>
+          <li><strong>Las condiciones son solo «y».</strong> No hay «o», negación ni comparaciones en <code>when</code>; se escribe un override por caso. Los <a href="#matchers">matchers</a> de json-variants agregan patterns, pero son una extensión de la librería.</li>
           <li><strong>Los valores no dependen de otros valores.</strong> Un override no puede calcular «costo + 30 %», ni sumar, ni leer otra clave. Entrega valores, y la aplicación hace las cuentas.</li>
           <li><strong>Las listas se reemplazan completas o solo crecen.</strong> Sin declarar nada se escribe la lista entera. Con <code>push</code> se agrega al final. No se puede quitar un elemento ni ponerlo en otra posición.</li>
           <li><strong>Las combinaciones específicas siguen costando.</strong> Cada excepción para un cruce concreto es un override más; con muchas dimensiones la entidad se vuelve difícil de revisar.</li>
@@ -394,12 +394,12 @@ const total = neto * (1 + v.iva); // 15203.65</code></pre>
         </ul>
       </section>
 
-      <section id="overridejs">
-        <h2>override.js</h2>
+      <section id="json-variants">
+        <h2>json-variants</h2>
         <p>La implementación de referencia del algoritmo, en TypeScript. Depende de <code>temporal-polyfill</code> y <code>semver</code> para los <a href="#matchers">tipos de dimensión</a>. Es la misma librería que usa el <a href="#demo">editor</a>.</p>
-<pre><code>npm install override.js</code></pre>
-        <p><a class="button primary" href="https://www.npmjs.com/package/override.js">Descargar override.js desde npm</a></p>
-<pre><code>import { override } from "override.js";
+<pre><code>npm install json-variants</code></pre>
+        <p><a class="button primary" href="https://www.npmjs.com/package/json-variants">Descargar json-variants desde npm</a></p>
+<pre><code>import { override } from "json-variants";
 
 const result = override(entity, dimensions, {
   color: ["negro"],
@@ -427,13 +427,13 @@ result.soldOut;       // true (stock 0)</code></pre>
         <p>El trace está activo por defecto. Para apagarlo (<code>trace</code> queda como <code>[]</code>) define <code>OVERRIDE_TRACE=0</code> (también <code>false</code>, <code>off</code> o <code>no</code>) como variable de ambiente, o en el navegador <code>globalThis.OVERRIDE_TRACE = false</code> antes de llamar a <code>override()</code>.</p>
         <p>Lanza <code>RangeError</code> si se eligen más opciones que el <code>max</code> de una dimensión, y <code>Error</code> si la entidad declara <code>dimensions</code> y falta ese documento o su <code>id</code> es otro. Si la entidad no lo declara, pasa <code>undefined</code> como segundo argumento.</p>
 
-        <p>Un valor puede ser cualquier JSON, incluso un objeto de un tipo propio de la app, por ejemplo <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. override.js lo entrega tal cual; con <code>push</code> se agrega entero a la lista.</p>
+        <p>Un valor puede ser cualquier JSON, incluso un objeto de un tipo propio de la app, por ejemplo <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. json-variants lo entrega tal cual; con <code>push</code> se agrega entero a la lista.</p>
       </section>
 
       <section id="matchers">
         <h2>Tipos de dimensión (matchers)</h2>
         <p>Un <strong>matcher</strong> decide si lo que eligió la persona (<code>value</code>) cumple lo que dice el documento (<code>pattern</code>: el valor de una opción o de un <code>when</code>). Cada dimensión elige el suyo con <code>type</code>; sin <code>type</code> la comparación es exacta.</p>
-        <p class="note"><strong>Es una extensión exclusiva de override.js, no parte del estándar.</strong> El formato solo define la comparación exacta. Además, el JSON Schema no declara <code>type</code> (<code>additionalProperties: false</code>), así que un documento que lo use no valida contra <code>schemas/dimensions.schema.json</code>.</p>
+        <p class="note"><strong>Es una extensión exclusiva de json-variants, no parte del estándar.</strong> El formato solo define la comparación exacta. Además, el JSON Schema no declara <code>type</code> (<code>additionalProperties: false</code>), así que un documento que lo use no valida contra <code>schemas/dimensions.schema.json</code>.</p>
 <pre><code>{ "key": "idioma", "type": "locale", "min": 1, "max": 1,
   "options": [{ "value": "es" }, { "value": "en" }] }
 
@@ -457,7 +457,7 @@ override(entity, dimensions, { idioma: ["es-CL"] }); // aplica el when: { idioma
             <tr><td><a href="#m-propio">una función</a></td><td>Lo que definas</td><td>texto</td><td>texto</td></tr>
           </tbody>
         </table>
-        <p>Los tipos de fecha y hora se apoyan en <a href="https://tc39.es/proposal-temporal/">Temporal</a> (vía <code>temporal-polyfill</code>) y <code>semver</code> en el paquete <code>semver</code>; ambos son dependencias de ejecución de override.js. Un texto que el matcher no entiende (valor o pattern) <strong>nunca coincide</strong>: no lanza error. Un <code>type</code> con un nombre que no existe sí lanza.</p>
+        <p>Los tipos de fecha y hora se apoyan en <a href="https://tc39.es/proposal-temporal/">Temporal</a> (vía <code>temporal-polyfill</code>) y <code>semver</code> en el paquete <code>semver</code>; ambos son dependencias de ejecución de json-variants. Un texto que el matcher no entiende (valor o pattern) <strong>nunca coincide</strong>: no lanza error. Un <code>type</code> con un nombre que no existe sí lanza.</p>
 
         <h3 id="m-logica">Lógica en el pattern</h3>
         <p>En todos los matchers incluidos (salvo <code>semver</code>, que trae la suya), <code>||</code> es OR y un espacio es AND; AND se evalúa antes que OR.</p>
@@ -592,7 +592,7 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["P
 
       <section id="evaluador">
         <h2>Evaluador de patterns</h2>
-        <p>Prueba un <a href="#matchers">matcher</a> sin escribir documentos: elige el tipo, escribe un <code>pattern</code> y un <code>value</code>, y mira si coinciden. Usa el mismo código de override.js que el editor. Al cambiar de tipo se cargan valores de ejemplo.</p>
+        <p>Prueba un <a href="#matchers">matcher</a> sin escribir documentos: elige el tipo, escribe un <code>pattern</code> y un <code>value</code>, y mira si coinciden. Usa el mismo código de json-variants que el editor. Al cambiar de tipo se cargan valores de ejemplo.</p>
         <form class="panel evaluator" id="pattern-eval" autocomplete="off">
           <div class="eval-grid">
             <label>Tipo <select id="eval-type" name="type"></select></label>
@@ -605,7 +605,7 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["P
 
       <section id="demo">
         <h2>Editor</h2>
-        <p>El <a href="editor/">editor de override.json</a> tiene su propia página. Define las propiedades y las dimensiones, edita la entrada en modo override eligiendo valores de las dimensiones, mira el resultado que calcula <code>override()</code> de <strong>override.js</strong> con una preview inferida del JSON, recorre la tabla de todas las variaciones y copia los dos documentos.</p>
+        <p>El <a href="editor/">editor de JSON Variants</a> tiene su propia página. Define las propiedades y las dimensiones, edita la entrada en modo override eligiendo valores de las dimensiones, mira el resultado que calcula <code>override()</code> de <strong>json-variants</strong> con una preview inferida del JSON, recorre la tabla de todas las variaciones y copia los dos documentos.</p>
         <p><a class="button primary" href="editor/">Abrir el editor</a></p>
         <p>Ejemplos: <a href="editor/?profile=hamburguesa">hamburguesa</a> · <a href="editor/?profile=polera">polera</a> · <a href="editor/?profile=poleron">polerón</a> · <a href="editor/?profile=vacio">documento vacío</a>.</p>
         <h3 id="editor-query">Abrir tus documentos con query params</h3>
@@ -613,8 +613,8 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["P
         <table>
           <thead><tr><th>Parámetro</th><th>Contenido</th></tr></thead>
           <tbody>
-            <tr><td><code>dimensions</code></td><td>Documento de dimensiones (<code>kind: override/dimensions</code>).</td></tr>
-            <tr><td><code>entry</code> (o <code>entity</code>)</td><td>Documento de entidad (<code>kind: override/entity</code>).</td></tr>
+            <tr><td><code>dimensions</code></td><td>Documento de dimensiones (<code>kind: json-variants/dimensions</code>).</td></tr>
+            <tr><td><code>entry</code> (o <code>entity</code>)</td><td>Documento de entidad (<code>kind: json-variants/entity</code>).</td></tr>
             <tr><td><code>profile</code></td><td>Ejemplo que se carga si no hay documentos: <code>hamburguesa</code>, <code>polera</code>, <code>poleron</code> o <code>vacio</code>.</td></tr>
           </tbody>
         </table>
@@ -626,8 +626,8 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["P
         <h2>Schemas y ejemplos</h2>
         <p>Los dos documentos tienen JSON Schema (draft 2020-12). Declara <code>$schema</code> en tus documentos para tener autocompletado y validación en el editor (ver <a href="#crear-schema">Crear un documento</a>).</p>
         <ul>
-          <li><a href="../v1/schemas/dimensions.schema.json"><code>schemas/dimensions.schema.json</code></a>: documentos <code>override/dimensions</code>.</li>
-          <li><a href="../v1/schemas/entity.schema.json"><code>schemas/entity.schema.json</code></a>: documentos <code>override/entity</code>.</li>
+          <li><a href="../v1/schemas/dimensions.schema.json"><code>schemas/dimensions.schema.json</code></a>: documentos <code>json-variants/dimensions</code>.</li>
+          <li><a href="../v1/schemas/entity.schema.json"><code>schemas/entity.schema.json</code></a>: documentos <code>json-variants/entity</code>.</li>
           <li><a href="../examples/dimensions/ropa.json"><code>examples/dimensions/ropa.json</code></a> y <a href="../examples/entities/polera-basica.json"><code>examples/entities/polera-basica.json</code></a>.</li>
           <li><a href="../examples/dimensions/hamburguesa.json"><code>examples/dimensions/hamburguesa.json</code></a> y <a href="../examples/entities/hamburguesa-clasica.json"><code>examples/entities/hamburguesa-clasica.json</code></a>.</li>
           <li><a href="v1/">Estándar v1</a>: la especificación normativa del formato.</li>
@@ -637,7 +637,7 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["P
 
       <footer class="footer">
         <img src="../assets/mark.svg" alt="" width="28" height="28">
-        <span>override.json · Licencia MIT · <a href="https://github.com/JonDotsoy/override">JonDotsoy/override</a></span>
+        <span>JSON Variants · Licencia MIT · <a href="https://github.com/JonDotsoy/override">JonDotsoy/override</a></span>
       </footer>
     </main>
   </div>

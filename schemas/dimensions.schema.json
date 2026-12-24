@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
-  "title": "override.json: documento de dimensiones",
+  "title": "JSON Variants: documento de dimensiones",
   "description": "Define qué se puede elegir (dimensiones con options) y qué propiedades agregan sus valores a una lista en vez de sobrescribirlos (dimensiones con operation). Es reutilizable entre muchas entidades.",
   "type": "object",
   "required": ["kind", "id", "dimensions"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
-    "kind": { "const": "override/dimensions" },
+    "kind": { "const": "json-variants/dimensions" },
     "id": {
       "$ref": "#/$defs/key",
       "description": "Identificador del documento. Las entidades lo referencian en su campo dimensions."

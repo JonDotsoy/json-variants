@@ -1,4 +1,4 @@
-// Vista previa inferida de un JSON de valores resueltos (el `values` de override.js).
+// Vista previa inferida de un JSON de valores resueltos (el `values` de json-variants).
 // Busca las claves por nombre: portada, título, descripción, precio, color, calorías y botón.
 // Si no encuentra ni portada ni título, no muestra nada.
 import { useState } from "react";

@@ -1,7 +1,7 @@
 // Lógica en el pattern de los matchers incluidos: `||` es OR y un espacio es AND (AND antes que OR).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { override } from "../src/override.ts";
+import { override } from "../src/json-variants.ts";
 import * as m from "../src/matchers.ts";
 
 const stgo = "2026-12-18T23:30:00-03:00[America/Santiago]";
@@ -62,8 +62,8 @@ test("lógica: bordes", () => {
 
 test("un matcher propio recibe el pattern tal cual", () => {
   const seen: string[] = [];
-  const b: any = { kind: "override/dimensions", id: "x", dimensions: [{ key: "k", min: 1, max: 1, options: [{ value: "a || b c" }], type: (p: string, v: string) => (seen.push(p), p === v) }] };
-  const e: any = { kind: "override/entity", id: "e", dimensions: "x", defaults: {} };
+  const b: any = { kind: "json-variants/dimensions", id: "x", dimensions: [{ key: "k", min: 1, max: 1, options: [{ value: "a || b c" }], type: (p: string, v: string) => (seen.push(p), p === v) }] };
+  const e: any = { kind: "json-variants/entity", id: "e", dimensions: "x", defaults: {} };
   override(e, b, { k: ["a || b c"] });
   assert.ok(seen.length > 0 && seen.every((p) => p === "a || b c"));
   const withLogic = m.withLogic((p, v) => p === v);
@@ -72,11 +72,11 @@ test("un matcher propio recibe el pattern tal cual", () => {
 
 test("override(): option y when con OR y AND, con picked en varios formatos", () => {
   const doc: any = {
-    kind: "override/dimensions", id: "f",
+    kind: "json-variants/dimensions", id: "f",
     dimensions: [{ key: "d", type: "PlainDate", min: 1, max: 1, options: [{ value: "2026 || 2027" }] }],
   };
   const entity: any = {
-    kind: "override/entity", id: "e", dimensions: "f", defaults: { t: "defecto" },
+    kind: "json-variants/entity", id: "e", dimensions: "f", defaults: { t: "defecto" },
     overrides: [
       { when: { d: "2026-12-24 || 2026-12-31" }, values: { t: "fiesta" } },
       { when: { d: ">=2026-07-01 <=2026-07-15" }, values: { t: "vacaciones" } },
@@ -93,8 +93,8 @@ test("override(): option y when con OR y AND, con picked en varios formatos", ()
   assert.equal(run("2026-12-25").values.t, "defecto");
   assert.equal(run("2028-01-01").complete, false, "fuera de las opciones");
 
-  const loc: any = { kind: "override/dimensions", id: "l", dimensions: [{ key: "i", type: "locale", min: 1, max: 1, options: [{ value: "es || en" }] }] };
-  const ent: any = { kind: "override/entity", id: "e", dimensions: "l", defaults: { t: "?" }, overrides: [{ when: { i: "es-MX || es-CL" }, values: { t: "latam" } }] };
+  const loc: any = { kind: "json-variants/dimensions", id: "l", dimensions: [{ key: "i", type: "locale", min: 1, max: 1, options: [{ value: "es || en" }] }] };
+  const ent: any = { kind: "json-variants/entity", id: "e", dimensions: "l", defaults: { t: "?" }, overrides: [{ when: { i: "es-MX || es-CL" }, values: { t: "latam" } }] };
   assert.equal(override(ent, loc, { i: ["es-CL"] }).values.t, "latam");
   assert.equal(override(ent, loc, { i: ["es-ES"] }).values.t, "?");
 });

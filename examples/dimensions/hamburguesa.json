@@ -1,6 +1,6 @@
 {
   "$schema": "../../schemas/dimensions.schema.json",
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "hamburguesa",
   "label": "Hamburguesas",
   "dimensions": [

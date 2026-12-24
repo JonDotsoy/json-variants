@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>override.json v1 · Standard</title>
-  <meta name="description" content="Normative specification of override.json, version 1: dimensions and entity documents, operations, resolution algorithm and conformance.">
+  <title>JSON Variants v1 · Standard</title>
+  <meta name="description" content="Normative specification of JSON Variants, version 1: dimensions and entity documents, operations, resolution algorithm and conformance.">
   <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../style.css">
   <style>
@@ -18,7 +18,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="../"><img src="../../assets/logo-light.svg" alt="override.json" height="28"></a>
+    <a class="brand" href="../"><img src="../../assets/logo-light.svg" alt="JSON Variants" height="28"></a>
     <nav class="topnav">
       <a href="../">Documentation</a>
       <a href="../#demo">Demo</a>
@@ -56,14 +56,14 @@
     <main class="content">
       <section id="estado" class="hero">
         <p class="eyebrow">Standard · version 1</p>
-        <h1>override.json v1</h1>
-        <p class="lead">This page is the normative specification of override.json, a format on top of JSON to describe an entity and all its variations with two documents: a <strong>dimensions</strong> document and an <strong>entity</strong> document.</p>
+        <h1>JSON Variants v1</h1>
+        <p class="lead">This page is the normative specification of JSON Variants, a format on top of JSON to describe an entity and all its variations with two documents: a <strong>dimensions</strong> document and an <strong>entity</strong> document.</p>
         <dl class="spec-meta">
           <dt>Version</dt><dd>1</dd>
           <dt>Status</dt><dd>Working draft, in use</dd>
-          <dt>Document types</dt><dd><code>override/dimensions</code>, <code>override/entity</code></dd>
+          <dt>Document types</dt><dd><code>json-variants/dimensions</code>, <code>json-variants/entity</code></dd>
           <dt>Schemas</dt><dd><a href="../../v1/schemas/dimensions.schema.json"><code>dimensions.schema.json</code></a>, <a href="../../v1/schemas/entity.schema.json"><code>entity.schema.json</code></a></dd>
-          <dt>Reference implementation</dt><dd><a href="../#overridejs">override.js</a> (from version 0.2.0; up to 0.1.x it implements a previous definition, with <code>override/behavior</code>)</dd>
+          <dt>Reference implementation</dt><dd><a href="../#json-variants">json-variants</a> (from version 0.3.0; formerly <code>override.js</code>, whose versions use the <code>override/…</code> <code>kind</code> values)</dd>
         </dl>
         <p class="note">The <a href="../">documentation</a> explains the format with examples, use cases and a demo. This page sets the rules: what a valid document is and what result any implementation must deliver when it resolves a variation.</p>
       </section>
@@ -71,7 +71,7 @@
       <section id="convenciones">
         <h2><span class="num">1.</span>Conventions</h2>
         <p>The words <span class="req">MUST</span>, <span class="req">MUST NOT</span>, <span class="req">SHOULD</span>, <span class="req">SHOULD NOT</span> and <span class="req">MAY</span> have the meaning given in <a href="https://www.rfc-editor.org/rfc/rfc2119">RFC 2119</a>.</p>
-        <p>An override.json document is a JSON object (<a href="https://www.rfc-editor.org/rfc/rfc8259">RFC 8259</a>). Field names and <code>kind</code> values are case-sensitive.</p>
+        <p>A JSON Variants document is a JSON object (<a href="https://www.rfc-editor.org/rfc/rfc8259">RFC 8259</a>). Field names and <code>kind</code> values are case-sensitive.</p>
       </section>
 
       <section id="terminos">
@@ -104,7 +104,7 @@
         <table>
           <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
           <tbody>
-            <tr><td><code>kind</code></td><td>Yes</td><td><span class="req">MUST</span> be <code>"override/dimensions"</code>.</td></tr>
+            <tr><td><code>kind</code></td><td>Yes</td><td><span class="req">MUST</span> be <code>"json-variants/dimensions"</code>.</td></tr>
             <tr><td><code>id</code></td><td>Yes</td><td>Key of the document.</td></tr>
             <tr><td><code>label</code>, <code>description</code></td><td>No</td><td>Text for people. They do not affect resolution.</td></tr>
             <tr><td><code>$schema</code></td><td>No</td><td>Text. It does not affect resolution.</td></tr>
@@ -169,7 +169,7 @@
         <table>
           <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
           <tbody>
-            <tr><td><code>kind</code></td><td>Yes</td><td><span class="req">MUST</span> be <code>"override/entity"</code>.</td></tr>
+            <tr><td><code>kind</code></td><td>Yes</td><td><span class="req">MUST</span> be <code>"json-variants/entity"</code>.</td></tr>
             <tr><td><code>id</code></td><td>Yes</td><td>Key of the entity.</td></tr>
             <tr><td><code>dimensions</code></td><td>No</td><td>The <code>id</code> of the dimensions document. Without this field, every property is overwritten and the selection is used as given.</td></tr>
             <tr><td><code>$schema</code></td><td>No</td><td>Text. It does not affect resolution.</td></tr>
@@ -272,7 +272,7 @@ for k in push:
       <section id="extensiones">
         <h2><span class="num">12.</span>Extensions</h2>
         <p>An implementation <span class="req">MAY</span> offer capabilities outside this standard, as long as it does not change the result of conforming documents. A document that depends on an extension is not conforming to v1.</p>
-        <p>override.js offers this extension, which is not part of v1:</p>
+        <p>json-variants offers this extension, which is not part of v1:</p>
         <ul>
           <li><code>type</code> on a dimension (for example <code>"locale"</code>, which makes <code>es-CL</code> match <code>when: { "language": "es" }</code>). See <a href="../#matchers">dimension types</a>.</li>
         </ul>
@@ -292,7 +292,7 @@ for k in push:
         <h2>Annex A. Example (informative)</h2>
         <p>Dimensions. <code>size</code>, <code>country</code> and <code>extras</code> are chosen; <code>extras_price</code> only declares its operation:</p>
         <pre><code>{
-  "kind": "override/dimensions",
+  "kind": "json-variants/dimensions",
   "id": "burger",
   "dimensions": [
     { "key": "size", "label": "Size", "min": 1, "max": 1, "default": ["single"],
@@ -306,7 +306,7 @@ for k in push:
 }</code></pre>
         <p>Entity. Each part of the price is a property, and the tax is kept out of the base price:</p>
         <pre><code>{
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "classic-burger",
   "dimensions": "burger",
   "defaults": { "base_price": 6990, "price_factor": 1, "extras_price": 0, "vat": 0.19 },
@@ -326,7 +326,7 @@ total = 12565 × 1.21 = 15203.65</code></pre>
       </section>
 
       <footer class="footer">
-        <p>override.json v1 · <a href="../">Documentation</a> · <a href="https://github.com/JonDotsoy/override">GitHub</a></p>
+        <p>JSON Variants v1 · <a href="../">Documentation</a> · <a href="https://github.com/JonDotsoy/override">GitHub</a></p>
       </footer>
     </main>
   </div>

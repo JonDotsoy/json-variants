@@ -1,6 +1,6 @@
 // Matchers: deciden si el valor de un `when` (o de una opción) coincide con un valor elegido.
 // `literal` es la comparación exacta del estándar; los demás (`locale`, tipos de fecha y hora, `PlainZoned`)
-// son extensiones exclusivas de override.js. Todos aceptan lógica en el pattern: `||` (OR) y espacio (AND).
+// son extensiones exclusivas de json-variants. Todos aceptan lógica en el pattern: `||` (OR) y espacio (AND).
 // Los tipos de fecha y hora se apoyan en Temporal (vía temporal-polyfill): interpretan los textos como
 // Temporal.PlainDate, PlainDateTime, PlainYearMonth, PlainMonthDay, PlainTime, Instant y ZonedDateTime.
 // Cada `...Single` es la regla de un matcher; el exportado le agrega la lógica.

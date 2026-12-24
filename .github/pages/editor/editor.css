@@ -1,4 +1,4 @@
-/* Editor de override.json (componente React OverrideEditor) y preview inferida (JsonPreview).
+/* Editor de JSON Variants (componente React OverrideEditor) y preview inferida (JsonPreview).
    Usa las variables de style.css: --ink, --line, --accent, --ok, --warn, --bad, --mono… */
 
 .editor-page { max-width: 1180px; margin: 0 auto; padding: 28px 24px 80px; }

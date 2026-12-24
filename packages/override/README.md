@@ -1,6 +1,8 @@
-# override.js
+# json-variants
 
-Implementación de referencia del formato [override.json](https://jondotsoy.github.io/override/): resuelve una entidad con variaciones (talla, color, extras, idioma…) a partir de dos documentos JSON: las dimensiones que se eligen y la entidad.
+> Antes se publicaba como `override.js`. Para migrar desde `override.js` 0.2.0, instala `json-variants`, cambia el import a `import { override } from "json-variants"` y, en tus documentos, cambia `kind: "override/dimensions"` por `"json-variants/dimensions"` y `"override/entity"` por `"json-variants/entity"`. `override()` rechaza los anteriores. La API y el resto de los documentos no cambian.
+
+Implementación de referencia del formato [JSON Variants](https://jondotsoy.github.io/override/): resuelve una entidad con variaciones (talla, color, extras, idioma…) a partir de dos documentos JSON: las dimensiones que se eligen y la entidad.
 
 - Sitio y demo en vivo: <https://jondotsoy.github.io/override/>
 - Estándar normativo (v1): <https://jondotsoy.github.io/override/v1/>
@@ -9,7 +11,7 @@ Implementación de referencia del formato [override.json](https://jondotsoy.gith
 ## Instalación
 
 ```sh
-npm install override.js
+npm install json-variants
 ```
 
 ## Uso
@@ -17,10 +19,10 @@ npm install override.js
 Un documento de **dimensiones** define qué se puede elegir. Una **entidad** guarda los valores por defecto y los overrides (`when` → `values`).
 
 ```js
-import { override } from "override.js";
+import { override } from "json-variants";
 
 const dimensions = {
-  kind: "override/dimensions",
+  kind: "json-variants/dimensions",
   id: "ropa",
   dimensions: [
     {
@@ -35,7 +37,7 @@ const dimensions = {
 };
 
 const entity = {
-  kind: "override/entity",
+  kind: "json-variants/entity",
   id: "polera-basica",
   dimensions: "ropa",
   defaults: { precio: 9990, stock: 12 },
@@ -54,7 +56,7 @@ Un override **sobrescribe**. Para que varias opciones elegidas aporten cada una 
 
 ```js
 const dimensions = {
-  kind: "override/dimensions",
+  kind: "json-variants/dimensions",
   id: "hamburguesa",
   dimensions: [
     {
@@ -69,7 +71,7 @@ const dimensions = {
 };
 
 const entity = {
-  kind: "override/entity",
+  kind: "json-variants/entity",
   id: "clasica",
   dimensions: "hamburguesa",
   defaults: { precio_base: 6990, precio_extras: 0 },
@@ -99,8 +101,8 @@ Resuelve una variación: aplica el [algoritmo de resolución](https://jondotsoy.
 
 | Nombre | Tipo | Descripción |
 | --- | --- | --- |
-| `entity` | `Entity` | Documento `override/entity`. |
-| `dimensions` | `Dimensions` | Documento `override/dimensions`. Obligatorio si la entidad declara `dimensions`, y su `id` debe ser ese. Si la entidad no lo declara, pasa `undefined` o `null`: la selección se usa tal cual y todo se sobrescribe. |
+| `entity` | `Entity` | Documento `json-variants/entity`. |
+| `dimensions` | `Dimensions` | Documento `json-variants/dimensions`. Obligatorio si la entidad declara `dimensions`, y su `id` debe ser ese. Si la entidad no lo declara, pasa `undefined` o `null`: la selección se usa tal cual y todo se sobrescribe. |
 | `picked` | `Record<string, string[]>` | Opciones elegidas por clave de dimensión. Opcional. Las dimensiones que no aparecen usan su `default`. |
 
 Las opciones que no existen o tienen `available: false` se descartan, y las repetidas se cuentan una vez.
@@ -126,7 +128,7 @@ El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) defin
 | `Error` | La entidad declara `dimensions` y falta el documento o su `id` es otro. |
 | `Error` | La entidad usa `behavior`, de la definición anterior. |
 
-override.js no valida los documentos: para eso están los [JSON Schema](https://github.com/JonDotsoy/override/tree/develop/schemas).
+json-variants no valida los documentos: para eso están los [JSON Schema](https://github.com/JonDotsoy/override/tree/develop/schemas).
 
 **Ejemplos**
 
@@ -155,7 +157,7 @@ La definición de v1 cambió: un override solo sobrescribe, y los cálculos pasa
 
 | Antes | Ahora |
 | --- | --- |
-| `kind: "override/behavior"` | `kind: "override/dimensions"` |
+| `kind: "override/behavior"` | `kind: "json-variants/dimensions"` |
 | `behavior: "ropa"` en la entidad | `dimensions: "ropa"` |
 | `behavior: "override"` o `"replace"` en una dimensión | Se quita: es lo que ocurre siempre. Dos objetos se combinan clave a clave, también donde antes usabas `"replace"`. |
 | `behavior: "sum"` | Una propiedad aparte, por ejemplo `precio_extras`, con `{ "key": "precio_extras", "operation": "push" }` en las dimensiones. La aplicación suma la lista. |
@@ -165,7 +167,7 @@ La definición de v1 cambió: un override solo sobrescribe, y los cálculos pasa
 
 ## Matchers: el `type` de una dimensión
 
-> Esto **no es parte del estándar**: es una extensión exclusiva de override.js. El formato solo define la comparación exacta.
+> Esto **no es parte del estándar**: es una extensión exclusiva de json-variants. El formato solo define la comparación exacta.
 
 Cada dimensión elige cómo se comparan sus valores con `type`. Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es`, y una fecha elegida `2026-12-18T10:30` con un `when` `2026-12`. Sin `type`, la comparación es exacta.
 

@@ -1,6 +1,6 @@
 {
   "$schema": "../../schemas/entity.schema.json",
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "polera-basica",
   "dimensions": "ropa",
   "defaults": {

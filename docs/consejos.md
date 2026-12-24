@@ -1,14 +1,14 @@
 # Consejos y límites
 
-Cuándo conviene dividir entidades, qué no debe hacer override.json y dónde termina su alcance. Es la guía de uso que acompaña al [README](../README.md) y al [estándar v1](https://jondotsoy.github.io/override/v1/).
+Cuándo conviene dividir entidades, qué no debe hacer JSON Variants y dónde termina su alcance. Es la guía de uso que acompaña al [README](../README.md) y al [estándar v1](https://jondotsoy.github.io/override/v1/).
 
 ## Límites
 
-override.json resuelve bien un problema concreto: un ítem con variaciones. Fuera de eso tiene límites que conviene conocer antes de adoptarlo.
+JSON Variants resuelve bien un problema concreto: un ítem con variaciones. Fuera de eso tiene límites que conviene conocer antes de adoptarlo.
 
 **Del formato**
 
-- **Las condiciones son solo «y».** Un `when` se cumple si todas sus parejas están elegidas. No hay «o», negación («cualquier color menos negro») ni comparaciones; para eso hay que escribir un override por caso. override.js agrega patterns por dimensión con los [matchers](./matchers.md), pero son una extensión de la librería, no del estándar.
+- **Las condiciones son solo «y».** Un `when` se cumple si todas sus parejas están elegidas. No hay «o», negación («cualquier color menos negro») ni comparaciones; para eso hay que escribir un override por caso. json-variants agrega patterns por dimensión con los [matchers](./matchers.md), pero son una extensión de la librería, no del estándar.
 - **No calcula.** Un override no puede decir «el precio es el costo más 30 %», ni sumar, ni leer otra clave. Entrega valores, y la aplicación hace las cuentas.
 - **Las listas se reemplazan completas o solo crecen.** Sin declarar nada, un override escribe la lista entera (por ejemplo, la galería). Con `push` agrega al final. En ningún caso puede quitar un elemento ni ponerlo en otra posición.
 - **Las combinaciones específicas siguen costando.** Las dimensiones evitan una fila por combinación, pero cada excepción para un cruce concreto (`color` + `talla`) es un override más. Con muchas dimensiones y muchas excepciones, la entidad crece y se vuelve difícil de revisar.
@@ -66,18 +66,18 @@ La entidad debe describir **qué es** el ítem. **Cuándo y a quién** mostrarle
 
 ### Personaliza en el extremo, no en el origen
 
-La personalización con override.json vive **en el extremo de tu solución**: en el contenido de cada pieza. No uses una entrada para decidir **qué contenido se muestra**.
+La personalización con JSON Variants vive **en el extremo de tu solución**: en el contenido de cada pieza. No uses una entrada para decidir **qué contenido se muestra**.
 
 En una página web, una entidad puede personalizar sus textos, imágenes, fotos y galerías según la región, el idioma o el tema. Lo que no conviene es usar esa entrada para definir qué bloques, productos o banners aparecen en el home. Esa composición, qué se muestra, en qué orden y a quién, es tarea de otra herramienta: el CMS que arma la página, un motor de recomendaciones o un servicio de feature flags.
 
-- **override.json responde:** «¿cómo se ve este contenido para esta variación?».
+- **JSON Variants responde:** «¿cómo se ve este contenido para esta variación?».
 - **Otra herramienta responde:** «¿qué contenido va en esta página?».
 
 Mantener separadas las dos preguntas evita que una entidad termine haciendo de página, de menú y de configuración a la vez.
 
 ### Los cálculos los hace la aplicación
 
-override.json entrega los valores de la variación, no el precio final de una boleta. Guarda **cada parte del cálculo en su propia propiedad** y deja la fórmula en la aplicación, en una función que compartan el front y el back.
+JSON Variants entrega los valores de la variación, no el precio final de una boleta. Guarda **cada parte del cálculo en su propia propiedad** y deja la fórmula en la aplicación, en una función que compartan el front y el back.
 
 ```js
 const { values: v } = override(hamburguesa, dimensiones, seleccion);
@@ -92,7 +92,7 @@ const total = neto * (1 + v.iva); // 15203.65
 - **La tasa puede variar por país.** Una dimensión `country` que sobrescribe `iva` (0,19 en Chile, 0,21 en Argentina) basta para una entidad. Si la misma tasa vale para todo el catálogo, es mejor que la aplique un componente de impuestos y no repetirla en cada entidad.
 - **Descuentos por cupón y despacho van fuera.** Dependen del cliente o del momento, no del ítem.
 
-La [demo del restaurante](https://jondotsoy.github.io/override/#caso-restaurante) muestra el resultado de override.json y, aparte, el cálculo de la aplicación.
+La [demo del restaurante](https://jondotsoy.github.io/override/#caso-restaurante) muestra el resultado de JSON Variants y, aparte, el cálculo de la aplicación.
 
 ### Usa `push` para lo que se acumula
 
@@ -111,13 +111,13 @@ En una dimensión con `max` mayor que 1 se pueden elegir varias opciones a la ve
 Cuando una entidad tiene variaciones (color, talla) y además se traduce, no mezcles el locale con las dimensiones de la variación. Sepáralo en **dos procesos que se ejecutan en orden**:
 
 1. **Primero, las variaciones.** Se resuelve el documento de la entidad con las opciones elegidas. Los textos no salen traducidos: salen como claves de traducción.
-2. **Después, el i18n.** Sobre el resultado del primer proceso, se traducen esas claves al locale pedido. Puede hacerlo el sistema de i18n que ya usa la app o un segundo documento override con una sola dimensión `locale`.
+2. **Después, el i18n.** Sobre el resultado del primer proceso, se traducen esas claves al locale pedido. Puede hacerlo el sistema de i18n que ya usa la app o un segundo documento JSON Variants con una sola dimensión `locale`.
 
 Proceso 1, la entidad (extracto):
 
 ```json
 {
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "polera-basica",
   "dimensions": "ropa",
   "defaults": { "precio": 9990, "titulo": "polera-basica-titulo-blanco" },
@@ -129,11 +129,11 @@ Proceso 1, la entidad (extracto):
 
 Con color negro, el resultado es `{ "precio": 9990, "titulo": "polera-basica-titulo-negro" }`.
 
-Proceso 2, las traducciones como documento override:
+Proceso 2, las traducciones como documento JSON Variants:
 
 ```json
 {
-  "kind": "override/entity",
+  "kind": "json-variants/entity",
   "id": "polera-basica-i18n",
   "dimensions": "locale",
   "defaults": {

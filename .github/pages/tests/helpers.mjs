@@ -48,13 +48,13 @@ export const pick = async (page, ...names) => {
   for (const n of names) await page.locator(".oe-picker-body").getByRole("button", { name: n, exact: true }).click();
 };
 export const dimensionsDoc = (extra = {}) => ({
-  kind: "override/dimensions",
+  kind: "json-variants/dimensions",
   id: "x",
   dimensions: [{ key: "size", label: "Size", min: 0, max: 1, options: [{ value: "l", label: "L" }, { value: "xl", label: "XL" }] }, { key: "extra_price", operation: "push" }],
   ...extra,
 });
 export const entityDoc = (extra = {}) => ({
-  kind: "override/entity",
+  kind: "json-variants/entity",
   id: "x1",
   dimensions: "x",
   defaults: { title: "Cup", price: 10, extra_price: 0 },

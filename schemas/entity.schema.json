@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
-  "title": "override.json: documento de entidad",
+  "title": "JSON Variants: documento de entidad",
   "description": "Una entidad completa (una polera, una hamburguesa, un libro) con sus valores por defecto y los overrides que cambian valores según las opciones elegidas en sus dimensiones. No contiene lógica de negocio.",
   "type": "object",
   "required": ["kind", "id", "defaults"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
-    "kind": { "const": "override/entity" },
+    "kind": { "const": "json-variants/entity" },
     "id": { "$ref": "#/$defs/key", "description": "Clave de la entidad." },
     "dimensions": {
       "$ref": "#/$defs/key",

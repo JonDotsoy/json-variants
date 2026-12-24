@@ -16,7 +16,7 @@ test("sin opciones elegidas es modo default y el output son los defaults", async
   assert.deepEqual(await output(), { title: "Cup", price: 10, extra_price: [0] });
 });
 
-test("elegir una opción aplica el override y el resultado se calcula con override.js", async () => {
+test("elegir una opción aplica el override y el resultado se calcula con json-variants", async () => {
   await reload(withDocs(dimensionsDoc(), entityDoc()));
   await pick(b.page, "L");
   assert.match(await b.page.textContent(".oe-when"), /"size":"l"/);

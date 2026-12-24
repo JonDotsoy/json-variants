@@ -1,14 +1,14 @@
 // Página del editor: monta OverrideEditor y carga las dimensiones y la entrada desde los query params.
 //
-//   ?dimensions=<json | url> documento de dimensiones (kind: override/dimensions)
-//   ?entry=<json | url>      documento de entidad (kind: override/entity); alias: ?entity=
+//   ?dimensions=<json | url> documento de dimensiones (kind: json-variants/dimensions)
+//   ?entry=<json | url>      documento de entidad (kind: json-variants/entity); alias: ?entity=
 //   ?profile=<id>            perfil de ejemplo (hamburguesa, polera, poleron, vacio)
 //
 // Un valor que empieza con «{» se lee como JSON; cualquier otro se descarga como URL o ruta
 // relativa a la página (por ejemplo ../../examples/dimensions/ropa.json).
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { Dimensions, Entity } from "../../../packages/override/src/override.ts";
+import type { Dimensions, Entity } from "../../../packages/override/src/json-variants.ts";
 import { OverrideEditor, type Documents, type Profile } from "./OverrideEditor.tsx";
 
 const lang: "es" | "en" = document.documentElement.lang === "en" ? "en" : "es";
@@ -46,8 +46,8 @@ const fromExamples = (dimensions: string, entity: string) => async (): Promise<D
 });
 
 const empty = (): Documents => ({
-  dimensions: { kind: "override/dimensions", id: "nuevo", label: t("Nuevo", "New"), dimensions: [] },
-  entity: { kind: "override/entity", id: "nuevo-1", dimensions: "nuevo", defaults: {}, overrides: [] },
+  dimensions: { kind: "json-variants/dimensions", id: "nuevo", label: t("Nuevo", "New"), dimensions: [] },
+  entity: { kind: "json-variants/entity", id: "nuevo-1", dimensions: "nuevo", defaults: {}, overrides: [] },
 });
 
 const PROFILES: Profile[] = [
@@ -106,14 +106,14 @@ async function start() {
   let error: string | null = null;
   try {
     const old = t(
-      "ya no existe: usa un documento override/dimensions en «dimensions» y nómbralo en la entrada con «dimensions».",
-      'no longer exists: use an override/dimensions document in "dimensions" and name it in the entry with "dimensions".',
+      "ya no existe: usa un documento json-variants/dimensions en «dimensions» y nómbralo en la entrada con «dimensions».",
+      'no longer exists: use an json-variants/dimensions document in "dimensions" and name it in the entry with "dimensions".',
     );
     if (params.has("behavior")) throw new Error(`«behavior» ${old}`);
     const dimensions = await readParam("dimensions");
     const entity = await readParam("entry", "entity");
-    checkKind(dimensions, "override/dimensions", "dimensions");
-    checkKind(entity, "override/entity", "entry");
+    checkKind(dimensions, "json-variants/dimensions", "dimensions");
+    checkKind(entity, "json-variants/entity", "entry");
     if (entity && "behavior" in (entity as object)) throw new Error(`entry: «behavior» ${old}`);
     if (dimensions !== undefined || entity !== undefined) {
       initial = { dimensions: (dimensions as Dimensions) ?? null, entity: (entity as Entity) ?? null };

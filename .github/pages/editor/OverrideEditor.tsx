@@ -1,7 +1,7 @@
-// Editor de override.json: define las dimensiones, edita una entrada en modo override, muestra
-// el resultado calculado por override.js, todas las variaciones y los documentos JSON.
+// Editor de JSON Variants: define las dimensiones, edita una entrada en modo override, muestra
+// el resultado calculado por json-variants, todas las variaciones y los documentos JSON.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Dimensions, Entity, Operation } from "../../../packages/override/src/override.ts";
+import type { Dimensions, Entity, Operation } from "../../../packages/override/src/json-variants.ts";
 import {
   EDITOR_TYPES,
   KEY_RE,
@@ -748,8 +748,8 @@ function EntryTab(c: Ctx) {
       {discarded.length > 0 && (
         <div className="oe-notice warn" role="status">
           {t(
-            `override.js descarta los valores que no están en options: ${discarded.join(", ")}. Agrégalos a las opciones para que apliquen.`,
-            `override.js discards values that are not in options: ${discarded.join(", ")}. Add them to the options so they apply.`,
+            `json-variants descarta los valores que no están en options: ${discarded.join(", ")}. Agrégalos a las opciones para que apliquen.`,
+            `json-variants discards values that are not in options: ${discarded.join(", ")}. Add them to the options so they apply.`,
           )}
         </div>
       )}
@@ -935,7 +935,7 @@ function OutputTab(c: Ctx) {
     <div className="oe-stack">
       <DimensionPicker {...c} />
       <p className="oe-muted">
-        {t("Valores finales de la entrada para la selección de arriba, calculados con override.js.", "Final values of the entry for the selection above, computed with override.js.")}{" "}
+        {t("Valores finales de la entrada para la selección de arriba, calculados con json-variants.", "Final values of the entry for the selection above, computed with json-variants.")}{" "}
         {changed.length ? (
           <>
             {t("Cambian respecto del default:", "Changed from default:")} {changed.map((p) => p.key).join(", ")}.

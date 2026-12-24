@@ -58,7 +58,7 @@ test("JSON: muestra «Sin problemas», líneas y tamaño, y copia al portapapele
   assert.match(await b.page.locator(".oe-json-head .oe-muted").first().textContent(), /líneas · [\d.,]+ (B|KB|MB)/);
   await b.page.locator(".oe-json-head .oe-btn").first().click();
   const copied = JSON.parse(await b.page.evaluate(() => navigator.clipboard.readText()));
-  assert.equal(copied.kind, "override/entity"); // el primer bloque es Entry JSON
+  assert.equal(copied.kind, "json-variants/entity"); // el primer bloque es Entry JSON
 });
 
 test("JSON: un id de dimensiones inválido es un error", async () => {

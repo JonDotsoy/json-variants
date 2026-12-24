@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Arma el sitio de documentación en _site/ (o en la carpeta indicada).
 # Copia las páginas, el logo, los ejemplos y los schemas, y compila
-# override.js para el navegador con bun. Uso: .github/pages/build.sh [salida]
+# json-variants para el navegador con bun. Uso: .github/pages/build.sh [salida]
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -22,10 +22,10 @@ cp -R "$root/assets" "$out/assets"
 cp -R "$root/examples" "$out/examples"
 cp -R "$root/schemas" "$out/schemas"
 
-# override.js depende de temporal-polyfill: se instala antes de compilar.
+# json-variants depende de temporal-polyfill: se instala antes de compilar.
 (cd "$root/packages/override" && bun install --frozen-lockfile)
 
-bun build "$root/packages/override/src/override.ts" --outdir "$out/lib" --target browser
+bun build "$root/packages/override/src/json-variants.ts" --outdir "$out/lib" --target browser
 
 # Editor (React): página propia en es/editor/ y en/editor/; /editor/ redirige por idioma.
 (cd "$root/.github/pages" && bun install --frozen-lockfile)
