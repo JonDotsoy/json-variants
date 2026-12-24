@@ -196,7 +196,7 @@ describe("algoritmo de la sección 8", () => {
     const { selection } = override(clasica(), hamburguesa(), { sin: ["tomate"], precio_extras: ["x"] });
     assert.deepEqual(selection, { tamano: ["simple"], country: ["cl"], sin: ["tomate"], extras: [] });
   });
-  test("al sobrescribir gana el más específico y los objetos se combinan", () => {
+  test("al sobrescribir gana el último y los objetos se combinan", () => {
     const v = override(polera(), ropa(), { color: ["negro"], talla: ["S"] }).values;
     assert.equal(v.titulo, "Polera básica negra");
     assert.equal(v.stock, 0);

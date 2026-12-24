@@ -41,7 +41,7 @@
         <a href="#entidad">6. Entity document</a>
         <a href="#valores">7. Values</a>
         <a href="#resolucion">8. Resolution</a>
-        <a href="#prioridad">9. Priority</a>
+        <a href="#prioridad">9. Order of application</a>
         <a href="#validez">10. Invalid documents</a>
         <a href="#conformidad">11. Conformance</a>
         <a href="#extensiones">12. Extensions</a>
@@ -174,7 +174,7 @@
             <tr><td><code>dimensions</code></td><td>No</td><td>The <code>id</code> of the dimensions document. Without this field, every property is overwritten and the selection is used as given.</td></tr>
             <tr><td><code>$schema</code></td><td>No</td><td>Text. It does not affect resolution.</td></tr>
             <tr><td><code>defaults</code></td><td>Yes</td><td>Object. Starting value of each key. Defines which keys exist.</td></tr>
-            <tr><td><code>overrides</code></td><td>No</td><td>List of overrides. Its order is significant (see <a href="#prioridad">priority</a>).</td></tr>
+            <tr><td><code>overrides</code></td><td>No</td><td>List of overrides. Its order is significant (see <a href="#prioridad">order of application</a>).</td></tr>
           </tbody>
         </table>
         <h3 id="override">6.1 Override</h3>
@@ -214,10 +214,10 @@
           </li>
           <li><strong>Start from the default values.</strong> <em>V</em> is a deep copy of <em>E</em>.<code>defaults</code>.</li>
           <li><strong>Find the matching overrides.</strong> An override matches if, for each pair (<em>d</em>, <em>o</em>) of its <code>when</code>, <em>o</em> is in <em>S[d]</em>. <em>M</em> is the list of matching overrides, with their original position in <em>E</em>.<code>overrides</code>.</li>
-          <li><strong>Phase 1: overwrite.</strong> Sort <em>M</em> by number of pairs in <code>when</code>, from lowest to highest, with ties broken by original position. In that order, apply to <em>V</em> the values of the properties without <code>push</code>.</li>
-          <li><strong>Phase 2: append.</strong> Each property with <code>push</code> is <a href="#lista">converted to a list</a>, or is an empty list if it is not in <em>V</em>. Then, in the original order of <em>M</em>, its values are appended.</li>
+          <li><strong>Prepare the lists.</strong> Each property with <code>push</code> is <a href="#lista">converted to a list</a>, or is an empty list if it is not in <em>V</em>.</li>
+          <li><strong>Apply in order.</strong> Walk <em>M</em> from first to last, in the order of <em>E</em>.<code>overrides</code>. Each value of a property without <code>push</code> overwrites the one in <em>V</em>; each value of a property with <code>push</code> is appended to its list.</li>
         </ol>
-        <p>If <em>E</em> does not declare <code>dimensions</code>, there is no <em>D</em>: steps 1 and 5 are skipped, and every property is overwritten.</p>
+        <p>If <em>E</em> does not declare <code>dimensions</code>, there is no <em>D</em>: steps 1 and 4 are skipped, and every property is overwritten.</p>
         <p>The result of the resolution <span class="req">MUST</span> include the final values <em>V</em> and the completed selection. It <span class="req">SHOULD</span> include whether the variation is complete and available. A choice that no override uses, such as removing an ingredient, travels in the selection.</p>
         <pre><code>S = complete(S, D)
 V = copy(E.defaults)
@@ -226,24 +226,25 @@ M = E.overrides
   .filter(({ o }) =&gt; every(o.when, (d, op) =&gt; S[d].includes(op)))
 push = [d.key for d in D.dimensions if d.operation == "push"]
 
-for { o } in M.sortBy(({ o, i }) =&gt; [size(o.when), i]):
-  for (k, b) in o.values where k not in push:
-    V[k] = merge(V[k], b)
-
 for k in push:
   V[k] = k in V ? list(V[k]) : []
-  for { o } in M where k in o.values:
-    V[k] = V[k] + list(o.values[k])</code></pre>
+
+for { o } in M:
+  for (k, b) in o.values:
+    if k in push:
+      V[k] = V[k] + list(b)
+    else:
+      V[k] = combine(V[k], b)</code></pre>
       </section>
 
       <section id="prioridad">
-        <h2><span class="num">9.</span>Priority</h2>
+        <h2><span class="num">9.</span>Order of application</h2>
         <p>The rules of section 8 imply the following, which every resolver <span class="req">MUST</span> respect:</p>
         <ol>
-          <li><strong>The most specific wins.</strong> In phase 1, the override with more pairs in <code>when</code> is applied last and its value stays.</li>
-          <li><strong>On a tie, the later one wins</strong> in the <code>overrides</code> list.</li>
-          <li><strong>Each key is decided separately.</strong> Two overrides only compete for the keys that both write.</li>
-          <li><strong>Values with <code>push</code> do not compete.</strong> Those of every matching override are appended, in the order of the <code>overrides</code> list, after the value from <code>defaults</code>. A more specific override also appends: it does not replace the general one.</li>
+          <li><strong>Matching is enough.</strong> An override matches when everything its <code>when</code> asks for is in the selection, even if the selection also has other dimensions.</li>
+          <li><strong>The last match wins.</strong> Overrides are applied in the order of the <code>overrides</code> list. The number of pairs in <code>when</code> does not change that order.</li>
+          <li><strong>Each key is decided separately.</strong> An override only overwrites the keys it writes.</li>
+          <li><strong>Values with <code>push</code> accumulate.</strong> Those of every matching override are appended, in the same order, after the value from <code>defaults</code>.</li>
         </ol>
       </section>
 

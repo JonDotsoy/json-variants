@@ -203,34 +203,23 @@ export function override(entity: Entity, dimensions?: Dimensions | null, picked:
   emit({ step: "defaults", keys: Object.keys(values) });
 
   const types = new Map(selectable.map((d) => [d.key, d.type]));
-  const matched = (entity.overrides ?? [])
-    .map((ov, index) => ({ ov, index, size: Object.keys(ov.when).length }))
-    .filter(({ ov }) =>
-      Object.entries(ov.when).every(([k, v]) => get(selection, k)?.some((c) => matcherFor(types.get(k))(v, c))),
-    );
   const push = new Set((all ?? []).filter((d) => d.operation === "push").map((d) => d.key));
 
-  // Fase 1: sobrescribir, de menos a más condiciones y con empate en el orden de la lista.
-  for (const { ov, index } of [...matched].sort((a, b) => a.size - b.size || a.index - b.index)) {
-    for (const [key, operand] of Object.entries(ov.values)) {
-      if (push.has(key)) continue;
-      const from = get(values, key);
-      const to = merge(from, operand);
-      put(values, key, to);
-      emit({ step: "override", key, when: ov.when, index, operand, from, to: structuredClone(to) });
-    }
-  }
-
-  // Fase 2: agregar. El valor por defecto pasa a lista y se suman todos los que coinciden.
+  // El valor por defecto de una propiedad con `push` pasa a ser una lista.
   for (const key of push) put(values, key, Object.hasOwn(values, key) ? toList(values[key]) : []);
   if (push.size) emit({ step: "list", keys: [...push] });
-  for (const { ov, index } of matched) {
+
+  // Cada override que coincide se aplica en el orden de la lista: en cada clave queda el último
+  // valor, y las propiedades con `push` los acumulan todos.
+  for (const [index, ov] of (entity.overrides ?? []).entries()) {
+    const matches = Object.entries(ov.when).every(([k, v]) => get(selection, k)?.some((c) => matcherFor(types.get(k))(v, c)));
+    if (!matches) continue;
     for (const [key, operand] of Object.entries(ov.values)) {
-      if (!push.has(key)) continue;
-      const from = get(values, key)!;
-      const to = [...from, ...structuredClone(toList(operand))];
+      const step: Operation = push.has(key) ? "push" : "override";
+      const from = get(values, key);
+      const to = step === "push" ? [...(from as unknown[]), ...structuredClone(toList(operand))] : merge(from, operand);
       put(values, key, to);
-      emit({ step: "push", key, when: ov.when, index, operand, from, to: structuredClone(to) });
+      emit({ step, key, when: ov.when, index, operand, from, to: structuredClone(to) });
     }
   }
 

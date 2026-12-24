@@ -174,6 +174,19 @@ const sameWhen = (a: Record<string, string>, b: Record<string, string>) => {
 };
 export const findRule = (s: EditorState, when: Record<string, string>) => s.overrides.find((o) => sameWhen(o.when, when));
 
+/**
+ * El override de `when`; si no existe, se crea. Como gana el último de la lista, uno nuevo va
+ * antes del primer override que pide lo mismo y algo más, para no pisar esas excepciones.
+ */
+export function ensureRule(s: EditorState, when: Record<string, string>): Rule {
+  const found = findRule(s, when);
+  if (found) return found;
+  const rule: Rule = { when: { ...when }, values: {} };
+  const at = s.overrides.findIndex((o) => Object.entries(when).every(([k, v]) => o.when[k] === v));
+  s.overrides.splice(at < 0 ? s.overrides.length : at, 0, rule);
+  return rule;
+}
+
 /** Selección explícita para json-variants: las dimensiones sin elegir van vacías (modo default). */
 export function selectionFor(s: EditorState, picked = s.picked): Selection {
   const sel: Selection = {};

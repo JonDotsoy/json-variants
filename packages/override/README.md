@@ -134,7 +134,7 @@ json-variants no valida los documentos: para eso están los [JSON Schema](https:
 // Sin elección: se usan los default de las dimensiones (blanco, M).
 override(polera, ropa).values.precio; // 9990
 
-// Varias claves se deciden por separado: gana el override con más condiciones.
+// Los overrides que coinciden se aplican en orden: en cada clave queda el último.
 override(polera, ropa, { color: ["negro"], talla: ["S"] }).values.stock; // 0
 
 // Variación incompleta: XXL no está disponible, así que talla queda sin opción.

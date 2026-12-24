@@ -269,7 +269,7 @@ Toda clave (`id`, `dimensions`, `key` de dimensión, `value` de opción, claves 
 
 ## Cómo se resuelve una variación
 
-Resolver una variación es calcular los valores finales de una entidad para unas opciones elegidas. Las entradas son tres: el documento de entidad, su documento de dimensiones y la selección (por ejemplo `{ "color": ["negro"], "talla": ["S"] }`). El algoritmo (pasos, fases y prioridad cuando coinciden muchos `when`, donde gana el más específico) está definido en [Resolución](https://jondotsoy.github.io/json-variants/es/v1/#resolucion) y [Prioridad](https://jondotsoy.github.io/json-variants/es/v1/#prioridad) del estándar v1.
+Resolver una variación es calcular los valores finales de una entidad para unas opciones elegidas. Las entradas son tres: el documento de entidad, su documento de dimensiones y la selección (por ejemplo `{ "color": ["negro"], "talla": ["S"] }`). El algoritmo (pasos y orden de aplicación cuando coinciden muchos `when`: se aplican del primero al último y gana el último) está definido en [Resolución](https://jondotsoy.github.io/json-variants/es/v1/#resolucion) y [Orden de aplicación](https://jondotsoy.github.io/json-variants/es/v1/#prioridad) del estándar v1.
 
 ## Casos de uso
 
@@ -330,7 +330,7 @@ Resultados de `polera-basica`:
 | blanco, M | Valores por defecto: «Polera básica blanca», 9.990, stock 12. |
 | blanco, XL | Precio 10.990, stock 4. La ficha conserva material y gramaje, y cambia el largo a 76 cm (`override` combina objetos). |
 | negro, M | «Polera básica negra», sku `POL-BAS-NEG`, imagen y galería del color negro. |
-| negro, S | Como negro, M, y además stock 0: agotada. El override con dos condiciones es más específico y gana. |
+| negro, S | Como negro, M, y además stock 0: agotada. El override de esa combinación está al final de la lista, así que gana. |
 
 Resultados de `hamburguesa-clasica` (`precio_base` es siempre 6990):
 

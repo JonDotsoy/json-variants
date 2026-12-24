@@ -131,7 +131,7 @@ Igual que en el paso 1, puedes declarar `$schema`, ahora con el schema de entida
 
 ### 3.3 Agrega los overrides
 
-Cada override dice **cuándo** (`when`: dimensión → opción) y **qué cambia** (`values`: solo las claves que cambian). Varias claves en `when` significan «y», y el override con más condiciones gana sobre los demás. Un override no cambia el tipo de una propiedad: si `precio` es un número en `defaults`, sigue siendo un número.
+Cada override dice **cuándo** (`when`: dimensión → opción) y **qué cambia** (`values`: solo las claves que cambian). Varias claves en `when` significan «y». Los overrides que coinciden se aplican en el orden de la lista y gana el último, así que las excepciones van al final. Un override no cambia el tipo de una propiedad: si `precio` es un número en `defaults`, sigue siendo un número.
 
 ```json
 "overrides": [

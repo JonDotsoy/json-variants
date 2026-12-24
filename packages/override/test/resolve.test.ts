@@ -18,15 +18,30 @@ test("sin elección se usan los default de las dimensiones", () => {
   assert.equal(v.titulo, "Polera básica blanca");
 });
 
-test("el override con más condiciones gana", () => {
+test("gana el último override que coincide, sin importar cuántas condiciones tenga", () => {
   const e = structuredClone(polera);
   e.overrides.push({ when: { talla: "S" }, values: { stock: 20 } });
   const v = resolve(e, ropa, { color: ["negro"], talla: ["S"] });
-  assert.equal(v.stock, 0);
+  assert.equal(v.stock, 20);
   assert.equal(v.titulo, "Polera básica negra");
 });
 
-test("con empate gana el que está más abajo en la lista", () => {
+test("cada override que coincide sobrescribe al anterior y el trace lo muestra", () => {
+  const e: any = {
+    kind: "json-variants/entity", id: "e", defaults: { titulo: "base" },
+    overrides: [
+      { when: { region: "america" }, values: { titulo: "A" } },
+      { when: { region: "america", idioma: "es" }, values: { titulo: "B" } },
+      { when: { region: "america" }, values: { titulo: "C" } },
+    ],
+  };
+  const r = override(e, undefined, { region: ["america"], idioma: ["es"] });
+  assert.equal(r.values.titulo, "C");
+  const steps = r.trace.filter((t: any) => t.key === "titulo") as any[];
+  assert.deepEqual(steps.map((s) => [s.index, s.from, s.to]), [[0, "base", "A"], [1, "A", "B"], [2, "B", "C"]]);
+});
+
+test("entre overrides de dimensiones distintas gana el que está más abajo en la lista", () => {
   const e = structuredClone(polera);
   e.overrides.push({ when: { talla: "M" }, values: { titulo: "A" } });
   e.overrides.push({ when: { color: "blanco" }, values: { titulo: "B" } });
@@ -314,7 +329,7 @@ test("push: una lista agrega sus elementos y un objeto se agrega entero", () => 
   assert.deepEqual(resolve(e, D, { extras: ["b", "a"] }).p, [0, 1, 2, { monto: 3 }]);
 });
 
-test("push: agrega en el orden de la lista, y un override más específico no reemplaza al general", () => {
+test("push: agrega en el orden de la lista, y un override posterior no reemplaza al anterior", () => {
   const talla = { key: "talla", label: "Talla", min: 0, max: 1, options: [{ value: "L" }] };
   const e = entidad({ p: 0 }, [
     { when: { extras: "a", talla: "L" }, values: { p: 1 } },
