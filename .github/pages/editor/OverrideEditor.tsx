@@ -19,6 +19,7 @@ import {
   toDimensions,
   toEntity,
   toggleValue,
+  pickedOrDefault,
   uid,
   validate,
   variationCount,
@@ -954,8 +955,9 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
  */
 function previewChoices(state: EditorState): Choice[] {
   const keys = dims(state).map((d) => d.key);
+  const current = pickedOrDefault(state);
   return dims(state).map((d) => {
-    const picked = state.picked[d.key] ?? [];
+    const picked = current[d.key];
     const single = (d.max ?? 1) === 1;
     const options = d.options ?? [];
     const extra = picked.filter((v) => !options.some((o) => o.value === v)).map((v) => ({ value: v, label: v, available: undefined }));
@@ -967,7 +969,7 @@ function previewChoices(state: EditorState): Choice[] {
       options: [...options, ...extra].map((o) => {
         const selected = picked.includes(o.value);
         const next = selected ? picked : toggleValue(d, picked, o.value);
-        const { result } = compute(state, { ...state.picked, [d.key]: next });
+        const { result } = compute(state, { ...current, [d.key]: next });
         const look = result ? inferPreview(result.values, keys) : null;
         return {
           value: o.value,
@@ -985,7 +987,7 @@ function previewChoices(state: EditorState): Choice[] {
 
 function OutputTab(c: Ctx) {
   const { state, t, lang } = c;
-  const { result, error } = compute(state);
+  const { result, error } = compute(state, pickedOrDefault(state));
   const values = result?.values ?? {};
   const changed = props(state).filter((p) => (result?.trace ?? []).some((x) => "key" in x && x.key === p.key));
   const lists = props(state).filter((p) => p.operation === "push");
@@ -1019,7 +1021,7 @@ function OutputTab(c: Ctx) {
           onChoose={(key, value) =>
             c.update((s) => {
               const d = dims(s).find((x) => x.key === key);
-              if (d) s.picked[key] = toggleValue(d, s.picked[key] ?? [], value);
+              if (d) s.picked[key] = toggleValue(d, pickedOrDefault(s)[key], value);
             })
           }
           lang={lang}

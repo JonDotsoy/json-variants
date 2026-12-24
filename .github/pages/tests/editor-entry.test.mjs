@@ -108,7 +108,11 @@ test("la variación se elige en la misma tarjeta y queda sincronizada con el sel
   await tab(b.page, "output");
   const card = b.page.locator(".pv-card");
   const option = (name) => card.getByRole("button", { name });
+  // Sin elegir nada, se ven marcadas las opciones por defecto.
+  assert.deepEqual(await card.locator(".pv-opt[aria-pressed=true] > span:first-of-type").allTextContents(), ["black", "42"]);
   await option("white").click();
+  // El título solo existe para la combinación completa: la talla sin elegir usa su valor por defecto.
+  assert.equal(await card.locator(".pv-title").textContent(), "white / 42");
   assert.match(await card.locator(".pv-price").textContent(), /13\.900/);
   assert.match(await b.page.textContent(".oe-picker-bar"), /Color: white/);
   // Con «white», la talla 44 no está disponible: se marca, pero se puede ver.
@@ -120,7 +124,7 @@ test("la variación se elige en la misma tarjeta y queda sincronizada con el sel
   assert.equal(await card.locator(".pv-title").textContent(), "black / 44");
   assert.equal(await card.locator(".pv-avail").textContent(), "Disponible");
   await option("black").click();
-  assert.equal(await card.locator(".pv-opt[aria-pressed=true]").count(), 1);
+  assert.equal(await card.locator(".pv-title").textContent(), "black / 44");
 });
 
 test("la tarjeta muestra el color de cada opción, las apagadas y lo agotado por stock", async () => {
@@ -145,7 +149,7 @@ test("la tarjeta compacta resume la variación sin dejar cambiarla", async () =>
   await card.getByRole("button", { name: "white" }).click();
   await format("Compacta").click();
   assert.equal(await card.getByRole("button").count(), 0);
-  assert.deepEqual(await card.locator(".pv-chip").allTextContents(), ["white"]);
+  assert.deepEqual(await card.locator(".pv-chip").allTextContents(), ["white", "42"]);
   assert.match(await card.locator(".pv-price").textContent(), /13\.900/);
   // El formato se conserva al cambiar de pestaña.
   await tab(b.page, "entry");
