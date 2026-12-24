@@ -86,7 +86,7 @@
             <tr><td><strong>Selección</strong></td><td>Las opciones elegidas: un objeto que asocia la <code>key</code> de cada dimensión de selección a una lista de <code>value</code> de opciones.</td></tr>
             <tr><td><strong>Variación</strong></td><td>El resultado de resolver una entidad para una selección.</td></tr>
             <tr><td><strong>Override</strong></td><td>Una regla de la entidad: cuando la selección cumple <code>when</code>, se aplican <code>values</code>.</td></tr>
-            <tr><td><strong>Operación</strong></td><td>Cómo un override modifica una propiedad: <code>override</code> (sobrescribir) o <code>push</code> (agregar a una lista).</td></tr>
+            <tr><td><strong>Operación</strong></td><td>Cómo un override modifica una propiedad: <code>override</code> (sobrescribir), <code>push</code> (agregar a una lista) o <code>merge</code> (aplicar un parche).</td></tr>
             <tr><td><strong>Resolutor</strong></td><td>El software que calcula una variación a partir de una entidad, sus dimensiones y una selección.</td></tr>
           </tbody>
         </table>
@@ -100,7 +100,7 @@
 
       <section id="comportamiento">
         <h2><span class="num">4.</span>Documento de dimensiones</h2>
-        <p>Define qué se puede elegir y qué propiedades agregan sus valores a una lista en vez de sobrescribirlos. Es independiente de cualquier entidad y <span class="req">PUEDE</span> ser usado por muchas.</p>
+        <p>Define qué se puede elegir y qué propiedades no se sobrescriben, porque agregan sus valores a una lista o se combinan con un parche. Es independiente de cualquier entidad y <span class="req">PUEDE</span> ser usado por muchas.</p>
         <table>
           <thead><tr><th>Campo</th><th>Requerido</th><th>Regla</th></tr></thead>
           <tbody>
@@ -132,7 +132,7 @@
           <thead><tr><th>Campo</th><th>Requerido</th><th>Regla</th></tr></thead>
           <tbody>
             <tr><td><code>key</code></td><td>Sí</td><td>Nombre de la propiedad. <span class="req">DEBERÍA</span> existir en <code>defaults</code> de las entidades que la usan.</td></tr>
-            <tr><td><code>operation</code></td><td>Sí</td><td>Una de las <a href="#operaciones">operaciones</a>: <code>"override"</code> o <code>"push"</code>.</td></tr>
+            <tr><td><code>operation</code></td><td>Sí</td><td>Una de las <a href="#operaciones">operaciones</a>: <code>"override"</code>, <code>"push"</code> o <code>"merge"</code>.</td></tr>
             <tr><td><code>label</code>, <code>description</code></td><td>No</td><td>Texto para personas.</td></tr>
           </tbody>
         </table>
@@ -156,10 +156,13 @@
           <tbody>
             <tr><td><code>override</code></td><td>1</td><td>Si <em>a</em> y <em>b</em> son objetos, la <a href="#combinar">combinación</a> de <em>a</em> con <em>b</em>. En otro caso, <em>b</em>.</td></tr>
             <tr><td><code>push</code></td><td>2</td><td>La lista <em>a</em> con <em>b</em> agregado al final. Si <em>b</em> es una lista, se agregan sus elementos.</td></tr>
+            <tr><td><code>merge</code></td><td>1</td><td>El resultado de aplicar <em>b</em> como <a href="#parche">parche</a> sobre <em>a</em>.</td></tr>
           </tbody>
         </table>
         <p id="combinar"><strong>Combinar</strong> dos objetos <em>a</em> y <em>b</em> produce un objeto con todas las claves de <em>a</em> y de <em>b</em>; si una clave está en los dos, gana la de <em>b</em>. La combinación es de un solo nivel: un objeto anidado en <em>b</em> reemplaza al de <em>a</em>. Las listas no se combinan: se reemplazan.</p>
         <p id="lista"><strong>Convertir a lista.</strong> Una propiedad con <code>push</code> siempre es una lista en el resultado, aunque ningún override la escriba. Los documentos llevan el valor suelto y el resolutor lo convierte: un valor que no es lista pasa a ser una lista con ese único elemento, y una lista queda igual. Con <code>0</code> en <code>defaults</code> y los valores <code>1290</code> y <code>790</code>, el resultado es <code>[0, 1290, 790]</code>.</p>
+        <p id="parche"><strong>Aplicar un parche</strong> sigue <a href="https://www.rfc-editor.org/rfc/rfc7396">JSON Merge Patch (RFC 7396)</a>, con el valor de la propiedad como documento. Si <em>b</em> no es un objeto (texto, número, booleano, lista o <code>null</code>), el resultado es <em>b</em>. Si es un objeto, se parte de <em>a</em>, o de un objeto vacío si <em>a</em> no es un objeto, y por cada clave de <em>b</em>: <code>null</code> elimina la clave, y cualquier otro valor se aplica como parche sobre el de esa clave. Con <code>{ "a": "b" }</code> en <code>defaults</code> y el valor <code>{ "a": null }</code>, el resultado es <code>{}</code>.</p>
+        <p><code>merge</code> existe porque <code>override</code> combina un solo nivel y no puede quitar un campo: con <code>merge</code> una variación cambia o elimina un campo anidado sin repetir el resto del objeto. Se usa una RFC publicada para no inventar reglas propias. A cambio, un parche no puede dejar un campo en <code>null</code> ni modificar un elemento de una lista: las listas se reemplazan completas.</p>
         <p>El estándar no define operaciones aritméticas. Sumar, multiplicar o aplicar un impuesto es responsabilidad de la aplicación que consume el resultado.</p>
       </section>
 
@@ -215,7 +218,7 @@
           <li><strong>Partir de los valores por defecto.</strong> <em>V</em> es una copia profunda de <em>E</em>.<code>defaults</code>.</li>
           <li><strong>Encontrar los overrides que coinciden.</strong> Un override coincide si, para cada par (<em>d</em>, <em>o</em>) de su <code>when</code>, <em>o</em> está en <em>S[d]</em>. <em>M</em> es la lista de overrides que coinciden, con su posición original en <em>E</em>.<code>overrides</code>.</li>
           <li><strong>Preparar las listas.</strong> Cada propiedad con <code>push</code> se <a href="#lista">convierte a lista</a>, o es una lista vacía si no está en <em>V</em>.</li>
-          <li><strong>Aplicar en orden.</strong> Se recorre <em>M</em> desde el primero hasta el último, en el orden de <em>E</em>.<code>overrides</code>. Cada valor de una propiedad sin <code>push</code> sobrescribe el que haya en <em>V</em>; cada valor de una propiedad con <code>push</code> se agrega a su lista.</li>
+          <li><strong>Aplicar en orden.</strong> Se recorre <em>M</em> desde el primero hasta el último, en el orden de <em>E</em>.<code>overrides</code>. Cada valor de una propiedad sin <code>push</code> ni <code>merge</code> sobrescribe el que haya en <em>V</em>; cada valor de una propiedad con <code>push</code> se agrega a su lista; cada valor de una propiedad con <code>merge</code> se aplica como <a href="#parche">parche</a> sobre el que haya en <em>V</em>.</li>
         </ol>
         <p>Si <em>E</em> no declara <code>dimensions</code>, no hay <em>D</em>: se omiten los pasos 1 y 4, y todas las propiedades se sobrescriben.</p>
         <p>El resultado de la resolución <span class="req">DEBE</span> incluir los valores finales <em>V</em> y la selección completada. <span class="req">DEBERÍA</span> incluir si la variación está completa y disponible. Una elección que ningún override usa, como quitar un ingrediente, viaja en la selección.</p>
@@ -226,6 +229,8 @@ M = E.overrides
   .filter(({ o }) =&gt; every(o.when, (d, op) =&gt; S[d].includes(op)))
 push = [d.key for d in D.dimensions if d.operation == "push"]
 
+merge = [d.key for d in D.dimensions if d.operation == "merge"]
+
 for k in push:
   V[k] = k in V ? lista(V[k]) : []
 
@@ -233,6 +238,8 @@ for { o } in M:
   for (k, b) in o.values:
     if k in push:
       V[k] = V[k] + lista(b)
+    else if k in merge:
+      V[k] = parchar(V[k], b)
     else:
       V[k] = combinar(V[k], b)</code></pre>
       </section>
@@ -245,6 +252,7 @@ for { o } in M:
           <li><strong>Gana el último que coincide.</strong> Los overrides se aplican en el orden de la lista <code>overrides</code>. La cantidad de pares en <code>when</code> no cambia ese orden.</li>
           <li><strong>Cada clave se decide por separado.</strong> Un override solo sobrescribe las claves que escribe.</li>
           <li><strong>Los valores con <code>push</code> se acumulan.</strong> Se agregan los de todos los overrides que coinciden, en el mismo orden, después del valor de <code>defaults</code>.</li>
+          <li><strong>Los parches de <code>merge</code> se encadenan.</strong> Cada uno se aplica sobre el resultado del anterior, en el mismo orden.</li>
         </ol>
       </section>
 
@@ -257,7 +265,7 @@ for { o } in M:
           <li>Un <code>when</code> nombra una dimensión que no existe, una opción que no existe en esa dimensión o una dimensión de propiedad.</li>
           <li>Un override cambia el tipo de una propiedad sin <code>push</code> (sección 7).</li>
         </ul>
-        <p>Un resolutor <span class="req">DEBE</span> rechazar la resolución, sin entregar valores, cuando <em>E</em> declara <code>dimensions</code> y falta ese documento o su <code>id</code> es otro, o cuando la selección tiene más opciones que <code>max</code> en alguna dimensión. Sin el documento de dimensiones, una propiedad con <code>push</code> se sobrescribiría y el resultado sería incorrecto. <span class="req">DEBERÍA</span> rechazar también los documentos inválidos; si no los valida, el resultado con un documento inválido no está definido.</p>
+        <p>Un resolutor <span class="req">DEBE</span> rechazar la resolución, sin entregar valores, cuando <em>E</em> declara <code>dimensions</code> y falta ese documento o su <code>id</code> es otro, o cuando la selección tiene más opciones que <code>max</code> en alguna dimensión. Sin el documento de dimensiones, una propiedad con <code>push</code> o <code>merge</code> se sobrescribiría y el resultado sería incorrecto. <span class="req">DEBERÍA</span> rechazar también los documentos inválidos; si no los valida, el resultado con un documento inválido no está definido.</p>
         <p>Una variación incompleta (menos opciones que <code>min</code>) no es un error.</p>
       </section>
 
@@ -266,7 +274,7 @@ for { o } in M:
         <ul>
           <li>Un <strong>documento conforme</strong> cumple las secciones 3, 4 y 6, y su JSON Schema.</li>
           <li>Un <strong>resolutor conforme</strong> acepta todo documento conforme, rechaza las resoluciones que la sección 10 obliga a rechazar y entrega, para cada selección, los mismos valores finales que el algoritmo de la sección 8.</li>
-          <li>Un <strong>editor conforme</strong> (por ejemplo un formulario generado desde las dimensiones) <span class="req">DEBERÍA</span> generar campos solo para las dimensiones que tienen <code>options</code> e ignorar las demás. Así se pueden declarar propiedades con <code>push</code> sin alterar los formularios existentes. <span class="req">DEBERÍA</span> presentar una dimensión con <code>max: 1</code> como selección única, con <code>max &gt; 1</code> como selección múltiple, y marcar como obligatoria la que tiene <code>min ≥ 1</code>. <span class="req">NO DEBERÍA</span> ofrecer opciones con <code>available: false</code>.</li>
+          <li>Un <strong>editor conforme</strong> (por ejemplo un formulario generado desde las dimensiones) <span class="req">DEBERÍA</span> generar campos solo para las dimensiones que tienen <code>options</code> e ignorar las demás. Así se pueden declarar operaciones sin alterar los formularios existentes. <span class="req">DEBERÍA</span> presentar una dimensión con <code>max: 1</code> como selección única, con <code>max &gt; 1</code> como selección múltiple, y marcar como obligatoria la que tiene <code>min ≥ 1</code>. <span class="req">NO DEBERÍA</span> ofrecer opciones con <code>available: false</code>.</li>
         </ul>
       </section>
 

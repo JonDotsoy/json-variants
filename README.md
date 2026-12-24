@@ -165,7 +165,7 @@ El vocabulario del formato:
 | **Opción** | Un valor posible de una dimensión: `S`, `M`, `L`; `tocino`, `queso`. |
 | **Variación** | Una combinación de opciones elegidas, por ejemplo color `negro` y talla `S`. |
 | **Override** | Una regla de la entidad: *cuando* se eligen ciertas opciones (`when`), estos valores cambian (`values`). Es la variación por dimensión. |
-| **Operación** | Cómo se combina una propiedad: `override` sobrescribe (por defecto) y `push` agrega a una lista. |
+| **Operación** | Cómo se combina una propiedad: `override` sobrescribe (por defecto), `push` agrega a una lista y `merge` aplica un JSON Merge Patch. |
 
 Según el *match* entre las opciones elegidas y las dimensiones de cada override, la entidad entrega un valor distinto. Un solo objeto entrega muchas variaciones.
 
@@ -229,12 +229,13 @@ La especificación completa de cada campo está en [el estándar v1, sección 4]
 
 ### Operaciones
 
-Una propiedad se sobrescribe, salvo que se declare otra cosa. Hay solo dos [operaciones](https://jondotsoy.github.io/json-variants/es/v1/#operaciones):
+Una propiedad se sobrescribe, salvo que se declare otra cosa. Hay tres [operaciones](https://jondotsoy.github.io/json-variants/es/v1/#operaciones):
 
 | `operation` | Qué hace |
 | --- | --- |
 | `override` | El valor del override reemplaza al anterior. Dos objetos se combinan clave a clave. Es lo que ocurre si no declaras nada. |
 | `push` | El valor se agrega al final de una lista. El resultado siempre es una lista, aunque no se elija nada. |
+| `merge` | El valor se aplica como [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396): los objetos se combinan en todos sus niveles y un campo en `null` se elimina (`{ "a": "b" }` con `{ "a": null }` queda `{}`). |
 
 Los documentos llevan valores sueltos y el resultado los junta. Con `"precio_extras": 0` en `defaults` y dos extras elegidos de 1290 y 790, el resultado es `"precio_extras": [0, 1290, 790]`. Con `override`, un extra taparía al otro.
 

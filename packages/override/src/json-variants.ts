@@ -5,8 +5,8 @@ import { matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, semver, matcherFor, withLogic, defaultMatchers, type Matcher } from "./matchers.ts";
 
-/** Cómo se combina una propiedad: `override` sobrescribe y `push` agrega a una lista. */
-export type Operation = "override" | "push";
+/** Cómo se combina una propiedad: `override` sobrescribe, `push` agrega a una lista y `merge` aplica un JSON Merge Patch. */
+export type Operation = "override" | "push" | "merge";
 
 export interface Option {
   value: string;
@@ -119,7 +119,21 @@ const put = <V>(o: Record<string, V>, k: string, value: V) =>
   void Object.defineProperty(o, k, { value, writable: true, enumerable: true, configurable: true });
 
 /** Sobrescribe `a` con `b`. Dos objetos se combinan clave a clave, en un solo nivel. */
-const merge = (a: unknown, b: unknown) => (isObj(a) && isObj(b) ? { ...a, ...structuredClone(b) } : structuredClone(b));
+const combine = (a: unknown, b: unknown) => (isObj(a) && isObj(b) ? { ...a, ...structuredClone(b) } : structuredClone(b));
+
+/**
+ * JSON Merge Patch (RFC 7396): un objeto se combina en todos sus niveles y un campo con `null`
+ * se elimina. Cualquier otro valor de `patch` (lista, texto, número o `null`) reemplaza a `target`.
+ */
+function mergePatch(target: unknown, patch: unknown): unknown {
+  if (!isObj(patch)) return structuredClone(patch);
+  const out: Record<string, unknown> = isObj(target) ? { ...target } : {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null) delete out[k];
+    else put(out, k, mergePatch(get(out, k), v));
+  }
+  return out;
+}
 
 const OFF = new Set(["0", "false", "off", "no"]);
 
@@ -167,7 +181,7 @@ function completeSelection(dimensions: SelectionDimension[], picked: Selection, 
 
 /**
  * Dimensiones que usa la entidad. Si declara `dimensions`, el documento es obligatorio: sin él,
- * una propiedad con `push` se sobrescribiría y el resultado sería incorrecto.
+ * una propiedad con `push` o `merge` se sobrescribiría y el resultado sería incorrecto.
  */
 function dimensionsOf(entity: Entity, doc: Dimensions | null | undefined): Dimension[] | null {
   for (const d of [entity, doc]) {
@@ -208,16 +222,17 @@ export function override(entity: Entity, dimensions?: Dimensions | null, picked:
   // El valor por defecto de una propiedad con `push` pasa a ser una lista.
   for (const key of push) put(values, key, Object.hasOwn(values, key) ? toList(values[key]) : []);
   if (push.size) emit({ step: "list", keys: [...push] });
+  const patched = new Set((all ?? []).filter((d) => d.operation === "merge").map((d) => d.key));
 
   // Cada override que coincide se aplica en el orden de la lista: en cada clave queda el último
-  // valor, y las propiedades con `push` los acumulan todos.
+  // valor, las propiedades con `push` los acumulan todos y las de `merge` se parchan una tras otra.
   for (const [index, ov] of (entity.overrides ?? []).entries()) {
     const matches = Object.entries(ov.when).every(([k, v]) => get(selection, k)?.some((c) => matcherFor(types.get(k))(v, c)));
     if (!matches) continue;
     for (const [key, operand] of Object.entries(ov.values)) {
-      const step: Operation = push.has(key) ? "push" : "override";
+      const step: Operation = push.has(key) ? "push" : patched.has(key) ? "merge" : "override";
       const from = get(values, key);
-      const to = step === "push" ? [...(from as unknown[]), ...structuredClone(toList(operand))] : merge(from, operand);
+      const to = step === "push" ? [...(from as unknown[]), ...structuredClone(toList(operand))] : step === "merge" ? mergePatch(from, operand) : combine(from, operand);
       put(values, key, to);
       emit({ step, key, when: ov.when, index, operand, from, to: structuredClone(to) });
     }
