@@ -1,6 +1,6 @@
 {
   "name": "override.js",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "Resuelve entidades con variaciones (talla, color, extras, idioma…) a partir de documentos JSON, según el formato override.json. Implementación de referencia con matchers de fecha, idioma y versión.",
   "type": "module",
   "scripts": {
