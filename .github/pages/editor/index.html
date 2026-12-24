@@ -8,7 +8,7 @@
   <link rel="alternate" hreflang="es" href="../es/editor/">
   <link rel="alternate" hreflang="en" href="../en/editor/">
   <script>
-    // Elige el idioma según el navegador y conserva los query params (behavior, entry…).
+    // Elige el idioma según el navegador y conserva los query params (dimensions, entry…).
     const lang = (navigator.languages?.[0] ?? navigator.language ?? "en").toLowerCase().startsWith("es") ? "es" : "en";
     location.replace(`../${lang}/editor/${location.search}${location.hash}`);
   </script>

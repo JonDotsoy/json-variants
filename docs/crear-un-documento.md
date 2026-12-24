@@ -1,6 +1,6 @@
 # Cómo crear un documento override
 
-Esta guía arma, paso a paso, los dos documentos de override.json: primero el **comportamiento** (`override/behavior`), que define las dimensiones, y después la **entidad** (`override/entity`), que guarda los datos y sus variaciones.
+Esta guía arma, paso a paso, los dos documentos de override.json: primero las **dimensiones** (`override/dimensions`), que definen qué se puede elegir, y después la **entidad** (`override/entity`), que guarda los datos y sus variaciones.
 
 El ejemplo es una taza que se vende en dos colores y dos tamaños.
 
@@ -10,29 +10,29 @@ Empieza el documento con la propiedad `$schema` y, como valor, el `$id` del sche
 
 | Documento | `$schema` |
 | --- | --- |
-| Comportamiento | `https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json` |
+| Dimensiones | `https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json` |
 | Entidad | `https://jondotsoy.github.io/override/v1/schemas/entity.schema.json` |
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json"
+  "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json"
 }
 ```
 
 Con eso, editores como VS Code descargan el schema y te dan autocompletado, la descripción de cada campo y errores mientras escribes. El `v1` del `$id` es la versión del estándar: el documento queda atado a esa versión.
 
-El paso es opcional. `$schema` no cambia cómo se resuelve una variación, y un documento sin él es igual de válido. Si trabajas dentro de este repositorio, también puedes apuntar al archivo local con una ruta relativa, como hacen los [ejemplos](../examples/): `"$schema": "../../schemas/behavior.schema.json"`.
+El paso es opcional. `$schema` no cambia cómo se resuelve una variación, y un documento sin él es igual de válido. Si trabajas dentro de este repositorio, también puedes apuntar al archivo local con una ruta relativa, como hacen los [ejemplos](../examples/): `"$schema": "../../schemas/dimensions.schema.json"`.
 
-## Paso 2: crear el comportamiento
+## Paso 2: crear las dimensiones
 
 ### 2.1 Identifica el documento
 
-Agrega `kind` con el valor `override/behavior` y un `id`. El `id` es una clave: letras ASCII, dígitos y guiones, sin espacios ni tildes. `label` y `description` son opcionales y sirven para personas.
+Agrega `kind` con el valor `override/dimensions` y un `id`. El `id` es una clave: letras, dígitos, guiones y guiones bajos, sin espacios ni tildes. `label` y `description` son opcionales y sirven para personas.
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json",
-  "kind": "override/behavior",
+  "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
+  "kind": "override/dimensions",
   "id": "tazas",
   "label": "Tazas con color y tamaño"
 }
@@ -44,22 +44,20 @@ Cada dimensión es una forma en que el producto puede variar. Para cada una defi
 
 - `key`: la clave que usarán los overrides en `when`.
 - `label`: el nombre visible en el formulario.
-- `behavior`: la [operación](../README.md#operaciones) que aplica sobre los valores (`override`, `replace`, `sum`, `subtract`, `multiply`, `divide` o `customize`).
 - `min` y `max`: cuántas opciones se pueden elegir. `min: 1, max: 1` es un selector único y obligatorio.
-- `default`: las opciones preelegidas.
+- `default` (opcional): las opciones preelegidas.
 - `options`: la lista de opciones, cada una con `value` y `label`.
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json",
-  "kind": "override/behavior",
+  "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
+  "kind": "override/dimensions",
   "id": "tazas",
   "label": "Tazas con color y tamaño",
   "dimensions": [
     {
       "key": "color",
       "label": "Color",
-      "behavior": "override",
       "min": 1,
       "max": 1,
       "default": ["blanco"],
@@ -71,7 +69,6 @@ Cada dimensión es una forma en que el producto puede variar. Para cada una defi
     {
       "key": "tamano",
       "label": "Tamaño",
-      "behavior": "override",
       "min": 1,
       "max": 1,
       "default": ["chica"],
@@ -86,26 +83,42 @@ Cada dimensión es una forma en que el producto puede variar. Para cada una defi
 
 Antes de seguir, revisa las reglas que el schema no alcanza a comprobar: `min` ≤ `max`, `max` no supera la cantidad de opciones, `default` solo usa opciones que existen y ni las `key` ni los `value` se repiten.
 
-Este documento se reutiliza: todas las tazas de la tienda pueden apuntar al mismo comportamiento `tazas`.
+Este documento se reutiliza: todas las tazas de la tienda pueden apuntar a las mismas dimensiones `tazas`.
+
+### 2.3 Si algo se acumula, declara `push`
+
+Una propiedad se sobrescribe siempre. Si varias opciones elegidas a la vez deben aportar cada una su valor, declara la propiedad con `operation: "push"`. Por ejemplo, para vender la taza con accesorios se agregan dos elementos a `dimensions`: lo que se elige y la propiedad que se acumula.
+
+```json
+[
+  {
+    "key": "accesorios", "label": "Accesorios", "min": 0, "max": 2,
+    "options": [{ "value": "tapa", "label": "Tapa" }, { "value": "cuchara", "label": "Cuchara" }]
+  },
+  { "key": "precio_accesorios", "operation": "push" }
+]
+```
+
+La segunda no lleva `min`, `max` ni `options`: no se elige y no aparece en los formularios. En la entidad los valores van sueltos (`"precio_accesorios": 0` en `defaults`, `990` y `590` en cada override) y el resultado es una lista, `[0, 990, 590]`, que tu aplicación suma. La taza de esta guía no lo necesita.
 
 ## Paso 3: crear la entidad
 
-### 3.1 Identifica la entidad y su comportamiento
+### 3.1 Identifica la entidad y sus dimensiones
 
-Igual que en el paso 1, puedes declarar `$schema`, ahora con el schema de entidad. Después agrega `kind: "override/entity"`, el `id` de la entidad y, en `behavior`, el `id` del comportamiento del paso 2.
+Igual que en el paso 1, puedes declarar `$schema`, ahora con el schema de entidad. Después agrega `kind: "override/entity"`, el `id` de la entidad y, en `dimensions`, el `id` del documento del paso 2.
 
 ```json
 {
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
   "kind": "override/entity",
   "id": "taza-logo",
-  "behavior": "tazas"
+  "dimensions": "tazas"
 }
 ```
 
 ### 3.2 Escribe los valores por defecto
 
-`defaults` es la variación de partida, la que corresponde a las opciones por defecto del comportamiento (blanca y chica). También define qué claves existen: un override DEBERÍA usar solo claves que estén aquí (el [estándar v1](https://jondotsoy.github.io/override/v1/) lo recomienda y los tests de este repositorio lo comprueban). Los valores pueden ser cualquier valor JSON (ver [valores](../README.md#valores)).
+`defaults` es la variación de partida, la que corresponde a las opciones por defecto de las dimensiones (blanca y chica). También define qué claves existen: un override DEBERÍA usar solo claves que estén aquí (el [estándar v1](https://jondotsoy.github.io/override/v1/) lo recomienda y los tests de este repositorio lo comprueban). Los valores pueden ser cualquier valor JSON (ver [valores](../README.md#valores)).
 
 ```json
 "defaults": {
@@ -118,7 +131,7 @@ Igual que en el paso 1, puedes declarar `$schema`, ahora con el schema de entida
 
 ### 3.3 Agrega los overrides
 
-Cada override dice **cuándo** (`when`: dimensión → opción) y **qué cambia** (`values`: solo las claves que cambian). Varias claves en `when` significan «y», y el override con más condiciones gana sobre los demás.
+Cada override dice **cuándo** (`when`: dimensión → opción) y **qué cambia** (`values`: solo las claves que cambian). Varias claves en `when` significan «y», y el override con más condiciones gana sobre los demás. Un override no cambia el tipo de una propiedad: si `precio` es un número en `defaults`, sigue siendo un número.
 
 ```json
 "overrides": [
@@ -135,7 +148,7 @@ El documento completo:
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
   "kind": "override/entity",
   "id": "taza-logo",
-  "behavior": "tazas",
+  "dimensions": "tazas",
   "defaults": {
     "titulo": "Taza con logo blanca",
     "precio": 5990,
@@ -164,9 +177,9 @@ Resuelve cada variación a mano o con [override.js](../README.md#overridejs) y c
 ```ts
 import { override } from "override.js";
 
-override(entity, behavior, { color: ["negro"], tamano: ["grande"] });
+override(entity, dimensions, { color: ["negro"], tamano: ["grande"] });
 ```
 
-También puedes abrir los dos documentos en el [editor](https://jondotsoy.github.io/override/es/editor/) del sitio de documentación para ver las variaciones en vivo: acepta el JSON o una URL en los query params `behavior` y `entry`.
+También puedes abrir los dos documentos en el [editor](https://jondotsoy.github.io/override/es/editor/) del sitio de documentación para ver las variaciones en vivo: acepta el JSON o una URL en los query params `dimensions` y `entry`.
 
-Por último, revisa las reglas que relacionan los dos documentos y que JSON Schema no comprueba por sí solo (ver [validación con JSON Schema](../README.md#validación-con-json-schema)): `behavior` apunta a un comportamiento que existe, cada `when` usa dimensiones y opciones de ese comportamiento (y ninguna dimensión `customize`), y cada clave de `values` existe en `defaults`.
+Por último, revisa las reglas que relacionan los dos documentos y que JSON Schema no comprueba por sí solo (ver [validación con JSON Schema](../README.md#validación-con-json-schema)): `dimensions` apunta a un documento que existe, cada `when` usa dimensiones y opciones de ese documento, y cada clave de `values` existe en `defaults`.

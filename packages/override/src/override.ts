@@ -1,22 +1,12 @@
-// override.js: resuelve una entidad override/entity con su override/behavior
-// siguiendo el algoritmo del README (secciones «Paso 1» a «Paso 6»).
+// override.js: resuelve una entidad override/entity con su documento override/dimensions
+// siguiendo el algoritmo de la sección 8 del estándar v1.
 
 import { matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, semver, matcherFor, withLogic, defaultMatchers, type Matcher } from "./matchers.ts";
 
-export type Operation = "override" | "replace" | "sum" | "subtract" | "multiply" | "divide" | "customize";
-
-/**
- * Reducer propio de una dimensión (solo en código: no es JSON). Recibe el valor acumulado
- * y el operando del override, y devuelve el nuevo valor.
- */
-export type Reducer = (current: any, operand: any, ctx: ReducerContext) => unknown;
-
-export interface ReducerContext {
-  key: string;
-  when: Record<string, string>;
-}
+/** Cómo se combina una propiedad: `override` sobrescribe y `push` agrega a una lista. */
+export type Operation = "override" | "push";
 
 export interface Option {
   value: string;
@@ -24,9 +14,11 @@ export interface Option {
   available?: boolean;
 }
 
-export interface Dimension {
+/** Algo que se elige: tiene `options`, y sus `key` se usan en los `when`. */
+export interface SelectionDimension {
   key: string;
   label?: string;
+  description?: string;
   /**
    * Extensión exclusiva de override.js (no es parte del estándar).
    * Elige el matcher de la dimensión: `"locale"` (Intl.Locale: `es-CL` hace match
@@ -35,19 +27,30 @@ export interface Dimension {
    * Sin `type`, la comparación es literal.
    */
   type?: string | Matcher;
-  /** Operación estándar, o un reducer `(a, b) => c` propio (extensión de override.js). */
-  behavior: Operation | Reducer;
-  operations?: Record<string, Operation | Reducer>;
   min: number;
   max: number;
   default?: string[];
   options: Option[];
+  operation?: undefined;
 }
 
-export interface Behavior {
-  kind: "override/behavior";
+/** No se elige: declara la operación de la propiedad que se llama igual que `key`. */
+export interface PropertyDimension {
+  key: string;
+  label?: string;
+  description?: string;
+  operation: Operation;
+  options?: undefined;
+}
+
+export type Dimension = SelectionDimension | PropertyDimension;
+
+/** Documento `override/dimensions`. */
+export interface Dimensions {
+  kind: "override/dimensions";
   id: string;
   label?: string;
+  description?: string;
   dimensions: Dimension[];
 }
 
@@ -56,10 +59,12 @@ export interface OverrideRule {
   values: Record<string, unknown>;
 }
 
+/** Documento `override/entity`. */
 export interface Entity {
   kind: "override/entity";
   id: string;
-  behavior: string;
+  /** `id` del documento de dimensiones. Sin este campo, todo se sobrescribe. */
+  dimensions?: string;
   defaults: Record<string, any>;
   overrides?: OverrideRule[];
 }
@@ -71,15 +76,17 @@ export type TraceStep =
   | {
       step: "selection";
       dimension: string;
-      /** De dónde salió la elección: lo pedido, los `default` del comportamiento o nada. */
+      /** De dónde salió la elección: lo pedido, los `default` de la dimensión o nada. */
       source: "picked" | "default" | "none";
       requested: string[];
       chosen: string[];
       discarded: { value: string; reason: "unknown" | "unavailable" }[];
     }
   | { step: "defaults"; keys: string[] }
+  /** Propiedades con `push`: su valor por defecto pasa a ser una lista. */
+  | { step: "list"; keys: string[] }
   | {
-      step: "override" | "replace" | "sum" | "subtract" | "multiply" | "divide";
+      step: Operation;
       key: string;
       when: Record<string, string>;
       /** Posición del override en `entity.overrides`. */
@@ -87,14 +94,13 @@ export type TraceStep =
       operand: unknown;
       from: unknown;
       to: unknown;
-    }
-  | { step: "reducer"; key: string; when: Record<string, string>; index: number; operand: unknown; from: unknown; to: unknown }
-  | { step: "customization"; dimension: string; chosen: string[] };
+    };
 
 export interface OverrideResult {
+  /** Valores finales. Una propiedad con `push` siempre es una lista. */
   values: Record<string, any>;
+  /** Selección completada, incluidas las elecciones que ningún override usa. */
   selection: Selection;
-  customization: Selection;
   complete: boolean;
   incomplete: string[];
   soldOut: boolean;
@@ -102,44 +108,18 @@ export interface OverrideResult {
   trace: TraceStep[];
 }
 
-export type ArithmeticOperation = "sum" | "subtract" | "multiply" | "divide";
-
 const isObj = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
+const isSelection = (d: Dimension): d is SelectionDimension => d.options !== undefined;
+const toList = (x: unknown): unknown[] => (Array.isArray(x) ? x : [x]);
 
-type StandardReducer = (current: any, operand: any, ctx?: ReducerContext) => unknown;
+// Toda clave es un dato, también `constructor` o `__proto__`: se leen solo propiedades
+// propias y se escribe sin pasar por el setter del prototipo.
+const get = <V>(o: Record<string, V>, k: string): V | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
+const put = <V>(o: Record<string, V>, k: string, value: V) =>
+  void Object.defineProperty(o, k, { value, writable: true, enumerable: true, configurable: true });
 
-function arithmetic(op: ArithmeticOperation): StandardReducer {
-  return (a, b, ctx) => {
-    if (typeof a !== "number" || typeof b !== "number") {
-      const where = ctx ? `${ctx.key}: ` : "";
-      throw new TypeError(`${where}${op} requiere números; usa un reducer (behavior como función) para otros valores`);
-    }
-    return op === "multiply" ? a * b : op === "divide" ? a / b : op === "sum" ? a + b : a - b;
-  };
-}
-
-/**
- * Operaciones estándar como reducers: `override.behaviors.sum`, etc. Se pueden usar como
- * `behavior` de una dimensión, componer dentro de un reducer propio o llamar directo.
- * Usadas como `behavior`, el motor las trata igual que su nombre (`"sum"`).
- */
-export const behaviors = {
-  override: (a, b) => (isObj(a) && isObj(b) ? { ...a, ...structuredClone(b) } : structuredClone(b)),
-  replace: (_a, b) => structuredClone(b),
-  sum: arithmetic("sum"),
-  subtract: arithmetic("subtract"),
-  multiply: arithmetic("multiply"),
-  divide: arithmetic("divide"),
-} satisfies Record<Exclude<Operation, "customize">, StandardReducer>;
-
-const NAME_OF = new Map<Function, Exclude<Operation, "customize">>(
-  Object.entries(behaviors).map(([n, f]) => [f, n as Exclude<Operation, "customize">]),
-);
-
-/** Fase en que corre cada reducer: 1 override/replace, 2 multiply/divide, 3 sum/subtract, 4 propios. */
-const PHASE_OF: Record<string, number> = { override: 1, replace: 1, multiply: 2, divide: 2, sum: 3, subtract: 3 };
-const phaseOf = (r: Function) => PHASE_OF[NAME_OF.get(r) ?? ""] ?? 4;
-
+/** Sobrescribe `a` con `b`. Dos objetos se combinan clave a clave, en un solo nivel. */
+const merge = (a: unknown, b: unknown) => (isObj(a) && isObj(b) ? { ...a, ...structuredClone(b) } : structuredClone(b));
 
 const OFF = new Set(["0", "false", "off", "no"]);
 
@@ -154,23 +134,19 @@ function traceEnabled(): boolean {
   return raw === undefined || raw === null || !(raw === false || OFF.has(String(raw).toLowerCase()));
 }
 
-function completeSelection(
-  behavior: Behavior,
-  picked: Selection,
-  emit: (s: TraceStep) => void,
-) {
+function completeSelection(dimensions: SelectionDimension[], picked: Selection, emit: (s: TraceStep) => void) {
   const selection: Selection = {};
   const incomplete: string[] = [];
-  for (const d of behavior.dimensions) {
+  for (const d of dimensions) {
     const isOpt = (o: Option, v: string) => matcherFor(d.type)(o.value, v);
     const valid = (v: string) => d.options.some((o) => isOpt(o, v) && o.available !== false);
-    const source = picked[d.key] ? "picked" : d.default ? "default" : "none";
-    const requested = [...new Set(picked[d.key] ?? d.default ?? [])];
+    const asked = get(picked, d.key);
+    const requested = [...new Set(asked ?? d.default ?? [])];
     const chosen = requested.filter(valid);
     emit({
       step: "selection",
       dimension: d.key,
-      source,
+      source: asked ? "picked" : d.default ? "default" : "none",
       requested,
       chosen,
       discarded: requested
@@ -184,88 +160,85 @@ function completeSelection(
       throw new RangeError(`${d.key}: se eligieron ${chosen.length} opciones y el máximo es ${d.max}`);
     }
     if (chosen.length < d.min) incomplete.push(d.key);
-    selection[d.key] = chosen;
+    put(selection, d.key, chosen);
   }
   return { selection, incomplete };
 }
 
-/** Reducer que aplica el override `ov` a la clave `key`. Siempre devuelve una función. */
-function operationFor(entity: Entity, behavior: Behavior, ov: OverrideRule, key: string, operand: unknown): Reducer {
-  const reducers = Object.keys(ov.when).flatMap((dk) => {
-    const d = behavior.dimensions.find((x) => x.key === dk)!;
-    const op = d.operations?.[key] ?? d.behavior;
-    const r: Reducer | undefined = typeof op === "function" ? op : op === "customize" ? undefined : behaviors[op];
-    return r ? [r] : [];
-  });
-  // Un reducer propio manda sobre las operaciones estándar.
-  const custom = reducers.find((r) => !NAME_OF.has(r));
-  if (custom) return custom;
-  // La aritmética estándar solo opera números (el valor por defecto y el operando).
-  // Con cualquier otro valor la clave se reemplaza o combina, salvo que un reducer diga otra cosa.
-  const arith = reducers.find((r) => phaseOf(r) === 2 || phaseOf(r) === 3);
-  if (arith && typeof entity.defaults[key] === "number" && typeof operand === "number") return arith;
-  return reducers.includes(behaviors.replace) ? behaviors.replace : behaviors.override;
+/**
+ * Dimensiones que usa la entidad. Si declara `dimensions`, el documento es obligatorio: sin él,
+ * una propiedad con `push` se sobrescribiría y el resultado sería incorrecto.
+ */
+function dimensionsOf(entity: Entity, doc: Dimensions | null | undefined): Dimension[] | null {
+  if ("behavior" in entity) {
+    throw new Error(`la entidad ${entity.id} usa «behavior», que ya no existe: declara «dimensions» con un documento override/dimensions`);
+  }
+  if (entity.dimensions === undefined) return null;
+  if (!doc) throw new Error(`la entidad ${entity.id} necesita el documento de dimensiones ${entity.dimensions}`);
+  if (entity.dimensions !== doc.id) {
+    throw new Error(`la entidad ${entity.id} usa el documento de dimensiones ${entity.dimensions}, no ${doc.id}`);
+  }
+  return doc.dimensions;
 }
 
-/** Resuelve una variación de `entity` según `behavior` y las opciones elegidas en `picked`. */
-export function override(entity: Entity, behavior: Behavior, picked: Selection = {}): OverrideResult {
-  if (entity.behavior !== behavior.id) {
-    throw new Error(`la entidad ${entity.id} usa el comportamiento ${entity.behavior}, no ${behavior.id}`);
-  }
+/**
+ * Resuelve una variación de `entity` con las opciones elegidas en `picked`. `dimensions` es el
+ * documento que la entidad nombra; si no nombra ninguno, se omite (`undefined` o `null`).
+ */
+export function override(entity: Entity, dimensions?: Dimensions | null, picked: Selection = {}): OverrideResult {
+  const all = dimensionsOf(entity, dimensions);
   const trace: TraceStep[] = [];
   const emit = traceEnabled() ? (s: TraceStep) => void trace.push(s) : () => {};
-  const { selection, incomplete } = completeSelection(behavior, picked, emit);
+  const selectable = (all ?? []).filter(isSelection);
+  const { selection, incomplete } = all
+    ? completeSelection(selectable, picked, emit)
+    : { selection: structuredClone(picked), incomplete: [] };
   const values: Record<string, any> = structuredClone(entity.defaults);
   emit({ step: "defaults", keys: Object.keys(values) });
 
+  const types = new Map(selectable.map((d) => [d.key, d.type]));
   const matched = (entity.overrides ?? [])
-    .map((ov, index) => ({ ov, index }))
+    .map((ov, index) => ({ ov, index, size: Object.keys(ov.when).length }))
     .filter(({ ov }) =>
-      Object.entries(ov.when).every(([k, v]) => {
-        const d = behavior.dimensions.find((x) => x.key === k);
-        return selection[k]?.some((c) => matcherFor(d?.type)(v, c));
-      }),
+      Object.entries(ov.when).every(([k, v]) => get(selection, k)?.some((c) => matcherFor(types.get(k))(v, c))),
     );
+  const push = new Set((all ?? []).filter((d) => d.operation === "push").map((d) => d.key));
 
-  // Fases: 1 override/replace (de menos a más condiciones), 2 multiply/divide, 3 sum/subtract
-  // y 4 reducers propios. Dentro de cada fase, orden de lista; los agregados se acumulan.
-  const bySpecificity = [...matched].sort(
-    (a, b) => Object.keys(a.ov.when).length - Object.keys(b.ov.when).length || a.index - b.index,
-  );
-  for (const phase of [1, 2, 3, 4]) {
-    for (const { ov, index } of phase === 1 ? bySpecificity : matched) {
-      for (const [k, v] of Object.entries(ov.values)) {
-        const reduce = operationFor(entity, behavior, ov, k, v);
-        if (phaseOf(reduce) !== phase) continue;
-        const from = phase === 1 ? structuredClone(values[k]) : values[k];
-        values[k] = reduce(values[k], v, { key: k, when: ov.when });
-        const step = NAME_OF.get(reduce) ?? "reducer";
-        emit({ step, key: k, when: ov.when, index, operand: v, from, to: phase === 1 ? structuredClone(values[k]) : values[k] } as TraceStep);
-      }
+  // Fase 1: sobrescribir, de menos a más condiciones y con empate en el orden de la lista.
+  for (const { ov, index } of [...matched].sort((a, b) => a.size - b.size || a.index - b.index)) {
+    for (const [key, operand] of Object.entries(ov.values)) {
+      if (push.has(key)) continue;
+      const from = get(values, key);
+      const to = merge(from, operand);
+      put(values, key, to);
+      emit({ step: "override", key, when: ov.when, index, operand, from, to: structuredClone(to) });
     }
   }
 
-  const customization: Selection = {};
-
-  for (const d of behavior.dimensions) {
-    if (d.behavior === "customize") {
-      customization[d.key] = selection[d.key];
-      emit({ step: "customization", dimension: d.key, chosen: selection[d.key] });
+  // Fase 2: agregar. El valor por defecto pasa a lista y se suman todos los que coinciden.
+  for (const key of push) put(values, key, Object.hasOwn(values, key) ? toList(values[key]) : []);
+  if (push.size) emit({ step: "list", keys: [...push] });
+  for (const { ov, index } of matched) {
+    for (const [key, operand] of Object.entries(ov.values)) {
+      if (!push.has(key)) continue;
+      const from = get(values, key)!;
+      const to = [...from, ...structuredClone(toList(operand))];
+      put(values, key, to);
+      emit({ step: "push", key, when: ov.when, index, operand, from, to: structuredClone(to) });
     }
   }
 
+  const stock = get(values, "stock");
   return {
     values,
     selection,
-    customization,
     complete: incomplete.length === 0,
     incomplete,
-    soldOut: typeof values.stock === "number" && values.stock <= 0,
+    soldOut: typeof stock === "number" && stock <= 0,
     trace,
   };
 }
 
-override.behaviors = behaviors;
 /** Los matchers incluidos por nombre: `override.matchers.literal`, `override.matchers.semver`… (mismo objeto que `defaultMatchers`). */
 override.matchers = defaultMatchers;
 

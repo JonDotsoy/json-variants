@@ -3,8 +3,9 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  readJSON, listJSON, validateDimensions, validateEntity, dimensionsRules, entityRules, resolveV1,
+  readJSON, listJSON, validateDimensions, validateEntity, dimensionsRules, entityRules,
 } from "./helpers.js";
+import { override } from "../src/override.ts";
 
 const documents = listJSON("examples/dimensions").map(readJSON);
 const entities = listJSON("examples/entities").map(readJSON);
@@ -163,7 +164,7 @@ describe("algoritmo de la sección 8", () => {
     const extras = v.precio_extras.reduce((a, b) => a + b, 0);
     return (v.precio_base * v.factor_precio + extras) * (1 + v.iva);
   };
-  const pedir = (picked) => resolveV1(clasica(), hamburguesa(), picked).values;
+  const pedir = (picked) => override(clasica(), hamburguesa(), picked).values;
 
   test("sin elegir nada, una propiedad con push igual es una lista", () => {
     const v = pedir({});
@@ -189,28 +190,28 @@ describe("algoritmo de la sección 8", () => {
     const e = clasica();
     e.defaults.precio_extras = [];
     e.overrides[2].values.precio_extras = [1000, 290];
-    assert.deepEqual(resolveV1(e, hamburguesa(), { extras: ["tocino", "queso"] }).values.precio_extras, [1000, 290, 790]);
+    assert.deepEqual(override(e, hamburguesa(), { extras: ["tocino", "queso"] }).values.precio_extras, [1000, 290, 790]);
   });
   test("quitar ingredientes viaja en la selección y las dimensiones de propiedad no", () => {
-    const { selection } = resolveV1(clasica(), hamburguesa(), { sin: ["tomate"], precio_extras: ["x"] });
+    const { selection } = override(clasica(), hamburguesa(), { sin: ["tomate"], precio_extras: ["x"] });
     assert.deepEqual(selection, { tamano: ["simple"], country: ["cl"], sin: ["tomate"], extras: [] });
   });
   test("al sobrescribir gana el más específico y los objetos se combinan", () => {
-    const v = resolveV1(polera(), ropa(), { color: ["negro"], talla: ["S"] }).values;
+    const v = override(polera(), ropa(), { color: ["negro"], talla: ["S"] }).values;
     assert.equal(v.titulo, "Polera básica negra");
     assert.equal(v.stock, 0);
-    assert.deepEqual(resolveV1(polera(), ropa(), { talla: ["XL"] }).values.ficha, {
+    assert.deepEqual(override(polera(), ropa(), { talla: ["XL"] }).values.ficha, {
       material: "100% algodón", gramaje: "180 g/m²", largo: "76 cm",
     });
   });
   test("si la entidad declara dimensions, sin el documento se rechaza", () => {
-    assert.throws(() => resolveV1(clasica(), undefined, {}), /falta el documento/);
-    assert.throws(() => resolveV1(clasica(), ropa(), {}), /falta el documento/);
+    assert.throws(() => override(clasica(), undefined, {}), /documento de dimensiones hamburguesa/);
+    assert.throws(() => override(clasica(), ropa(), {}), /documento de dimensiones hamburguesa/);
   });
   test("sin dimensions, todo se sobrescribe", () => {
     const e = clasica();
     delete e.dimensions;
-    assert.equal(resolveV1(e, undefined, { extras: ["tocino", "queso"] }).values.precio_extras, 790);
+    assert.equal(override(e, undefined, { extras: ["tocino", "queso"] }).values.precio_extras, 790);
   });
 });
 
@@ -224,7 +225,7 @@ describe("el anexo A del estándar", () => {
       assert.deepEqual(errorsOf(validateDimensions, doc), []);
       assert.deepEqual(errorsOf(validateEntity, entity), []);
       assert.deepEqual([...dimensionsRules(doc), ...entityRules(entity, [doc])], []);
-      assert.deepEqual(resolveV1(entity, doc, picked).values, expected);
+      assert.deepEqual(override(entity, doc, picked).values, expected);
     });
   }
 });

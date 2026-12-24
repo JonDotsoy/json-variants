@@ -47,18 +47,18 @@ export const pick = async (page, ...names) => {
   if ((await page.getAttribute(".oe-picker-bar", "aria-expanded")) !== "true") await page.click(".oe-picker-bar");
   for (const n of names) await page.locator(".oe-picker-body").getByRole("button", { name: n, exact: true }).click();
 };
-export const behaviorDoc = (extra = {}) => ({
-  kind: "override/behavior",
+export const dimensionsDoc = (extra = {}) => ({
+  kind: "override/dimensions",
   id: "x",
-  dimensions: [{ key: "size", label: "Size", behavior: "multiply", min: 0, max: 1, options: [{ value: "l", label: "L" }, { value: "xl", label: "XL" }] }],
+  dimensions: [{ key: "size", label: "Size", min: 0, max: 1, options: [{ value: "l", label: "L" }, { value: "xl", label: "XL" }] }, { key: "extra_price", operation: "push" }],
   ...extra,
 });
 export const entityDoc = (extra = {}) => ({
   kind: "override/entity",
   id: "x1",
-  behavior: "x",
-  defaults: { title: "Cup", price: 10 },
-  overrides: [{ when: { size: "l" }, values: { price: 2 } }],
+  dimensions: "x",
+  defaults: { title: "Cup", price: 10, extra_price: 0 },
+  overrides: [{ when: { size: "l" }, values: { price: 20, extra_price: 5 } }],
   ...extra,
 });
-export const withDocs = (b, e) => `/es/editor/?behavior=${encodeURIComponent(JSON.stringify(b))}&entry=${encodeURIComponent(JSON.stringify(e))}`;
+export const withDocs = (d, e) => `/es/editor/?dimensions=${encodeURIComponent(JSON.stringify(d))}&entry=${encodeURIComponent(JSON.stringify(e))}`;

@@ -9,8 +9,8 @@ override.json resuelve bien un problema concreto: un ítem con variaciones. Fuer
 **Del formato**
 
 - **Las condiciones son solo «y».** Un `when` se cumple si todas sus parejas están elegidas. No hay «o», negación («cualquier color menos negro») ni comparaciones; para eso hay que escribir un override por caso. override.js agrega patterns por dimensión con los [matchers](./matchers.md), pero son una extensión de la librería, no del estándar.
-- **Los valores no dependen de otros valores.** Un override no puede decir «el precio es el costo más 30 %» ni leer otra clave. Las operaciones aritméticas solo actúan sobre el mismo valor y solo con números; para algo más, override.js acepta un reducer, que tampoco es parte del estándar.
-- **Las listas se reemplazan completas.** Un override no puede agregar ni quitar un elemento de una lista (por ejemplo, una foto de la galería): escribe la lista entera.
+- **No calcula.** Un override no puede decir «el precio es el costo más 30 %», ni sumar, ni leer otra clave. Entrega valores, y la aplicación hace las cuentas.
+- **Las listas se reemplazan completas o solo crecen.** Sin declarar nada, un override escribe la lista entera (por ejemplo, la galería). Con `push` agrega al final. En ningún caso puede quitar un elemento ni ponerlo en otra posición.
 - **Las combinaciones específicas siguen costando.** Las dimensiones evitan una fila por combinación, pero cada excepción para un cruce concreto (`color` + `talla`) es un override más. Con muchas dimensiones y muchas excepciones, la entidad crece y se vuelve difícil de revisar.
 - **No valida el significado de los valores.** El formato no sabe que `precio` es un precio ni que `imagen` es una URL. La validación de tipos y reglas de negocio queda en la plataforma que lo consume.
 
@@ -75,25 +75,36 @@ En una página web, una entidad puede personalizar sus textos, imágenes, fotos 
 
 Mantener separadas las dos preguntas evita que una entidad termine haciendo de página, de menú y de configuración a la vez.
 
-### Los cálculos de negocio van en otro componente
+### Los cálculos los hace la aplicación
 
-override.json entrega el valor de la variación, no el precio final de una boleta. Impuestos, descuentos por cupón o recargos de despacho dependen del país, del cliente o del momento, y conviene aplicarlos en **otro componente** que recibe el resultado.
-
-Con la hamburguesa: la entidad resuelve que la variación elegida cuesta 100. Un componente de impuestos recibe ese 100 y aplica el IVA, por ejemplo el 19 % de Chile, y el total a pagar queda en 119.
-
-```
-override/entity ──▶ override() ──▶ precio: 100 ──▶ componente de impuestos (+ IVA 19 %) ──▶ 119
-```
+override.json entrega los valores de la variación, no el precio final de una boleta. Guarda **cada parte del cálculo en su propia propiedad** y deja la fórmula en la aplicación, en una función que compartan el front y el back.
 
 ```js
-const { values } = override(hamburguesa, comportamiento, seleccion); // values.precio = 100
+const { values: v } = override(hamburguesa, dimensiones, seleccion);
+// { precio_base: 6990, factor_precio: 1.5, precio_extras: [0, 1290, 790], iva: 0.21 }
 
-// Otro componente, fuera de override.json:
-const conIva = (precio, tasa = 0.19) => precio * (1 + tasa);
-conIva(values.precio); // 119
+const sumar = (lista) => lista.reduce((a, b) => a + b, 0);
+const neto = v.precio_base * v.factor_precio + sumar(v.precio_extras); // 12565
+const total = neto * (1 + v.iva); // 15203.65
 ```
 
-No guardes el IVA como un override con `multiply` ni como una dimensión `pais`: mezclaría una regla fiscal con los datos del producto, y un cambio de tasa obligaría a editar cada entidad. La [demo del restaurante](https://jondotsoy.github.io/override/#caso-restaurante) muestra el subtotal que entrega override.json y, aparte, el componente que aplica el IVA.
+- **No metas el impuesto en el precio.** Si `precio_base` ya incluye el IVA, no se puede saber cuánto es impuesto ni cambiar la tasa sin recalcular cada valor.
+- **La tasa puede variar por país.** Una dimensión `country` que sobrescribe `iva` (0,19 en Chile, 0,21 en Argentina) basta para una entidad. Si la misma tasa vale para todo el catálogo, es mejor que la aplique un componente de impuestos y no repetirla en cada entidad.
+- **Descuentos por cupón y despacho van fuera.** Dependen del cliente o del momento, no del ítem.
+
+La [demo del restaurante](https://jondotsoy.github.io/override/#caso-restaurante) muestra el resultado de override.json y, aparte, el cálculo de la aplicación.
+
+### Usa `push` para lo que se acumula
+
+En una dimensión con `max` mayor que 1 se pueden elegir varias opciones a la vez. Si dos de ellas escriben la misma propiedad, la última tapa a la anterior y el valor de la otra se pierde. Si cada opción debe aportar lo suyo, declara la propiedad con `operation: "push"`:
+
+```json
+{ "key": "precio_extras", "operation": "push" }
+```
+
+- **Usa valores sueltos.** Escribe `0`, `1290` y `790`. El resultado los junta: `[0, 1290, 790]`.
+- **El resultado siempre es una lista.** También cuando no se elige nada (`[0]`), así que la aplicación siempre puede recorrerla.
+- **No cambia los formularios.** Genera campos solo para las dimensiones que tienen `options` e ignora las demás. Así puedes agregar propiedades con `push` sin tocar los formularios que ya existen.
 
 ### Si tu app usa i18n, resuelve en dos procesos
 
@@ -108,7 +119,7 @@ Proceso 1, la entidad (extracto):
 {
   "kind": "override/entity",
   "id": "polera-basica",
-  "behavior": "ropa",
+  "dimensions": "ropa",
   "defaults": { "precio": 9990, "titulo": "polera-basica-titulo-blanco" },
   "overrides": [
     { "when": { "color": "negro" }, "values": { "titulo": "polera-basica-titulo-negro" } }
@@ -124,7 +135,7 @@ Proceso 2, las traducciones como documento override:
 {
   "kind": "override/entity",
   "id": "polera-basica-i18n",
-  "behavior": "locale",
+  "dimensions": "locale",
   "defaults": {
     "polera-basica-titulo-blanco": "Polera básica blanca",
     "polera-basica-titulo-negro": "Polera básica negra"

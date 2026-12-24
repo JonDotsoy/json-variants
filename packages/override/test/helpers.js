@@ -68,34 +68,3 @@ export function entityRules(e, documents) {
   });
   return errors;
 }
-
-/**
- * Transcripción del algoritmo de la sección 8 del estándar v1. Sirve para comprobar los
- * ejemplos mientras override.js implementa la definición anterior.
- */
-export function resolveV1(e, doc, picked = {}) {
-  if (e.dimensions !== undefined && doc?.id !== e.dimensions) throw new Error(`falta el documento de dimensiones ${e.dimensions}`);
-  const D = e.dimensions === undefined ? undefined : doc;
-  const push = pushKeys(D);
-  let selection = picked;
-  if (D) {
-    selection = {};
-    for (const d of D.dimensions.filter(isSelection)) {
-      const valid = d.options.filter((o) => o.available !== false).map((o) => o.value);
-      selection[d.key] = [...new Set(picked[d.key] ?? d.default ?? [])].filter((v) => valid.includes(v));
-      if (selection[d.key].length > d.max) throw new RangeError(`${d.key}: más opciones que max`);
-    }
-  }
-  const merge = (a, b) => (jsonType(a) === "object" && jsonType(b) === "object" ? { ...a, ...b } : b);
-  const list = (x) => (Array.isArray(x) ? x : [x]);
-  const values = structuredClone(e.defaults);
-  const matched = (e.overrides ?? []).filter((o) => Object.entries(o.when).every(([d, v]) => selection[d]?.includes(v)));
-  const size = (o) => Object.keys(o.when).length;
-  for (const o of matched.toSorted((a, b) => size(a) - size(b))) {
-    for (const [k, v] of Object.entries(o.values)) if (!push.has(k)) values[k] = merge(values[k], v);
-  }
-  for (const k of push) {
-    values[k] = [k in values ? list(values[k]) : [], ...matched.filter((o) => k in o.values).map((o) => list(o.values[k]))].flat();
-  }
-  return { values, selection };
-}

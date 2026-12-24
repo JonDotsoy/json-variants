@@ -1,7 +1,7 @@
-// Editor de override.json: define el behavior, edita una entrada en modo override, muestra
+// Editor de override.json: define las dimensiones, edita una entrada en modo override, muestra
 // el resultado calculado por override.js, todas las variaciones y los documentos JSON.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Behavior, Entity, Operation } from "../../../packages/override/src/override.ts";
+import type { Dimensions, Entity, Operation } from "../../../packages/override/src/override.ts";
 import {
   EDITOR_TYPES,
   KEY_RE,
@@ -15,7 +15,7 @@ import {
   findRule,
   fromDocuments,
   props,
-  toBehavior,
+  toDimensions,
   toEntity,
   uid,
   validate,
@@ -29,7 +29,7 @@ import {
 import { JsonPreview } from "./JsonPreview.tsx";
 
 export interface Documents {
-  behavior: Behavior | null;
+  dimensions: Dimensions | null;
   entity: Entity | null;
 }
 
@@ -46,7 +46,7 @@ export interface OverrideEditorProps {
   activeProfile?: string;
   lang?: "es" | "en";
   /** Se llama con los documentos cada vez que cambian (por ejemplo para armar un enlace). */
-  onChange?: (docs: { behavior: Behavior; entity: Entity }) => void;
+  onChange?: (docs: { dimensions: Dimensions; entity: Entity }) => void;
 }
 
 type T = (es: string, en: string) => string;
@@ -60,8 +60,12 @@ const TYPE_LABEL: Record<EditorType, [string, string]> = {
   url: ["url", "url"],
   json: ["json", "json"],
 };
+const OPERATION_LABEL: Record<Operation, [string, string]> = {
+  override: ["override: sobrescribe el valor", "override: overwrites the value"],
+  push: ["push: agrega el valor a una lista", "push: appends the value to a list"],
+};
 const TABS = [
-  ["behavior", "Behavior", "Behavior"],
+  ["dimensions", "Dimensiones", "Dimensions"],
   ["entry", "Entrada", "Entry"],
   ["output", "Output", "Output"],
   ["variations", "Variaciones", "Variations"],
@@ -80,8 +84,8 @@ const short = (v: unknown, t: T) => {
 export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "es", onChange }: OverrideEditorProps) {
   const t: T = (es, en) => (lang === "en" ? en : es);
   const locale = lang === "en" ? "en-US" : "es-CL";
-  const [state, setState] = useState<EditorState>(() => fromDocuments(initial.behavior, initial.entity));
-  const [tab, setTab] = useState<TabId>("behavior");
+  const [state, setState] = useState<EditorState>(() => fromDocuments(initial.dimensions, initial.entity));
+  const [tab, setTab] = useState<TabId>("dimensions");
   const [profile, setProfile] = useState(activeProfile ?? "");
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -95,7 +99,7 @@ export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "
     });
 
   useEffect(() => {
-    onChange?.({ behavior: toBehavior(state), entity: toEntity(state) });
+    onChange?.({ dimensions: toDimensions(state), entity: toEntity(state) });
   }, [state]);
 
   const switchTab = (id: TabId) => {
@@ -109,7 +113,7 @@ export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "
   const loadProfile = async (p: Profile) => {
     try {
       const docs = await p.load();
-      setState(fromDocuments(docs.behavior, docs.entity));
+      setState(fromDocuments(docs.dimensions, docs.entity));
       setProfile(p.id);
       setLoadError(null);
     } catch (e) {
@@ -131,7 +135,7 @@ export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "
               </button>
             ))}
           </div>
-          <span className="oe-note">{t("Elegir un perfil reemplaza el behavior, la entrada y sus overrides.", "Choosing a profile replaces the behavior, the entry and its overrides.")}</span>
+          <span className="oe-note">{t("Elegir un perfil reemplaza las dimensiones, la entrada y sus overrides.", "Choosing a profile replaces the dimensions, the entry and its overrides.")}</span>
           {loadError && <span className="oe-err">{loadError}</span>}
         </div>
       )}
@@ -160,7 +164,7 @@ export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "
       </div>
       <div className="oe-panels">
         <section className="oe-panel" role="tabpanel" id={`oe-p-${tab}`} aria-labelledby={`oe-t-${tab}`}>
-          {tab === "behavior" && <BehaviorTab {...ctx} />}
+          {tab === "dimensions" && <DimensionsTab {...ctx} />}
           {tab === "entry" && <EntryTab {...ctx} />}
           {tab === "output" && <OutputTab {...ctx} />}
           {tab === "variations" && <VariationsTab {...ctx} />}
@@ -200,11 +204,6 @@ function renameKey(s: EditorState, f: Field, nk: string) {
         o.values[nk] = o.values[ok];
         delete o.values[ok];
       }
-    for (const d of dims(s))
-      if (d.operations && ok in d.operations) {
-        d.operations[nk] = d.operations[ok];
-        delete d.operations[ok];
-      }
   }
   s.fields.find((x) => x.uid === f.uid)!.key = nk;
 }
@@ -215,7 +214,6 @@ function removeField(s: EditorState, f: Field) {
     for (const o of s.overrides) delete o.when[f.key];
   } else {
     for (const o of s.overrides) delete o.values[f.key];
-    for (const d of dims(s)) if (d.operations) delete d.operations[f.key];
   }
   s.fields = s.fields.filter((x) => x.uid !== f.uid);
 }
@@ -224,12 +222,10 @@ function setDimension(s: EditorState, uidv: string, on: boolean, label1 = "Opci�
   const f = s.fields.find((x) => x.uid === uidv)!;
   if (on) {
     for (const o of s.overrides) delete o.values[f.key];
-    for (const d of dims(s)) if (d.operations) delete d.operations[f.key];
-    f.behavior ??= "override";
+    delete f.operation;
     f.min ??= 1;
     f.max ??= Math.max(1, f.min);
     f.default ??= [];
-    f.operations ??= {};
     if (!f.options?.length) f.options = [{ value: "op1", label: label1 }];
     s.picked[f.key] = [];
   } else {
@@ -239,15 +235,15 @@ function setDimension(s: EditorState, uidv: string, on: boolean, label1 = "Opci�
   f.isDimension = on;
 }
 
-// ---------------------------------------------------------------- pestaña 1: behavior
+// ---------------------------------------------------------------- pestaña 1: dimensiones
 
-function BehaviorTab(c: Ctx) {
+function DimensionsTab(c: Ctx) {
   const { state, update, t } = c;
   return (
     <div className="oe-stack">
       <VariationSummary {...c} />
       <div className="oe-grid3">
-        <Labeled label={t("ID del behavior", "Behavior id")}>
+        <Labeled label={t("ID de las dimensiones", "Dimensions id")}>
           <KeyInput value={state.id} onCommit={(v) => update((s) => void (s.id = v))} t={t} />
         </Labeled>
         <Labeled label={t("Etiqueta", "Label")}>
@@ -259,8 +255,8 @@ function BehaviorTab(c: Ctx) {
       </div>
       <p className="oe-muted">
         {t(
-          "Cada campo es una propiedad del formulario o, si activas «Es una dimensión», una dimensión con opciones y reglas de combinación. Los valores por defecto se editan en la pestaña Entrada.",
-          'Each field is a form property or, if you turn on "Is a dimension", a dimension with options and combination rules. Default values are edited in the Entry tab.',
+          "Cada campo es una propiedad del formulario o, si activas «Es una dimensión», una dimensión con opciones para elegir. Los valores por defecto se editan en la pestaña Entrada.",
+          'Each field is a form property or, if you turn on "Is a dimension", a dimension with options to pick from. Default values are edited in the Entry tab.',
         )}
       </p>
       <ol className="oe-fields">
@@ -320,7 +316,7 @@ function VariationSummary({ state, t, locale, goTo }: Ctx) {
               <b>{d.label}</b>
               <span className="oe-mono">{dimensionChoices(state, d).length}</span>
               <small>
-                {d.behavior} · {d.min}–{d.max} {t("de", "of")} {vals.length} {t("opciones", "options")}
+                {d.min}–{d.max} {t("de", "of")} {vals.length} {t("opciones", "options")}
                 {extra ? ` (${extra} extra)` : ""}
                 {(d.min ?? 0) === 0 ? t(" · incluye default", " · includes default") : ""}
               </small>
@@ -342,7 +338,6 @@ function VariationSummary({ state, t, locale, goTo }: Ctx) {
 function FieldCard({ f, index, state, update, t }: Ctx & { f: Field; index: number }) {
   const [open, setOpen] = useState(false);
   const mutate = (fn: (x: Field, s: EditorState) => void) => update((s) => fn(s.fields.find((x) => x.uid === f.uid)!, s));
-  const others = props(state);
   return (
     <li className={`oe-card${f.isDimension ? " is-dim" : ""}`}>
       <div className="oe-card-bar">
@@ -389,6 +384,17 @@ function FieldCard({ f, index, state, update, t }: Ctx & { f: Field; index: numb
             ))}
           </select>
         </Labeled>
+        {!f.isDimension && (
+          <Labeled label={t("Cuando un override trae esta propiedad (operation)", "When an override sets this property (operation)")}>
+            <select value={f.operation ?? "override"} onChange={(e) => mutate((x) => void (e.target.value === "override" ? delete x.operation : (x.operation = e.target.value as Operation)))}>
+              {OPERATIONS.map((o) => (
+                <option key={o} value={o}>
+                  {t(...OPERATION_LABEL[o])}
+                </option>
+              ))}
+            </select>
+          </Labeled>
+        )}
         <label className="oe-switch">
           <input type="checkbox" role="switch" checked={f.isDimension} onChange={(e) => update((s) => setDimension(s, f.uid, e.target.checked, t("Opción 1", "Option 1")))} />
           <span className="oe-track" aria-hidden="true">
@@ -398,7 +404,7 @@ function FieldCard({ f, index, state, update, t }: Ctx & { f: Field; index: numb
             <b>{t("Es una dimensión", "Is a dimension")}</b>
             <small>
               {f.isDimension
-                ? t("Activa: opciones, min/max y behavior.", "On: options, min/max and behavior.")
+                ? t("Activa: se elige entre sus opciones (min/max).", "On: you pick among its options (min/max).")
                 : t("Inactiva: solo define un campo del formulario.", "Off: it only defines a form field.")}
             </small>
           </span>
@@ -409,18 +415,11 @@ function FieldCard({ f, index, state, update, t }: Ctx & { f: Field; index: numb
               <b>{t("Opciones de la dimensión", "Dimension options")}</b>
               <small>
                 {" "}
-                {f.behavior} · min {f.min} · max {f.max} · {f.options?.length ?? 0} {t("opciones", "options")}
+                min {f.min} · max {f.max} · {f.options?.length ?? 0} {t("opciones", "options")}
               </small>
             </summary>
             <div className="oe-adv-body">
-              <div className="oe-grid3">
-                <Labeled label="Behavior">
-                  <select value={f.behavior} onChange={(e) => mutate((x) => void (x.behavior = e.target.value as Operation))}>
-                    {OPERATIONS.map((o) => (
-                      <option key={o}>{o}</option>
-                    ))}
-                  </select>
-                </Labeled>
+              <div className="oe-grid2">
                 <Labeled label={t("Mínimo (min)", "Minimum (min)")}>
                   <input
                     type="number"
@@ -471,32 +470,6 @@ function FieldCard({ f, index, state, update, t }: Ctx & { f: Field; index: numb
                   ))}
                 </div>
               </fieldset>
-              {f.behavior !== "customize" && others.length > 0 && (
-                <fieldset className="oe-fs">
-                  <legend>{t("Operación por propiedad (operations)", "Operation per property (operations)")}</legend>
-                  <div className="oe-grid2">
-                    {others.map((p) => (
-                      <Labeled key={p.uid} label={p.label || p.key}>
-                        <select
-                          value={f.operations?.[p.key] ?? ""}
-                          onChange={(e) =>
-                            mutate((x) => {
-                              x.operations ??= {};
-                              if (e.target.value) x.operations[p.key] = e.target.value as Operation;
-                              else delete x.operations[p.key];
-                            })
-                          }
-                        >
-                          <option value="">{t("(usa el behavior)", "(uses the behavior)")}</option>
-                          {OPERATIONS.filter((o) => o !== "customize").map((o) => (
-                            <option key={o}>{o}</option>
-                          ))}
-                        </select>
-                      </Labeled>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
               <fieldset className="oe-fs">
                 <legend>{t("Opciones (options)", "Options (options)")}</legend>
                 {(f.options ?? []).map((o, oi) => (
@@ -585,7 +558,7 @@ function KeyInput({ value, onCommit, t, taken = [] }: { value: string; onCommit:
     const v = draft.trim();
     if (v === value) return setErr("");
     if (!KEY_RE.test(v)) {
-      setErr(t("Usa letras ASCII, dígitos y guiones, sin espacios ni tildes.", "Use ASCII letters, digits and hyphens, with no spaces or accents."));
+      setErr(t("Usa letras sin tilde, dígitos, guiones y guiones bajos, sin espacios.", "Use unaccented letters, digits, hyphens and underscores, with no spaces."));
       return setDraft(value);
     }
     if (taken.includes(v)) {
@@ -703,7 +676,7 @@ function DimensionPicker({ state, update, t }: Ctx) {
                   onSubmit={(e) => {
                     e.preventDefault();
                     const v = (extra[d.key] ?? "").trim();
-                    if (!KEY_RE.test(v)) return setErr({ k: d.key, m: t("Usa letras ASCII, dígitos y guiones.", "Use ASCII letters, digits and hyphens.") });
+                    if (!KEY_RE.test(v)) return setErr({ k: d.key, m: t("Usa letras sin tilde, dígitos, guiones y guiones bajos.", "Use unaccented letters, digits, hyphens and underscores.") });
                     if (cur.includes(v)) return setErr({ k: d.key, m: t("Ese valor ya está elegido.", "That value is already picked.") });
                     setErr(null);
                     setExtra({ ...extra, [d.key]: "" });
@@ -726,7 +699,7 @@ function DimensionPicker({ state, update, t }: Ctx) {
                   />
                   <label className="oe-check">
                     <input type="checkbox" checked={!!saveExtra[d.key]} onChange={(e) => setSaveExtra({ ...saveExtra, [d.key]: e.target.checked })} />
-                    {t("guardar en el behavior", "save in the behavior")}
+                    {t("guardar en las opciones", "save in the options")}
                   </label>
                   <button type="submit" className="oe-btn" disabled={full}>
                     {t("Agregar", "Add")}
@@ -775,13 +748,13 @@ function EntryTab(c: Ctx) {
       {discarded.length > 0 && (
         <div className="oe-notice warn" role="status">
           {t(
-            `override.js descarta los valores que no están en options: ${discarded.join(", ")}. Agrégalos al behavior para que apliquen.`,
-            `override.js discards values that are not in options: ${discarded.join(", ")}. Add them to the behavior so they apply.`,
+            `override.js descarta los valores que no están en options: ${discarded.join(", ")}. Agrégalos a las opciones para que apliquen.`,
+            `override.js discards values that are not in options: ${discarded.join(", ")}. Add them to the options so they apply.`,
           )}
         </div>
       )}
       {error && <div className="oe-notice bad">{error}</div>}
-      {props(state).length === 0 && <p className="oe-muted">{t("No hay propiedades. Agrégalas en la pestaña Behavior.", "There are no properties. Add them in the Behavior tab.")}</p>}
+      {props(state).length === 0 && <p className="oe-muted">{t("No hay propiedades. Agrégalas en la pestaña Dimensiones.", "There are no properties. Add them in the Dimensions tab.")}</p>}
       <div className="oe-rows">
         {props(state).map((p) => (
           <PropertyRow key={p.uid} p={p} def={def} result={result} {...c} />
@@ -813,8 +786,8 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
       const r = findRule(s, when);
       if (r) delete r.values[p.key];
     });
-  const steps = (result?.trace ?? []).filter((x) => "key" in x && x.key === p.key) as { step: string; operand: unknown }[];
-  const sym: Record<string, string> = { sum: "+", subtract: "−", multiply: "×", divide: "÷" };
+  const steps = (result?.trace ?? []).filter((x) => "key" in x && x.key === p.key) as { step: string }[];
+  const push = p.operation === "push";
   const shown = has ? value : p.defaultValue;
   const hint = short(p.defaultValue, t);
 
@@ -905,8 +878,13 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
         <span className="oe-row-label">
           <label htmlFor={`oe-in-${p.uid}`}>{p.label || p.key}</label>
           <span className="oe-type">{t(...TYPE_LABEL[p.editorType])}</span>
+          {push && (
+            <span className="oe-type" title={t("Los valores se agregan a una lista", "Values are appended to a list")}>
+              push
+            </span>
+          )}
         </span>
-        <span className={`oe-badge${has ? " on" : ""}`}>{def ? "default" : has ? "override" : t("hereda", "inherits")}</span>
+        <span className={`oe-badge${has ? " on" : ""}`}>{def ? "default" : has ? (push ? "push" : "override") : t("hereda", "inherits")}</span>
       </div>
       <div className="oe-row-ctl">
         {input}
@@ -917,11 +895,11 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
           {!def &&
             (has ? (
               <button type="button" className="oe-btn danger" onClick={clear}>
-                {t("Quitar override", "Remove override")}
+                {push ? t("Quitar valor", "Remove value") : t("Quitar override", "Remove override")}
               </button>
             ) : (
               <button type="button" className="oe-btn primary" onClick={() => set(structuredClone(p.defaultValue ?? ""))}>
-                {t("Sobrescribir", "Override")}
+                {push ? t("Agregar valor", "Add value") : t("Sobrescribir", "Override")}
               </button>
             ))}
         </div>
@@ -936,12 +914,7 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
         )}
         {steps.length > 0 && result && (
           <span>
-            {t("resultado", "result")}: <b>{short(result.values[p.key], t)}</b>{" "}
-            {steps.some((x) => sym[x.step]) && (
-              <span className="oe-mono oe-muted">
-                ({fmt(p.defaultValue)} {steps.map((x) => (sym[x.step] ? `${sym[x.step]} ${fmt(x.operand)}` : `→ ${fmt(x.operand)}`)).join(" ")})
-              </span>
-            )}
+            {t("resultado", "result")}: <b>{short(result.values[p.key], t)}</b>
           </span>
         )}
       </div>
@@ -956,6 +929,7 @@ function OutputTab(c: Ctx) {
   const { result, error } = compute(state);
   const values = result?.values ?? {};
   const changed = props(state).filter((p) => (result?.trace ?? []).some((x) => "key" in x && x.key === p.key));
+  const lists = props(state).filter((p) => p.operation === "push");
   const chips = dims(state).flatMap((d) => (state.picked[d.key] ?? []).map((v) => d.options?.find((o) => o.value === v)?.label ?? v));
   return (
     <div className="oe-stack">
@@ -968,6 +942,12 @@ function OutputTab(c: Ctx) {
           </>
         ) : (
           t("Sin cambios respecto del default.", "No changes from default.")
+        )}
+        {lists.length > 0 && (
+          <>
+            {" "}
+            {t("Llegan como lista, para que tu aplicación calcule:", "Delivered as a list, so your application does the math:")} {lists.map((p) => p.key).join(", ")}.
+          </>
         )}
       </p>
       {error ? <div className="oe-notice bad">{error}</div> : <JsonBlock title="Output JSON" json={values} {...c} />}
@@ -1000,8 +980,8 @@ function VariationsTab(c: Ctx) {
   }, [state, filters]);
   const visible = rows.filter((r) => !onlyChanged || (r.res?.trace ?? []).some((x) => "key" in x)).slice(0, LIMIT);
   const nf = Object.values(filters).filter((f) => f.length).length;
-  if (!ds.length) return <p className="oe-muted">{t("No hay dimensiones definidas. Activa «Es una dimensión» en algún campo de la pestaña Behavior.", 'There are no dimensions. Turn on "Is a dimension" on a field in the Behavior tab.')}</p>;
-  const cell = (p: Field, v: unknown) => (p.editorType === "boolean" ? (v ? t("sí", "yes") : t("no", "no")) : short(v, t));
+  if (!ds.length) return <p className="oe-muted">{t("No hay dimensiones definidas. Activa «Es una dimensión» en algún campo de la pestaña Dimensiones.", 'There are no dimensions. Turn on "Is a dimension" on a field in the Dimensions tab.')}</p>;
+  const cell = (p: Field, v: unknown) => (p.editorType === "boolean" && !Array.isArray(v) ? (v ? t("sí", "yes") : t("no", "no")) : short(v, t));
   return (
     <div className="oe-stack">
       <p className="oe-muted">
@@ -1154,7 +1134,7 @@ function JsonTab(c: Ctx) {
       </div>
       <div className="oe-json-grid">
         <JsonBlock title="Entry JSON" json={toEntity(state)} {...c} />
-        <JsonBlock title="Behavior JSON" json={toBehavior(state)} {...c} />
+        <JsonBlock title="Dimensions JSON" json={toDimensions(state)} {...c} />
       </div>
     </div>
   );
