@@ -136,6 +136,25 @@ test("la tarjeta muestra el color de cada opción, las apagadas y lo agotado por
   assert.equal(await card.locator(".pv-avail").textContent(), "Agotado");
 });
 
+test("la tarjeta compacta resume la variación sin dejar cambiarla", async () => {
+  await openEditor(b.page, srv.base, "/es/editor/?profile=shopify");
+  await tab(b.page, "output");
+  const card = b.page.locator(".pv-card");
+  const format = (name) => b.page.locator(".pv-format").getByRole("button", { name });
+  assert.equal(await format("Completa").getAttribute("aria-pressed"), "true");
+  await card.getByRole("button", { name: "white" }).click();
+  await format("Compacta").click();
+  assert.equal(await card.getByRole("button").count(), 0);
+  assert.deepEqual(await card.locator(".pv-chip").allTextContents(), ["white"]);
+  assert.match(await card.locator(".pv-price").textContent(), /13\.900/);
+  // El formato se conserva al cambiar de pestaña.
+  await tab(b.page, "entry");
+  await tab(b.page, "output");
+  assert.equal(await card.getByRole("button").count(), 0);
+  await format("Completa").click();
+  assert.equal(await card.getByRole("button", { name: "white" }).getAttribute("aria-pressed"), "true");
+});
+
 test("en la tarjeta, una dimensión con varias opciones respeta su máximo", async () => {
   await openEditor(b.page, srv.base, withDocs(
     dimensionsDoc({ dimensions: [{ key: "extras", label: "Extras", min: 0, max: 2, options: ["a", "b", "c"].map((v) => ({ value: v, label: v })) }] }),

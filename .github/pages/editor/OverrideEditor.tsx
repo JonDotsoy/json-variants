@@ -28,7 +28,7 @@ import {
   type Field,
   type Selection,
 } from "./model.ts";
-import { inferPreview, JsonPreview, type Choice } from "./JsonPreview.tsx";
+import { inferPreview, JsonPreview, type Choice, type PreviewFormat } from "./JsonPreview.tsx";
 
 export interface Documents {
   dimensions: Dimensions | null;
@@ -90,6 +90,7 @@ export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "
   const [state, setState] = useState<EditorState>(() => fromDocuments(initial.dimensions, initial.entity));
   const [tab, setTab] = useState<TabId>("dimensions");
   const [profile, setProfile] = useState(activeProfile ?? "");
+  const [previewFormat, setPreviewFormat] = useState<PreviewFormat>("full");
   const [loadError, setLoadError] = useState<string | null>(null);
 
   /** Aplica un cambio sobre una copia del estado. */
@@ -135,7 +136,7 @@ export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "
     }
   };
 
-  const ctx: Ctx = { state, update, t, locale, lang, goTo: switchTab };
+  const ctx: Ctx = { state, update, t, locale, lang, goTo: switchTab, previewFormat, setPreviewFormat };
 
   return (
     <div className="oe">
@@ -196,6 +197,8 @@ interface Ctx {
   locale: string;
   lang: "es" | "en";
   goTo: (tab: TabId) => void;
+  previewFormat: PreviewFormat;
+  setPreviewFormat: (format: PreviewFormat) => void;
 }
 
 // ---------------------------------------------------------------- integridad de claves
@@ -1012,6 +1015,8 @@ function OutputTab(c: Ctx) {
           values={values}
           soldOut={result.soldOut}
           choices={choices}
+          format={c.previewFormat}
+          onFormat={choices.length ? c.setPreviewFormat : undefined}
           onChoose={(key, value) =>
             c.update((s) => {
               const d = dims(s).find((x) => x.key === key);

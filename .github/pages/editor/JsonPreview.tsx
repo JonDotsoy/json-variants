@@ -12,9 +12,15 @@ export interface JsonPreviewProps {
   /** Dimensiones que se eligen en la misma tarjeta. Sus claves ayudan a deducir el tipo (talla → ropa). */
   choices?: Choice[];
   onChoose?: (key: string, value: string) => void;
+  /** `compact`: resumen de la variación elegida, sin controles. `full`: ficha donde se elige. */
+  format?: PreviewFormat;
+  /** Sin esta función no se ofrece cambiar de formato. */
+  onFormat?: (format: PreviewFormat) => void;
   lang?: "es" | "en";
   currency?: string;
 }
+
+export type PreviewFormat = "compact" | "full";
 
 export interface Choice {
   key: string;
@@ -94,8 +100,8 @@ export function inferPreview(values: Record<string, unknown>, dimensionKeys: str
 }
 
 const TEXT = {
-  es: { preview: "Vista previa", food: "comida", apparel: "ropa", page: "página", product: "producto", add: "Agregar", cart: "Añadir al carro", noCover: "sin portada", inferred: "Inferida por nombre de clave", cover: "portada", title: "título", description: "descripción", price: "precio", available: "Disponible", unavailable: "No disponible", soldOut: "Agotado", choose: "elige una opción", optional: "opcional", notWith: "no disponible con esta selección", availability: "disponibilidad" },
-  en: { preview: "Preview", food: "food", apparel: "apparel", page: "page", product: "product", add: "Add", cart: "Add to cart", noCover: "no cover", inferred: "Inferred from key names", cover: "cover", title: "title", description: "description", price: "price", available: "Available", unavailable: "Unavailable", soldOut: "Sold out", choose: "choose an option", optional: "optional", notWith: "unavailable with this selection", availability: "availability" },
+  es: { preview: "Vista previa", food: "comida", apparel: "ropa", page: "página", product: "producto", add: "Agregar", cart: "Añadir al carro", noCover: "sin portada", inferred: "Inferida por nombre de clave", cover: "portada", title: "título", description: "descripción", price: "precio", available: "Disponible", unavailable: "No disponible", soldOut: "Agotado", choose: "elige una opción", optional: "opcional", format: "Formato de la tarjeta", compact: "Compacta", full: "Completa", notWith: "no disponible con esta selección", availability: "disponibilidad" },
+  en: { preview: "Preview", food: "food", apparel: "apparel", page: "page", product: "product", add: "Add", cart: "Add to cart", noCover: "no cover", inferred: "Inferred from key names", cover: "cover", title: "title", description: "description", price: "price", available: "Available", unavailable: "Unavailable", soldOut: "Sold out", choose: "choose an option", optional: "optional", format: "Card format", compact: "Compact", full: "Full", notWith: "unavailable with this selection", availability: "availability" },
 };
 
 /** Una dimensión como en una tienda: botones con el nombre y, si la opción cambia el color o la portada, su muestra. */
@@ -134,7 +140,7 @@ function ChoiceRow({ choice, tx, onChoose }: { choice: Choice; tx: (typeof TEXT)
   );
 }
 
-export function JsonPreview({ values, soldOut = false, choices = [], onChoose, lang = "es", currency = "CLP" }: JsonPreviewProps) {
+export function JsonPreview({ values, soldOut = false, choices = [], onChoose, format = "full", onFormat, lang = "es", currency = "CLP" }: JsonPreviewProps) {
   const [broken, setBroken] = useState<string | null>(null);
   const p = inferPreview(values, choices.map((c) => c.key));
   if (!p) return null;
@@ -153,6 +159,8 @@ export function JsonPreview({ values, soldOut = false, choices = [], onChoose, l
   const initial = String(p.title?.value ?? tx[p.kind]).trim().charAt(0).toUpperCase() || "?";
   const action = p.cta ? String(p.cta.value) : p.kind === "food" ? tx.add : p.kind === "apparel" || (p.kind === "product" && p.price) ? tx.cart : "";
   const unavailable = soldOut || p.available?.value === false;
+  const compact = format === "compact";
+  const chips = choices.flatMap((c) => c.options.filter((o) => o.selected).map((o) => ({ id: `${c.key}:${o.value}`, label: o.label })));
   const sources = [
     p.cover && `${tx.cover} ← ${p.cover.key}`,
     p.title && `${tx.title} ← ${p.title.key}`,
@@ -165,8 +173,17 @@ export function JsonPreview({ values, soldOut = false, choices = [], onChoose, l
     <section className={`pv pv-${p.kind}`} aria-label={tx.preview}>
       <div className="pv-h">
         {tx.preview} <span className="pv-kind">{tx[p.kind]}</span>
+        {onFormat && (
+          <div className="pv-format" role="group" aria-label={tx.format}>
+            {(["compact", "full"] as const).map((f) => (
+              <button key={f} type="button" aria-pressed={format === f} onClick={() => onFormat(f)}>
+                {tx[f]}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      <article className={`pv-card${unavailable ? " off" : ""}${choices.length ? " choose" : ""}`}>
+      <article className={`pv-card${unavailable ? " off" : ""}${compact ? " compact" : choices.length ? " choose" : ""}`}>
         <div className="pv-cover">
           {showImage ? (
             <img src={coverUrl!} alt="" onError={() => setBroken(coverUrl)} />
@@ -176,14 +193,22 @@ export function JsonPreview({ values, soldOut = false, choices = [], onChoose, l
               <small>{p.cover ? String(p.cover.value).replace(/^https?:\/\//, "").slice(0, 40) : tx.noCover}</small>
             </div>
           )}
-          {p.calories && <span className="pv-badge">{String(p.calories.value)} kcal</span>}
+          {p.calories && !compact && <span className="pv-badge">{String(p.calories.value)} kcal</span>}
         </div>
         <div className="pv-body">
           {p.title && <h4 className="pv-title">{String(p.title.value)}</h4>}
-          {p.description && <p className="pv-desc">{String(p.description.value)}</p>}
-          {choices.map((c) => (
-            <ChoiceRow key={c.key} choice={c} tx={tx} onChoose={(value) => onChoose?.(c.key, value)} />
-          ))}
+          {p.description && !compact && <p className="pv-desc">{String(p.description.value)}</p>}
+          {!compact &&
+            choices.map((c) => <ChoiceRow key={c.key} choice={c} tx={tx} onChoose={(value) => onChoose?.(c.key, value)} />)}
+          {compact && chips.length > 0 && (
+            <div className="pv-chips">
+              {chips.map((c) => (
+                <span className="pv-chip" key={c.id}>
+                  {c.label}
+                </span>
+              ))}
+            </div>
+          )}
           {(p.available || soldOut) && (
             <p className="pv-avail" role="status">
               {p.available?.value === false ? tx.unavailable : soldOut ? tx.soldOut : tx.available}
@@ -191,7 +216,7 @@ export function JsonPreview({ values, soldOut = false, choices = [], onChoose, l
           )}
           <div className="pv-foot">
             {priceText ? <span className="pv-price">{priceText}</span> : <span />}
-            {action && (
+            {action && !compact && (
               <span className="pv-cta" aria-disabled={unavailable || undefined} style={accent && p.cta && !unavailable ? { background: accent } : undefined}>
                 {action}
               </span>
