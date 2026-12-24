@@ -1,0 +1,37 @@
+name: Notify Claude
+
+# Avisa al proyecto de Claude cuando termina Publish o Pages, con cualquier resultado.
+# Usa el disparador API de una tarea programada de Claude Code. Secretos del repo:
+# CLAUDE_FIRE_URL (Fire URL) y CLAUDE_FIRE_TOKEN (token de la tarea).
+# Sin ellos, el job no hace nada.
+on:
+  workflow_run:
+    workflows: [Publish, Pages]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Avisar al proyecto
+        env:
+          FIRE_URL: ${{ secrets.CLAUDE_FIRE_URL }}
+          FIRE_TOKEN: ${{ secrets.CLAUDE_FIRE_TOKEN }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          if [ -z "$FIRE_URL" ] || [ -z "$FIRE_TOKEN" ]; then
+            echo "::notice::Faltan CLAUDE_FIRE_URL o CLAUDE_FIRE_TOKEN; no se avisa."
+            exit 0
+          fi
+          body=$(jq -n --arg text "$WORKFLOW terminó con resultado $CONCLUSION en $BRANCH: $RUN_URL" '{text: $text}')
+          curl --fail-with-body -sS -X POST "$FIRE_URL" \
+            -H "Authorization: Bearer $FIRE_TOKEN" \
+            -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "Content-Type: application/json" \
+            -d "$body"
