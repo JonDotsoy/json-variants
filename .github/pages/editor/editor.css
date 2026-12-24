@@ -209,7 +209,8 @@
 .pv-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgb(0 0 0 / 0.2); }
 .pv-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .pv-price { font-weight: 700; font-size: 18px; }
-.pv-cta { background: var(--accent); color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+.pv-tax { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.pv-cta { flex: none; background: var(--accent); color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
 .pv-avail { margin: 0; font-size: 13px; font-weight: 600; color: var(--ok); }
 .pv-card.off .pv-avail { color: var(--bad); }
 .pv-card.off .pv-cover { opacity: 0.45; }

@@ -80,7 +80,7 @@ test("la preview infiere el tipo y muestra título y precio", async () => {
   const pv = b.page.locator(".pv");
   assert.match(await pv.locator(".pv-kind").textContent(), /comida/);
   assert.equal(await pv.locator(".pv-title").textContent(), "Hamburguesa clásica");
-  assert.match(await pv.locator(".pv-price").textContent(), /6\.990/);
+  assert.match(await pv.locator(".pv-price").textContent(), /8\.318/);
 });
 
 test("la preview muestra si la variación está disponible según available o disponible", async () => {
@@ -101,6 +101,28 @@ test("la preview muestra si la variación está disponible según available o di
   // Sin la propiedad, o con un valor que no es sí o no, la tarjeta no dice nada.
   assert.deepEqual(await show({}), []);
   assert.deepEqual(await show({ available: "2026-12-31" }), []);
+});
+
+test("la tarjeta infiere el IVA y muestra el total", async () => {
+  await openEditor(b.page, srv.base, "/es/editor/?profile=hamburguesa");
+  await tab(b.page, "output");
+  const card = b.page.locator(".pv-card");
+  const text = (sel) => card.locator(sel).textContent();
+  assert.match(await text(".pv-tax"), /IVA incluido \(19\s?%\) · neto \$6\.990/);
+  // El ejemplo de la documentación: doble, Argentina, tocino y queso = 12.565 neto, 15.203,65 con IVA.
+  for (const name of ["Doble", "Argentina", "Tocino", "Queso cheddar"]) await card.getByRole("button", { name }).click();
+  assert.match(await text(".pv-price"), /15\.204/);
+  assert.match(await text(".pv-tax"), /\(21\s?%\) · neto \$12\.565/);
+  assert.match(await b.page.textContent(".pv-note"), /IVA ← iva/);
+
+  const show = async (values) => {
+    await openEditor(b.page, srv.base, withDocs(dimensionsDoc(), entityDoc({ defaults: { title: "Taza", ...values }, overrides: [] })));
+    await tab(b.page, "output");
+    return [(await text(".pv-price")).replace(/\D/g, ""), await card.locator(".pv-tax").count()];
+  };
+  assert.deepEqual(await show({ price: 1000, vat: 19 }), ["1190", 1]);
+  assert.deepEqual(await show({ price: 1000 }), ["1000", 0]);
+  assert.deepEqual(await show({ price: 1000, iva: "exento" }), ["1000", 0]);
 });
 
 test("la variación se elige en la misma tarjeta y queda sincronizada con el selector", async () => {
