@@ -14,6 +14,7 @@
     <nav class="topnav">
       <a href="v1/">Estándar v1</a>
       <a href="editor/">Editor</a>
+      <a href="compiler/">Compilador de tablas</a>
       <a href="#json-variants">json-variants</a>
       <a href="https://www.npmjs.com/package/json-variants">npm</a>
       <a href="https://github.com/JonDotsoy/json-variants">GitHub</a>
@@ -50,6 +51,7 @@
         <a href="#evaluador">Evaluador de patterns</a>
         <p class="nav-title">Prueba</p>
         <a href="#demo">Editor</a>
+        <a href="compiler/">Compilador de tablas</a>
         <p class="nav-title">Recursos</p>
         <a href="v1/">Estándar v1</a>
         <a href="#recursos">Schemas y ejemplos</a>
@@ -434,6 +436,8 @@ result.soldOut;       // true (stock 0)</code></pre>
         <h2>Compilar una tabla</h2>
         <h3><code>compile(rows, dimensions, options?)</code></h3>
         <p>Toma una tabla de tipo Excel o CSV, con una fila por variación, y la reduce a una sola entidad. El primer parámetro son las filas ya convertidas a JSON y el segundo, los nombres de las columnas que son dimensiones. Resolver la entidad con las opciones de una fila entrega exactamente los valores de esa fila.</p>
+        <p>¿Tienes la tabla en un archivo? Cárgala en el <a href="compiler/">compilador de tablas</a>: arrastra un Excel o un CSV, elige las dimensiones en el encabezado y descarga la entidad.</p>
+        <p><a class="button primary" href="compiler/">Abrir el compilador</a></p>
 <pre><code>import { compile, override } from "json-variants";
 
 const filas = [

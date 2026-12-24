@@ -14,6 +14,7 @@
     <nav class="topnav">
       <a href="v1/">Standard v1</a>
       <a href="editor/">Editor</a>
+      <a href="compiler/">Table compiler</a>
       <a href="#json-variants">json-variants</a>
       <a href="https://www.npmjs.com/package/json-variants">npm</a>
       <a href="https://github.com/JonDotsoy/json-variants">GitHub</a>
@@ -50,6 +51,7 @@
         <a href="#evaluador">Pattern evaluator</a>
         <p class="nav-title">Try it</p>
         <a href="#demo">Editor</a>
+        <a href="compiler/">Table compiler</a>
         <p class="nav-title">Resources</p>
         <a href="v1/">Standard v1</a>
         <a href="#recursos">Schemas and examples</a>
@@ -434,6 +436,8 @@ result.soldOut;      // true (stock 0)</code></pre>
         <h2>Compile a table</h2>
         <h3><code>compile(rows, dimensions, options?)</code></h3>
         <p>Takes an Excel or CSV style table, with one row per variation, and reduces it to a single entity. The first parameter is the rows already converted to JSON and the second, the names of the columns that are dimensions. Resolving the entity with a row's options returns exactly that row's values.</p>
+        <p>Is your table in a file? Load it in the <a href="compiler/">table compiler</a>: drag an Excel or CSV file, pick the dimensions in the header and download the entity.</p>
+        <p><a class="button primary" href="compiler/">Open the compiler</a></p>
 <pre><code>import { compile, override } from "json-variants";
 
 const rows = [

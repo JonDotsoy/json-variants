@@ -141,6 +141,17 @@ test("tabla sin patrón: cada fila conserva sus valores", () => {
   }
 });
 
+test("las propiedades comparten el override de un mismo when", () => {
+  // Cada propiedad cambia en filas distintas: aun así, nunca hay más overrides que filas.
+  const rows = table({ a: ["1", "2", "3", "4", "5"], b: ["1", "2", "3", "4", "5"] }, ({ a, b }) => ({
+    x: (Number(a) * 7 + Number(b) * Number(b)) % 11,
+    y: (Number(a) * Number(a) * 3 + Number(b) * 5) % 13,
+    z: (Number(a) * Number(b) * 5) % 7,
+  }));
+  const exact = assertCompiles(rows, ["a", "b"]).overrides!.filter((o) => Object.keys(o.when).length === 2);
+  assert.equal(new Set(exact.map((o) => JSON.stringify(o.when))).size, exact.length);
+});
+
 test("una celda vacía en una dimensión declara la variación sin esa dimensión", () => {
   const rows = [
     { color: "", talla: "", precio: 100 },

@@ -135,6 +135,14 @@ function mostFrequent(items: string[]): { value: string; count: number } {
 interface Assignment {
   when: Record<string, string>;
   value: string;
+  /** Asignaciones de un mismo paso cubren filas distintas: entre ellas el orden da igual. */
+  step: number;
+}
+
+interface Candidate {
+  when: Record<string, string>;
+  value: string;
+  members: number[];
 }
 
 /**
@@ -143,7 +151,7 @@ interface Assignment {
  * todas sus filas tienen el mismo valor; el `when` exacto de una fila entra siempre que haga falta.
  */
 function assignmentsFor(groups: Group[], target: string[], current: string[]) {
-  const assignments: (Assignment & { members: number[] })[] = [];
+  const assignments: Candidate[] = [];
   let score = 0;
   for (const { when, members, exact } of groups) {
     const right = members.filter((i) => current[i] === target[i]).length;
@@ -166,8 +174,9 @@ function solve(levels: Group[][][], target: string[], initial: string): Assignme
   return levels.map((level) => {
     const applied: Assignment[] = [];
     const pending = new Set(level);
+    let step = 0;
     while (pending.size && current.some((value, i) => value !== target[i])) {
-      let best: { groups: Group[]; assignments: (Assignment & { members: number[] })[]; score: number } | undefined;
+      let best: { groups: Group[]; assignments: Candidate[]; score: number } | undefined;
       for (const groups of pending) {
         const found = assignmentsFor(groups, target, current);
         if (found.assignments.length && (!best || found.score > best.score)) best = { groups, ...found };
@@ -175,9 +184,10 @@ function solve(levels: Group[][][], target: string[], initial: string): Assignme
       if (!best) break;
       pending.delete(best.groups);
       for (const { when, value, members } of best.assignments) {
-        applied.push({ when, value });
+        applied.push({ when, value, step });
         for (const i of members) current[i] = value;
       }
+      step++;
     }
     return applied;
   });
@@ -204,7 +214,8 @@ export function compile(rows: Row[], dimensions: string[], options: CompileOptio
   const levels = levelsOf(variations, keys);
   const base = variations.find((v) => v.size === 0);
   const defaults: Row = {};
-  const overrides: OverrideRule[][] = levels.map(() => []);
+  // Overrides de cada nivel y, por `when`, las posiciones que ocupa en su lista.
+  const overrides = levels.map(() => ({ list: [] as OverrideRule[], positions: new Map<string, number[]>() }));
 
   for (const property of properties) {
     const values = new Map(variations.map((v) => [fingerprint(v.data[property]), v.data[property]]));
@@ -215,21 +226,32 @@ export function compile(rows: Row[], dimensions: string[], options: CompileOptio
 
     const residue = leavesResidue([...values.values()]);
     solve(levels, target, initial).forEach((assignments, level) => {
-      // Las propiedades comparten el override de un mismo `when`, sin alterar el orden de cada una.
-      const list = overrides[level]!;
-      let next = 0;
-      const add = (when: Record<string, string>, value: unknown) => {
+      // Las propiedades comparten el override de un mismo `when`. Para que cada una conserve el
+      // orden de sus pasos, un paso solo usa posiciones posteriores a las del paso anterior.
+      const { list, positions } = overrides[level]!;
+      const add = (when: Record<string, string>, value: unknown, from: number) => {
         const text = JSON.stringify(when);
-        let at = list.findIndex((o, i) => i >= next && JSON.stringify(o.when) === text);
-        if (at < 0) at = list.push({ when: { ...when }, values: {} }) - 1;
+        const taken = positions.get(text) ?? [];
+        let at = taken.find((i) => i >= from);
+        if (at === undefined) {
+          at = list.push({ when: { ...when }, values: {} }) - 1;
+          positions.set(text, [...taken, at]);
+        }
         put(list[at]!.values, property, structuredClone(value));
-        next = at + 1;
+        return at;
       };
-      for (const { when, value } of assignments) {
-        const operand = values.get(value);
+      let step = 0;
+      let from = 0;
+      let last = -1;
+      for (const assignment of assignments) {
+        if (assignment.step !== step) {
+          step = assignment.step;
+          from = last + 1;
+        }
+        const operand = values.get(assignment.value);
         // `null` descarta el objeto anterior antes de escribir uno con otras claves.
-        if (residue && isObj(operand)) add(when, null);
-        add(when, operand);
+        const start = residue && isObj(operand) ? add(assignment.when, null, from) + 1 : from;
+        last = Math.max(last, add(assignment.when, operand, start));
       }
     });
   }
@@ -239,6 +261,6 @@ export function compile(rows: Row[], dimensions: string[], options: CompileOptio
     id,
     ...(options.dimensions === undefined ? {} : { dimensions: options.dimensions }),
     defaults,
-    overrides: overrides.flat(),
+    overrides: overrides.flatMap((o) => o.list),
   };
 }

@@ -1,0 +1,53 @@
+/* Compilador de tablas. Reutiliza .editor-page, .oe-btn y .oe-sr de editor.css. */
+.cp { display: flex; flex-direction: column; gap: 24px; font-size: 15px; }
+.cp section { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.cp h2 { font-size: 20px; margin: 0; }
+.cp p { margin: 0; }
+.cp a.oe-btn:hover { text-decoration: none; }
+.cp button:focus-visible, .cp input:focus-visible, .cp select:focus-visible, .cp [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cp-muted { color: var(--muted); font-size: 14px; max-width: 75ch; }
+.cp-bad { color: var(--bad); }
+.cp-good { color: var(--ok); }
+.cp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.cp-drop { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 44px 20px; text-align: center; border: 2px dashed #c3c8d4; border-radius: var(--radius); background: var(--bg-soft); transition: border-color 0.15s, background 0.15s; }
+.cp-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.cp-drop-title { font-size: 19px; font-weight: 600; }
+.cp-drop.small { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 12px 16px; text-align: left; }
+.cp-drop.small .cp-drop-title { font-size: 15px; font-weight: 400; overflow-wrap: anywhere; }
+
+.cp-notice { padding: 10px 14px; border-radius: 8px; font-size: 14px; background: var(--accent-soft); }
+.cp-notice.warn { background: #fff6e8; color: #7a4100; }
+.cp-notice.bad { background: #fdecec; color: var(--bad); }
+
+.cp-field { display: flex; flex-direction: column; gap: 4px; max-width: 340px; font-size: 13px; color: var(--ink-2); }
+.cp-field > span { font-weight: 600; }
+.cp-field input, .cp-field select { font: inherit; font-size: 15px; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: #fff; width: 100%; }
+@media (pointer: coarse) { .cp-field input, .cp-field select { font-size: 16px; } }
+
+.cp-table-wrap { overflow: auto; max-height: 440px; border: 1px solid var(--line); border-radius: var(--radius); }
+.cp-table { margin: 0; font-size: 13.5px; border-collapse: separate; border-spacing: 0; }
+.cp-table th { position: sticky; top: 0; z-index: 1; padding: 0; text-transform: none; letter-spacing: 0; font-size: 13.5px; }
+.cp-table th button { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); text-align: left; white-space: nowrap; cursor: pointer; }
+.cp-table th button:hover { background: rgb(0 0 0 / 0.04); }
+.cp-table th button:focus-visible { outline-offset: -2px; }
+.cp-table th small { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); }
+.cp-check { flex: none; width: 18px; height: 18px; margin-top: 2px; border: 1.5px solid #aab0be; border-radius: 5px; background: #fff; color: #fff; font-size: 12px; line-height: 15px; text-align: center; }
+.cp-table th.dim { background: #cfeedd; }
+.cp-table th.dim small { color: #13653b; }
+.cp-table th.dim .cp-check { background: #13653b; border-color: #13653b; }
+.cp-table td { white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.cp-table td.dim { background: #e7f6ee; color: #13653b; }
+.cp-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.cp-table td i { color: var(--muted); }
+.cp-table .cp-n { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.cp-table tr.conflict td { background: #ffe9c7; color: #7a4100; }
+
+.cp-stats { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 0; }
+.cp-stats dt { font-size: 13px; color: var(--muted); }
+.cp-stats dd { margin: 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cp-stats small { font-size: 14px; margin-left: 4px; }
+.cp-renames { font-size: 14px; }
+.cp-renames summary { cursor: pointer; color: var(--accent); }
+.cp-renames ul { margin: 6px 0 0; padding-left: 18px; max-height: 200px; overflow: auto; }
+.cp-json { margin: 0; max-height: 560px; }

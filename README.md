@@ -421,6 +421,8 @@ import { compile } from "json-variants";
 const entity = compile(filas, ["color", "talla"], { id: "polera-basica" });
 ```
 
+Para hacerlo sin código, arrastra el archivo al [compilador de tablas](https://jondotsoy.github.io/json-variants/es/compiler/) del sitio.
+
 Ver [`compile`](./packages/override/README.md#compilerows-dimensions-options) con un ejemplo completo.
 
 La API completa (parámetros, resultado y errores de `override()` y `compile()`, matchers, tipos exportados y cómo ejecutar los tests) está en el [README del paquete](./packages/override/README.md). Los [matchers](./docs/matchers.md) son una extensión de json-variants, no parte del estándar, y tienen su propia guía.
