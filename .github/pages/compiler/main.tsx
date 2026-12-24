@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { highlightCode } from "../highlight.js";
+import burtonBoots from "../../../examples/tables/burton-boots.csv" with { type: "text" };
 import { compileTable, guessDimensions, parseCsv, readTables, toKeys, UnsupportedFile, type Table } from "./model.ts";
 
 const lang: "es" | "en" = document.documentElement.lang === "en" ? "en" : "es";
@@ -16,7 +17,7 @@ const PREVIEW_JSON = 60_000;
 /** Un enlace más largo que esto lo rechazan algunos navegadores y servidores. */
 const MAX_LINK = 8_000;
 
-const EXAMPLE = t(
+const BASIC_TEE = t(
   `color,talla,titulo,precio,stock,imagen
 blanco,S,Polera básica,9990,12,blanca.jpg
 blanco,M,Polera básica,9990,12,blanca.jpg
@@ -39,6 +40,27 @@ red,M,Basic tee,9990,12,red.jpg
 red,XL,Basic tee,10990,3,red.jpg`,
 );
 
+interface Example {
+  label: string;
+  file: string;
+  csv: string;
+  /** De dónde salen los datos, si no son inventados. */
+  source?: { text: string; href: string };
+}
+
+const EXAMPLES: Example[] = [
+  { label: t("Polera", "T-shirt"), file: t("polera-basica.csv", "basic-tee.csv"), csv: BASIC_TEE },
+  {
+    label: t("Botas de Shopify", "Shopify boots"),
+    file: "burton-boots.csv",
+    csv: burtonBoots,
+    source: {
+      text: t("Variantes de «Burton Boots», de los datos de prueba de Shopify", 'Variants of "Burton Boots", from Shopify\'s test data'),
+      href: "https://github.com/Shopify/liquid/blob/main/performance/shopify/vision.database.yml",
+    },
+  },
+];
+
 const idFrom = (name: string) => toKeys([name.replace(/\.[^.]+$/, "")], "-", "entity").values().next().value!;
 const size = (value: unknown) => new Blob([JSON.stringify(value)]).size;
 const bytes = (n: number) => (n < 1024 ? `${n} B` : `${number.format(Math.round(n / 102.4) / 10)} KB`);
@@ -46,6 +68,7 @@ const bytes = (n: number) => (n < 1024 ? `${n} B` : `${number.format(Math.round(
 interface Loaded {
   file: string;
   tables: Table[];
+  source?: Example["source"];
 }
 
 function Compiler() {
@@ -60,8 +83,8 @@ function Compiler() {
   /** Última carga pedida: una lectura lenta no reemplaza a una más nueva. */
   const request = useRef(0);
 
-  const show = (file: string, tables: Table[]) => {
-    setLoaded({ file, tables });
+  const show = (file: string, tables: Table[], source?: Example["source"]) => {
+    setLoaded({ file, tables, source });
     setSheet(0);
     setChosen(guessDimensions(tables[0]!));
     setId(idFrom(file));
@@ -86,6 +109,13 @@ function Compiler() {
     } finally {
       if (current === request.current) setBusy(false);
     }
+  };
+
+  const openExample = ({ file, csv, source }: Example) => {
+    request.current++;
+    setBusy(false);
+    setError("");
+    show(file, [parseCsv(file, csv)], source);
   };
 
   // Se puede soltar en cualquier parte de la página: fuera de la zona el navegador abriría el archivo.
@@ -131,19 +161,10 @@ function Compiler() {
           <button type="button" className="oe-btn primary" onClick={() => input.current?.click()}>
             {t("Elegir archivo", "Choose file")}
           </button>
-          <button
-            type="button"
-            className="oe-btn"
-            onClick={() => {
-              request.current++;
-              setBusy(false);
-              setError("");
-              const file = t("polera-basica.csv", "basic-tee.csv");
-              show(file, [parseCsv(file, EXAMPLE)]);
-            }}
-          >
-            {t("Usar un ejemplo", "Use an example")}
-          </button>
+          <span className="cp-muted">{t("o prueba un ejemplo:", "or try an example:")}</span>
+          {EXAMPLES.map((x) => (
+            <button key={x.file} type="button" className="oe-btn" onClick={() => openExample(x)}>{x.label}</button>
+          ))}
         </div>
         <input
           ref={input}
@@ -168,6 +189,7 @@ function Compiler() {
       {error && <p className="cp-notice bad" role="alert">{error}</p>}
       {table && (
         <>
+          {loaded.source && <p className="cp-muted"><a href={loaded.source.href}>{loaded.source.text}</a></p>}
           {loaded.tables.length > 1 && (
             <label className="cp-field">
               <span>{t("Hoja", "Sheet")}</span>

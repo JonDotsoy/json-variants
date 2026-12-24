@@ -124,7 +124,8 @@ const USUAL =
   /^(color|colou?r|talla|size|tamano|material|idioma|language|locale|region|pais|country|tema|theme|option_?[123](_value)?|option[123]_value)$/i;
 
 /** Columnas que suelen ser dimensiones, para partir con algo elegido. */
-export const guessDimensions = (table: Table) => table.columns.map((c) => c.key).filter((k) => USUAL.test(k));
+export const guessDimensions = (table: Table) =>
+  table.columns.filter((c, i) => USUAL.test(c.key) && table.rows.some((r) => !isEmpty(r.cells[i]))).map((c) => c.key);
 
 export type Compiled =
   | { status: "empty" }

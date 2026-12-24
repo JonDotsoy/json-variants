@@ -84,7 +84,7 @@ test("CSV de Excel en español: punto y coma, windows-1252, números y códigos 
 
 test("descarga el JSON y lo abre en el editor con sus dimensiones", async () => {
   await openCompiler();
-  await b.page.getByRole("button", { name: "Usar un ejemplo" }).click();
+  await b.page.getByRole("button", { name: "Polera", exact: true }).click();
   await b.page.fill(".cp-field input", "mi-polera");
   const expected = await entity();
   assert.equal(expected.id, "mi-polera");
@@ -97,6 +97,19 @@ test("descarga el JSON y lo abre en el editor con sus dimensiones", async () => 
   await b.page.click("#oe-t-variations");
   await b.page.waitForSelector(".oe-table");
   assert.equal(await b.page.locator(".editor-source.bad, .oe-errors").count(), 0);
+});
+
+test("el ejemplo de Shopify abre con sus opciones marcadas y todas sus variantes", async () => {
+  await openCompiler();
+  await b.page.getByRole("button", { name: "Botas de Shopify" }).click();
+  // option3 está vacía en todas las variantes: no se marca.
+  assert.deepEqual(await pressed(), ["option1", "option2"]);
+  assert.equal(await b.page.locator(".cp-table tbody tr").count(), 6);
+  const { defaults, overrides } = await entity();
+  assert.equal(defaults.price, 11900);
+  assert.equal(defaults.available, true);
+  assert.deepEqual(overrides[0], { when: { option1: "white" }, values: { price: 13900, compare_at_price: 24900 } });
+  assert.match(await b.page.getByRole("link", { name: /datos de prueba de Shopify/ }).getAttribute("href"), /Shopify\/liquid/);
 });
 
 test("un archivo que no se puede leer muestra un error y conserva la tabla", async () => {
@@ -114,7 +127,7 @@ test("en inglés, desde la página principal y sin desbordar en un celular", asy
   await b.page.goto(`${srv.base}/en/`);
   await b.page.locator("#compilar a.button").click();
   await b.page.setViewportSize({ width: 390, height: 844 });
-  await b.page.getByRole("button", { name: "Use an example" }).click();
+  await b.page.getByRole("button", { name: "T-shirt" }).click();
   assert.deepEqual(await pressed(), ["color", "size"]);
   assert.equal(await b.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
