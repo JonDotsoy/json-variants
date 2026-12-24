@@ -12,6 +12,7 @@ import {
   dimensionChoices,
   dimensionValues,
   dims,
+  ensureRule,
   findRule,
   fromDocuments,
   props,
@@ -777,9 +778,7 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
         s.fields.find((x) => x.uid === p.uid)!.defaultValue = v;
         return;
       }
-      let r = findRule(s, when);
-      if (!r) s.overrides.push((r = { when: { ...when }, values: {} }));
-      r.values[p.key] = v;
+      ensureRule(s, when).values[p.key] = v;
     });
   const clear = () =>
     update((s) => {
@@ -788,6 +787,9 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
     });
   const steps = (result?.trace ?? []).filter((x) => "key" in x && x.key === p.key) as { step: string }[];
   const push = p.operation === "push";
+  // Un override que está más abajo en la lista sobrescribe lo que se edita aquí.
+  const last = result?.trace.filter((x) => x.step === "override" && x.key === p.key).at(-1);
+  const hidden = has && !def && rule && !push && last?.step === "override" && last.index > state.overrides.indexOf(rule) ? last.when : null;
   const shown = has ? value : p.defaultValue;
   const hint = short(p.defaultValue, t);
 
@@ -910,6 +912,11 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
             {t("hereda", "inherits")}: <b>{hint}</b>
             {p.editorType === "color" && typeof p.defaultValue === "string" && <i className="oe-sw" style={{ background: p.defaultValue }} />}
             {typeof p.defaultValue === "string" && p.defaultValue.startsWith("data:image/") && <img className="oe-thumb" src={p.defaultValue} alt="" />}
+          </span>
+        )}
+        {hidden && (
+          <span role="status">
+            {t("lo sobrescribe un override posterior", "a later override overwrites it")}: <b className="oe-mono">{JSON.stringify(hidden)}</b>
           </span>
         )}
         {steps.length > 0 && result && (

@@ -33,7 +33,7 @@
         <a href="#operaciones">Operations</a>
         <a href="#entidad">Entity document</a>
         <a href="#resolucion">How a variation is resolved</a>
-        <a href="#prioridad">Override priority</a>
+        <a href="#prioridad">Override order</a>
         <a href="#crear">Create a document</a>
         <p class="nav-title">Use cases</p>
         <a href="#casos-de-uso">Overview</a>
@@ -202,19 +202,18 @@ price(override(hamburger, dimensions, item.selection).values);</code></pre>
           <li><strong>Complete the selection.</strong> What was not chosen uses its <code>default</code>; nonexistent options or options with <code>available: false</code> are discarded. Fewer than <code>min</code> leaves the variation incomplete; more than <code>max</code> is invalid.</li>
           <li><strong>Start from <code>defaults</code>.</strong> Every key that no override touches keeps that value.</li>
           <li><strong>Find the matching overrides.</strong> All the pairs in <code>when</code> must be in the selection.</li>
-          <li><strong>Overwrite.</strong> They are applied from fewer to more conditions, so the value of the most specific one remains.</li>
-          <li><strong>Append.</strong> Each property with <code>push</code> becomes a list and receives the values of every matching override, in document order.</li>
+          <li><strong>Apply in order.</strong> They are applied from first to last: each one overwrites what came before, so the value of the last match remains. Each property with <code>push</code> becomes a list and receives the values of all of them.</li>
         </ol>
         <p>The result is the values and the completed selection. A choice that no override uses, such as "no tomato", travels in the selection. If <code>stock</code> ends at 0 or less, the variation is sold out.</p>
       </section>
 
       <section id="prioridad">
-        <h2>Override priority</h2>
-        <p>When several overrides match and touch the same key, <strong>the most specific one wins</strong>:</p>
+        <h2>Override order</h2>
+        <p>When several overrides match and touch the same key, <strong>the last one in the list wins</strong>:</p>
         <ul>
-          <li>More conditions in <code>when</code> wins. On a tie, the one lower in the list wins.</li>
-          <li>Each key is decided separately: a general override can provide the title and a specific one the stock.</li>
-          <li>Properties with <code>push</code> do not compete: they accumulate. Two chosen extras append both.</li>
+          <li>They are applied from first to last, no matter how many conditions the <code>when</code> has. Write the general ones first and the exceptions after.</li>
+          <li>Each key is decided separately: one override can provide the title and another the stock.</li>
+          <li>Properties with <code>push</code> are not overwritten: they accumulate. Two chosen extras append both.</li>
         </ul>
       </section>
 

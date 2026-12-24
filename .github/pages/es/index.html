@@ -33,7 +33,7 @@
         <a href="#operaciones">Operaciones</a>
         <a href="#entidad">Documento de entidad</a>
         <a href="#resolucion">Cómo se resuelve una variación</a>
-        <a href="#prioridad">Prioridad de los overrides</a>
+        <a href="#prioridad">Orden de los overrides</a>
         <a href="#crear">Crear un documento</a>
         <p class="nav-title">Casos de uso</p>
         <a href="#casos-de-uso">Resumen</a>
@@ -202,19 +202,18 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
           <li><strong>Completar la selección.</strong> Lo no elegido usa su <code>default</code>; se descartan opciones inexistentes o con <code>available: false</code>. Menos de <code>min</code> deja la variación incompleta; más de <code>max</code> es inválida.</li>
           <li><strong>Partir de <code>defaults</code>.</strong> Toda clave que ningún override toque conserva ese valor.</li>
           <li><strong>Encontrar los overrides que coinciden.</strong> Todas las parejas del <code>when</code> deben estar en la selección.</li>
-          <li><strong>Sobrescribir.</strong> Se aplican de menos a más condiciones, así que queda el valor del más específico.</li>
-          <li><strong>Agregar.</strong> Cada propiedad con <code>push</code> pasa a ser una lista y recibe los valores de todos los overrides que coinciden, en el orden del documento.</li>
+          <li><strong>Aplicar en orden.</strong> Se aplican del primero al último: cada uno sobrescribe lo anterior, así que queda el valor del último que coincide. Cada propiedad con <code>push</code> pasa a ser una lista y recibe los valores de todos.</li>
         </ol>
         <p>El resultado son los valores y la selección completada. Una elección que ningún override usa, como «sin tomate», viaja en la selección. Si <code>stock</code> queda en 0 o menos, la variación está agotada.</p>
       </section>
 
       <section id="prioridad">
-        <h2>Prioridad de los overrides</h2>
-        <p>Cuando varios overrides coinciden y tocan la misma clave, <strong>gana el más específico</strong>:</p>
+        <h2>Orden de los overrides</h2>
+        <p>Cuando varios overrides coinciden y tocan la misma clave, <strong>gana el último de la lista</strong>:</p>
         <ul>
-          <li>Más condiciones en <code>when</code> gana. Con empate, gana el que está más abajo en la lista.</li>
-          <li>Cada clave se decide por separado: un override general puede aportar el título y uno específico el stock.</li>
-          <li>Las propiedades con <code>push</code> no compiten: se acumulan. Dos extras elegidos agregan los dos.</li>
+          <li>Se aplican del primero al último, sin importar cuántas condiciones tenga el <code>when</code>. Escribe los generales primero y las excepciones después.</li>
+          <li>Cada clave se decide por separado: un override puede aportar el título y otro el stock.</li>
+          <li>Las propiedades con <code>push</code> no se sobrescriben: se acumulan. Dos extras elegidos agregan los dos.</li>
         </ul>
       </section>
 

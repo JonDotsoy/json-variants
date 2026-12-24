@@ -41,7 +41,7 @@
         <a href="#entidad">6. Documento de entidad</a>
         <a href="#valores">7. Valores</a>
         <a href="#resolucion">8. Resolución</a>
-        <a href="#prioridad">9. Prioridad</a>
+        <a href="#prioridad">9. Orden de aplicación</a>
         <a href="#validez">10. Documentos inválidos</a>
         <a href="#conformidad">11. Conformidad</a>
         <a href="#extensiones">12. Extensiones</a>
@@ -174,7 +174,7 @@
             <tr><td><code>dimensions</code></td><td>No</td><td>El <code>id</code> del documento de dimensiones. Sin este campo, todas las propiedades se sobrescriben y la selección se usa tal como llega.</td></tr>
             <tr><td><code>$schema</code></td><td>No</td><td>Texto. No afecta la resolución.</td></tr>
             <tr><td><code>defaults</code></td><td>Sí</td><td>Objeto. Valor de partida de cada clave. Define qué claves existen.</td></tr>
-            <tr><td><code>overrides</code></td><td>No</td><td>Lista de overrides. Su orden es significativo (ver <a href="#prioridad">prioridad</a>).</td></tr>
+            <tr><td><code>overrides</code></td><td>No</td><td>Lista de overrides. Su orden es significativo (ver <a href="#prioridad">orden de aplicación</a>).</td></tr>
           </tbody>
         </table>
         <h3 id="override">6.1 Override</h3>
@@ -214,10 +214,10 @@
           </li>
           <li><strong>Partir de los valores por defecto.</strong> <em>V</em> es una copia profunda de <em>E</em>.<code>defaults</code>.</li>
           <li><strong>Encontrar los overrides que coinciden.</strong> Un override coincide si, para cada par (<em>d</em>, <em>o</em>) de su <code>when</code>, <em>o</em> está en <em>S[d]</em>. <em>M</em> es la lista de overrides que coinciden, con su posición original en <em>E</em>.<code>overrides</code>.</li>
-          <li><strong>Fase 1: sobrescribir.</strong> Se ordena <em>M</em> por cantidad de pares en <code>when</code>, de menor a mayor, y con empate por posición original. En ese orden, se aplican a <em>V</em> los valores de las propiedades sin <code>push</code>.</li>
-          <li><strong>Fase 2: agregar.</strong> Cada propiedad con <code>push</code> se <a href="#lista">convierte a lista</a>, o es una lista vacía si no está en <em>V</em>. Luego, en el orden original de <em>M</em>, se agregan sus valores.</li>
+          <li><strong>Preparar las listas.</strong> Cada propiedad con <code>push</code> se <a href="#lista">convierte a lista</a>, o es una lista vacía si no está en <em>V</em>.</li>
+          <li><strong>Aplicar en orden.</strong> Se recorre <em>M</em> desde el primero hasta el último, en el orden de <em>E</em>.<code>overrides</code>. Cada valor de una propiedad sin <code>push</code> sobrescribe el que haya en <em>V</em>; cada valor de una propiedad con <code>push</code> se agrega a su lista.</li>
         </ol>
-        <p>Si <em>E</em> no declara <code>dimensions</code>, no hay <em>D</em>: se omiten los pasos 1 y 5, y todas las propiedades se sobrescriben.</p>
+        <p>Si <em>E</em> no declara <code>dimensions</code>, no hay <em>D</em>: se omiten los pasos 1 y 4, y todas las propiedades se sobrescriben.</p>
         <p>El resultado de la resolución <span class="req">DEBE</span> incluir los valores finales <em>V</em> y la selección completada. <span class="req">DEBERÍA</span> incluir si la variación está completa y disponible. Una elección que ningún override usa, como quitar un ingrediente, viaja en la selección.</p>
         <pre><code>S = completar(S, D)
 V = copia(E.defaults)
@@ -226,24 +226,25 @@ M = E.overrides
   .filter(({ o }) =&gt; every(o.when, (d, op) =&gt; S[d].includes(op)))
 push = [d.key for d in D.dimensions if d.operation == "push"]
 
-for { o } in M.sortBy(({ o, i }) =&gt; [size(o.when), i]):
-  for (k, b) in o.values where k not in push:
-    V[k] = combinar(V[k], b)
-
 for k in push:
   V[k] = k in V ? lista(V[k]) : []
-  for { o } in M where k in o.values:
-    V[k] = V[k] + lista(o.values[k])</code></pre>
+
+for { o } in M:
+  for (k, b) in o.values:
+    if k in push:
+      V[k] = V[k] + lista(b)
+    else:
+      V[k] = combinar(V[k], b)</code></pre>
       </section>
 
       <section id="prioridad">
-        <h2><span class="num">9.</span>Prioridad</h2>
+        <h2><span class="num">9.</span>Orden de aplicación</h2>
         <p>Las reglas de la sección 8 implican lo siguiente, que todo resolutor <span class="req">DEBE</span> respetar:</p>
         <ol>
-          <li><strong>Gana el más específico.</strong> En la fase 1, el override con más pares en <code>when</code> se aplica al final y su valor queda.</li>
-          <li><strong>Con empate, gana el posterior</strong> en la lista <code>overrides</code>.</li>
-          <li><strong>Cada clave se decide por separado.</strong> Dos overrides solo compiten por las claves que ambos escriben.</li>
-          <li><strong>Los valores con <code>push</code> no compiten.</strong> Se agregan los de todos los overrides que coinciden, en el orden de la lista <code>overrides</code>, después del valor de <code>defaults</code>. Un override más específico también agrega: no reemplaza al general.</li>
+          <li><strong>Coincidir basta.</strong> Un override coincide cuando todo lo que pide su <code>when</code> está en la selección, aunque la selección tenga además otras dimensiones.</li>
+          <li><strong>Gana el último que coincide.</strong> Los overrides se aplican en el orden de la lista <code>overrides</code>. La cantidad de pares en <code>when</code> no cambia ese orden.</li>
+          <li><strong>Cada clave se decide por separado.</strong> Un override solo sobrescribe las claves que escribe.</li>
+          <li><strong>Los valores con <code>push</code> se acumulan.</strong> Se agregan los de todos los overrides que coinciden, en el mismo orden, después del valor de <code>defaults</code>.</li>
         </ol>
       </section>
 
