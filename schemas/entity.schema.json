@@ -28,7 +28,7 @@
   "$defs": {
     "key": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$"
+      "pattern": "^[A-Za-z0-9_-]+$"
     },
     "override": {
       "type": "object",

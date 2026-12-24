@@ -249,7 +249,7 @@ La especificación completa está en [el estándar v1, sección 6](https://jondo
 
 ### Reglas de claves
 
-Toda clave (`id`, `behavior`, `key` de dimensión, `value` de opción, claves de `defaults`) es un identificador sin espacios ni tildes: letras ASCII, dígitos y guiones (`tres-cuartos`, `polera-basica`, `XL`).
+Toda clave (`id`, `behavior`, `key` de dimensión, `value` de opción, claves de `defaults`) es un identificador sin espacios ni tildes: letras ASCII (mayúsculas y minúsculas), dígitos, guion y guion bajo (`tres-cuartos`, `polera-basica`, `precio_extras`, `XL`).
 
 ## Cómo se resuelve una variación
 

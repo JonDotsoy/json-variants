@@ -24,8 +24,8 @@
   "$defs": {
     "key": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$",
-      "description": "Identificador sin espacios ni tildes: letras ASCII, dígitos, guiones y guiones bajos."
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Identificador sin espacios ni tildes: letras ASCII (mayúsculas y minúsculas), dígitos, guion y guion bajo."
     },
     "option": {
       "type": "object",

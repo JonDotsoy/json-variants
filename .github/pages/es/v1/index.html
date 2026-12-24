@@ -95,7 +95,7 @@
       <section id="claves">
         <h2><span class="num">3.</span>Claves</h2>
         <p>Son claves: <code>id</code> de los documentos, <code>dimensions</code> de la entidad, <code>key</code> de cada dimensión, <code>value</code> de cada opción, los nombres de campo de <code>defaults</code>, <code>values</code> y <code>when</code>, y los valores de <code>when</code> y <code>default</code>.</p>
-        <p>Toda clave <span class="req">DEBE</span> cumplir la expresión <code>^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$</code>: letras ASCII, dígitos, guiones y guiones bajos simples, sin espacios ni tildes, y sin guiones al inicio, al final ni seguidos. Ejemplos válidos: <code>polera-basica</code>, <code>XL</code>, <code>tres-cuartos</code>, <code>precio_extras</code>.</p>
+        <p>Toda clave <span class="req">DEBE</span> cumplir la expresión <code>^[A-Za-z0-9_-]+$</code>: letras ASCII mayúsculas y minúsculas, dígitos, guion (<code>-</code>) y guion bajo (<code>_</code>), en cualquier posición. No acepta espacios, tildes ni otros símbolos. Las claves distinguen mayúsculas. Ejemplos válidos: <code>polera-basica</code>, <code>XL</code>, <code>tres-cuartos</code>, <code>precio_extras</code>.</p>
       </section>
 
       <section id="comportamiento">

@@ -95,7 +95,7 @@
       <section id="claves">
         <h2><span class="num">3.</span>Keys</h2>
         <p>Keys are: the <code>id</code> of documents, the <code>dimensions</code> field of the entity, the <code>key</code> of each dimension, the <code>value</code> of each option, the field names of <code>defaults</code>, <code>values</code> and <code>when</code>, and the values of <code>when</code> and <code>default</code>.</p>
-        <p>Every key <span class="req">MUST</span> match the expression <code>^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$</code>: ASCII letters, digits, and single hyphens or underscores, with no spaces or accents, and no leading, trailing or consecutive hyphens or underscores. Valid examples: <code>basic-tee</code>, <code>XL</code>, <code>three-quarters</code>, <code>extras_price</code>.</p>
+        <p>Every key <span class="req">MUST</span> match the expression <code>^[A-Za-z0-9_-]+$</code>: uppercase and lowercase ASCII letters, digits, hyphen (<code>-</code>) and underscore (<code>_</code>), in any position. Spaces, accents and other symbols are not accepted. Keys are case-sensitive. Valid examples: <code>basic-tee</code>, <code>XL</code>, <code>three-quarters</code>, <code>extras_price</code>.</p>
       </section>
 
       <section id="comportamiento">

@@ -46,7 +46,8 @@ describe("schema de dimensiones rechaza documentos inválidos", () => {
     "operations ya no existe": (b) => { b.dimensions[0].operations = { titulo: "replace" }; },
     "clave con espacios": (b) => { b.dimensions[0].key = "mi color"; },
     "clave con tildes": (b) => { b.dimensions[0].options[0].value = "camión"; },
-    "clave con guion bajo al final": (b) => { b.dimensions[0].key = "precio_"; },
+    "clave con punto": (b) => { b.dimensions[0].key = "precio.base"; },
+    "clave vacía": (b) => { b.dimensions[0].key = ""; },
     "max cero": (b) => { b.dimensions[0].max = 0; },
     "min negativo": (b) => { b.dimensions[0].min = -1; },
     "dimensión sin opciones": (b) => { b.dimensions[0].options = []; },
@@ -63,6 +64,17 @@ describe("schema de dimensiones rechaza documentos inválidos", () => {
       mutate(b);
       assert.equal(validateDimensions(b), false);
     });
+  }
+});
+
+test("las claves aceptan letras, dígitos, guion y guion bajo en cualquier posición", () => {
+  for (const key of ["precio_extras", "precioBase", "polera-basica", "XL", "_interno", "precio--base", "2x1"]) {
+    const b = hamburguesa();
+    b.dimensions[0].key = key;
+    assert.deepEqual(errorsOf(validateDimensions, b), [], key);
+    const e = clasica();
+    e.defaults[key] = 1;
+    assert.deepEqual(errorsOf(validateEntity, e), [], key);
   }
 });
 
