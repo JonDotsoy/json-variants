@@ -1,6 +1,8 @@
-# override.js
+# json-variants
 
-Implementación de referencia del formato [override.json](https://jondotsoy.github.io/override/): resuelve una entidad con variaciones (talla, color, extras, idioma…) a partir de dos documentos JSON: las dimensiones que se eligen y la entidad.
+> Antes se publicaba como `override.js`. Para migrar, instala `json-variants` y cambia el import: `import { override } from "json-variants"`. La API y los documentos son los mismos que en `override.js` 0.2.0.
+
+Implementación de referencia del formato [JSON Variants](https://jondotsoy.github.io/override/): resuelve una entidad con variaciones (talla, color, extras, idioma…) a partir de dos documentos JSON: las dimensiones que se eligen y la entidad.
 
 - Sitio y demo en vivo: <https://jondotsoy.github.io/override/>
 - Estándar normativo (v1): <https://jondotsoy.github.io/override/v1/>
@@ -9,7 +11,7 @@ Implementación de referencia del formato [override.json](https://jondotsoy.gith
 ## Instalación
 
 ```sh
-npm install override.js
+npm install json-variants
 ```
 
 ## Uso
@@ -17,7 +19,7 @@ npm install override.js
 Un documento de **dimensiones** define qué se puede elegir. Una **entidad** guarda los valores por defecto y los overrides (`when` → `values`).
 
 ```js
-import { override } from "override.js";
+import { override } from "json-variants";
 
 const dimensions = {
   kind: "override/dimensions",
@@ -126,7 +128,7 @@ El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) defin
 | `Error` | La entidad declara `dimensions` y falta el documento o su `id` es otro. |
 | `Error` | La entidad usa `behavior`, de la definición anterior. |
 
-override.js no valida los documentos: para eso están los [JSON Schema](https://github.com/JonDotsoy/override/tree/develop/schemas).
+json-variants no valida los documentos: para eso están los [JSON Schema](https://github.com/JonDotsoy/override/tree/develop/schemas).
 
 **Ejemplos**
 
@@ -165,7 +167,7 @@ La definición de v1 cambió: un override solo sobrescribe, y los cálculos pasa
 
 ## Matchers: el `type` de una dimensión
 
-> Esto **no es parte del estándar**: es una extensión exclusiva de override.js. El formato solo define la comparación exacta.
+> Esto **no es parte del estándar**: es una extensión exclusiva de json-variants. El formato solo define la comparación exacta.
 
 Cada dimensión elige cómo se comparan sus valores con `type`. Una opción elegida como `es-CL` hace match con las opciones y los `when` de `es`, y una fecha elegida `2026-12-18T10:30` con un `when` `2026-12`. Sin `type`, la comparación es exacta.
 

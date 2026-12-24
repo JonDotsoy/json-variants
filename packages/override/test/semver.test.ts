@@ -1,7 +1,7 @@
 // type "semver": el valor es una versión y el pattern un rango de semver.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { override } from "../src/override.ts";
+import { override } from "../src/json-variants.ts";
 import * as m from "../src/matchers.ts";
 
 const cases: [string, string[], string[]][] = [

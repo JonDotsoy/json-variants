@@ -1,12 +1,12 @@
 {
-  "name": "override.js",
+  "name": "json-variants",
   "version": "0.2.0",
-  "description": "Resuelve entidades con variaciones (talla, color, extras, idioma…) a partir de documentos JSON, según el formato override.json. Implementación de referencia con matchers de fecha, idioma y versión.",
+  "description": "Resuelve entidades con variaciones (talla, color, extras, idioma…) a partir de documentos JSON, según el formato JSON Variants. Implementación de referencia con matchers de fecha, idioma y versión.",
   "type": "module",
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "build": "bun build src/override.ts --outdir dist --target node --packages external && tsc -p tsconfig.build.json"
+    "build": "bun build src/json-variants.ts --outdir dist --target node --packages external && tsc -p tsconfig.build.json"
   },
   "devDependencies": {
     "@types/bun": "latest",
@@ -15,12 +15,12 @@
     "ajv": "^8.17.1",
     "typescript": "^5.6.0"
   },
-  "main": "./dist/override.js",
-  "types": "./dist/override.d.ts",
+  "main": "./dist/json-variants.js",
+  "types": "./dist/json-variants.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/override.d.ts",
-      "import": "./dist/override.js"
+      "types": "./dist/json-variants.d.ts",
+      "import": "./dist/json-variants.js"
     }
   },
   "files": [
@@ -40,8 +40,7 @@
     "temporal-polyfill": "^1.0.9"
   },
   "keywords": [
-    "override",
-    "override.json",
+    "json-variants",
     "variants",
     "variations",
     "product-variants",

@@ -1,8 +1,8 @@
 {
-  "name": "override-site",
+  "name": "json-variants-site",
   "private": true,
   "type": "module",
-  "description": "Componentes React del sitio de documentación (editor de override y preview). Se compilan con bun en build.sh.",
+  "description": "Componentes React del sitio de documentación (editor de JSON Variants y preview). Se compilan con bun en build.sh.",
   "dependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

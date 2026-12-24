@@ -1,6 +1,6 @@
-# Cómo crear un documento override
+# Cómo crear un documento JSON Variants
 
-Esta guía arma, paso a paso, los dos documentos de override.json: primero las **dimensiones** (`override/dimensions`), que definen qué se puede elegir, y después la **entidad** (`override/entity`), que guarda los datos y sus variaciones.
+Esta guía arma, paso a paso, los dos documentos de JSON Variants: primero las **dimensiones** (`override/dimensions`), que definen qué se puede elegir, y después la **entidad** (`override/entity`), que guarda los datos y sus variaciones.
 
 El ejemplo es una taza que se vende en dos colores y dos tamaños.
 
@@ -165,7 +165,7 @@ El documento completo:
 
 ## Paso 4: comprobar el resultado
 
-Resuelve cada variación a mano o con [override.js](../README.md#overridejs) y confirma que entrega lo que esperas:
+Resuelve cada variación a mano o con [json-variants](../README.md#json-variants) y confirma que entrega lo que esperas:
 
 | Variación | Resultado |
 | --- | --- |
@@ -175,7 +175,7 @@ Resuelve cada variación a mano o con [override.js](../README.md#overridejs) y c
 | negro, grande | «Taza con logo negra», imagen negra, 7.490 y stock 0: agotada. |
 
 ```ts
-import { override } from "override.js";
+import { override } from "json-variants";
 
 override(entity, dimensions, { color: ["negro"], tamano: ["grande"] });
 ```

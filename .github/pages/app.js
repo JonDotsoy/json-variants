@@ -1,15 +1,15 @@
-// Scripts de la página de documentación de override.json: evaluador de patterns, índice
+// Scripts de la página de documentación de JSON Variants: evaluador de patterns, índice
 // lateral y resaltado de código. El editor vive en su propia página (editor/, en React).
-// Los matchers vienen de override.js, compilado para el navegador en lib/override.js
-// por .github/pages/build.sh a partir de packages/override/src/override.ts.
-import { matcherFor, defaultMatchers } from "./lib/override.js";
+// Los matchers vienen de json-variants, compilado para el navegador en lib/json-variants.js
+// por .github/pages/build.sh a partir de packages/override/src/json-variants.ts.
+import { matcherFor, defaultMatchers } from "./lib/json-variants.js";
 import { highlightAll } from "./highlight.js";
 import { t } from "./i18n.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-// Evaluador de patterns: prueba un matcher de override.js con un pattern y un value.
+// Evaluador de patterns: prueba un matcher de json-variants con un pattern y un value.
 const EVAL_DEFAULTS = {
   literal: ["hamburguesa", "hamburguesa"],
   locale: ["es", "es-CL"],

@@ -1,9 +1,9 @@
-// Verifica que src/override.js produce los resultados de los ejemplos del repositorio.
+// Verifica que src/json-variants.js produce los resultados de los ejemplos del repositorio.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readJSON } from "./helpers.js";
 
-import { override } from "../src/override.ts";
+import { override } from "../src/json-variants.ts";
 
 const resolve = (e: any, b: any, picked?: any) => override(e, b, picked).values;
 

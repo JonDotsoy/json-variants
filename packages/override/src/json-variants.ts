@@ -1,4 +1,4 @@
-// override.js: resuelve una entidad override/entity con su documento override/dimensions
+// json-variants: resuelve una entidad override/entity con su documento override/dimensions
 // siguiendo el algoritmo de la sección 8 del estándar v1.
 
 import { matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
@@ -20,7 +20,7 @@ export interface SelectionDimension {
   label?: string;
   description?: string;
   /**
-   * Extensión exclusiva de override.js (no es parte del estándar).
+   * Extensión exclusiva de json-variants (no es parte del estándar).
    * Elige el matcher de la dimensión: `"locale"` (Intl.Locale: `es-CL` hace match
    * con `es`), `"PlainDate"`, `"PlainDateTime"`, `"ZonedDateTime"`, `"PlainYearMonth"`, `"PlainMonthDay"`, `"PlainTime"` (como Temporal, con rangos y operadores), `"PlainZoned"` (compara solo la zona) y `"semver"` (versiones y rangos de semver), directamente
    * una función `Matcher` propia (solo en código: no es JSON).

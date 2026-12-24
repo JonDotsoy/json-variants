@@ -1,4 +1,4 @@
-// Los documentos override.json que aparecen en el README, las guías y el sitio son válidos.
+// Los documentos JSON Variants que aparecen en el README, las guías y el sitio son válidos.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";

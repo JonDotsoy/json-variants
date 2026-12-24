@@ -1,6 +1,6 @@
-// Demos visuales de los casos de uso. Cada demo define sus documentos override.json
-// y los resuelve en vivo con override.js: todo lo que se ve sale de override().
-import { override } from "./lib/override.js";
+// Demos visuales de los casos de uso. Cada demo define sus documentos JSON Variants
+// y los resuelve en vivo con json-variants: todo lo que se ve sale de override().
+import { override } from "./lib/json-variants.js";
 import { t, locale } from "./i18n.js";
 
 const h = (tag, cls, text) => {
@@ -71,7 +71,7 @@ function matchPanel() {
 
 function docs(entity, dimensions) {
   const det = h("details", "uc-docs");
-  det.append(h("summary", null, t("Ver los documentos override.json", "View the override.json documents")));
+  det.append(h("summary", null, t("Ver los documentos JSON Variants", "View the JSON Variants documents")));
   for (const [title, doc] of [[t("Entidad", "Entity"), entity], [t("Dimensiones", "Dimensions"), dimensions]]) {
     det.append(h("h4", null, title));
     const pre = h("pre");
@@ -345,7 +345,7 @@ function burgerDemo(host) {
     const num = (n) => n.toLocaleString(locale);
     const c = total(v);
     ticket.replaceChildren(
-      h("p", "uc-ticket-head", t("Resultado de override.json", "Result from override.json")), h("h4", null, v.titulo),
+      h("p", "uc-ticket-head", t("Resultado de JSON Variants", "Result from JSON Variants")), h("h4", null, v.titulo),
       line("precio_base", num(v.precio_base)),
       line("factor_precio", num(v.factor_precio), doble ? "mult" : ""),
       line("precio_extras", `[${v.precio_extras.map(num).join("; ")}]`, extras.length ? "add" : ""),

@@ -1,6 +1,6 @@
 // Modelo del editor: convierte los documentos override/dimensions y override/entity en el
-// estado que edita la interfaz, y vuelve a armarlos. Los cálculos los hace override.js.
-import { override, type Dimensions, type Entity, type Operation, type OverrideResult, type PropertyDimension, type SelectionDimension } from "../../../packages/override/src/override.ts";
+// estado que edita la interfaz, y vuelve a armarlos. Los cálculos los hace json-variants.
+import { override, type Dimensions, type Entity, type Operation, type OverrideResult, type PropertyDimension, type SelectionDimension } from "../../../packages/override/src/json-variants.ts";
 
 export type EditorType = "text" | "textarea" | "number" | "boolean" | "date" | "color" | "url" | "json";
 export const EDITOR_TYPES: EditorType[] = ["text", "textarea", "number", "boolean", "date", "color", "url", "json"];
@@ -174,7 +174,7 @@ const sameWhen = (a: Record<string, string>, b: Record<string, string>) => {
 };
 export const findRule = (s: EditorState, when: Record<string, string>) => s.overrides.find((o) => sameWhen(o.when, when));
 
-/** Selección explícita para override.js: las dimensiones sin elegir van vacías (modo default). */
+/** Selección explícita para json-variants: las dimensiones sin elegir van vacías (modo default). */
 export function selectionFor(s: EditorState, picked = s.picked): Selection {
   const sel: Selection = {};
   for (const d of dims(s)) sel[d.key] = [...(picked[d.key] ?? [])];
@@ -186,7 +186,7 @@ export interface Computed {
   error: string | null;
 }
 
-/** Resuelve la entrada con override.js para una selección. */
+/** Resuelve la entrada con json-variants para una selección. */
 export function compute(s: EditorState, picked = s.picked): Computed {
   try {
     return { result: override(toEntity(s), toDimensions(s), selectionFor(s, picked)), error: null };
@@ -283,8 +283,8 @@ export function validate(s: EditorState, t: (es: string, en: string) => string):
       if (!d) (toEntity(s).dimensions === undefined ? warn : err)(`Override ${i + 1}: when usa «${k}», que no es una dimensión.`, `Override ${i + 1}: when uses "${k}", which is not a dimension.`);
       else if (!(d.options ?? []).some((x) => x.value === o.when[k]))
         warn(
-          `Override ${i + 1}: «${o.when[k]}» no está entre las opciones de «${k}». Es un valor extra válido, pero override.js lo descarta hasta que lo agregues a options.`,
-          `Override ${i + 1}: "${o.when[k]}" is not one of the options of "${k}". It is a valid extra value, but override.js discards it until you add it to options.`,
+          `Override ${i + 1}: «${o.when[k]}» no está entre las opciones de «${k}». Es un valor extra válido, pero json-variants lo descarta hasta que lo agregues a options.`,
+          `Override ${i + 1}: "${o.when[k]}" is not one of the options of "${k}". It is a valid extra value, but json-variants discards it until you add it to options.`,
         );
     }
     for (const [k, v] of Object.entries(o.values)) {

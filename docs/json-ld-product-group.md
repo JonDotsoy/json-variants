@@ -1,8 +1,8 @@
-# Guía: de override.json a JSON-LD `ProductGroup`
+# Guía: de JSON Variants a JSON-LD `ProductGroup`
 
 Esta guía explica cómo transformar un documento de entidad override (con sus dimensiones) en datos estructurados [schema.org](https://schema.org/ProductGroup) de tipo `ProductGroup`, el formato que usa Google para las [variantes de producto](https://developers.google.com/search/docs/appearance/structured-data/product-variants).
 
-Los dos modelos encajan bien y se complementan: un `ProductGroup` es la entidad y cada `Product` de `hasVariant` es una variación resuelta. override.json guarda la definición sin repetir valores; `ProductGroup` es la forma de publicarla. Más detalle en el [README](../README.md#overridejson-o-schemaorg-productgroup).
+Los dos modelos encajan bien y se complementan: un `ProductGroup` es la entidad y cada `Product` de `hasVariant` es una variación resuelta. JSON Variants guarda la definición sin repetir valores; `ProductGroup` es la forma de publicarla. Más detalle en el [README](../README.md#json-variants-o-schemaorg-productgroup).
 
 ## Correspondencia
 

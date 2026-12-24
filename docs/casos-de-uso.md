@@ -1,10 +1,10 @@
 # Casos de uso
 
-override.json sirve para cualquier ítem que tenga variaciones. Estos tres casos muestran cómo se modela cada uno. La [página de documentación](https://jondotsoy.github.io/override/#casos-de-uso) tiene una demo interactiva de cada caso, resuelta en vivo con override.js.
+JSON Variants sirve para cualquier ítem que tenga variaciones. Estos tres casos muestran cómo se modela cada uno. La [página de documentación](https://jondotsoy.github.io/override/#casos-de-uso) tiene una demo interactiva de cada caso, resuelta en vivo con json-variants.
 
 > No todo caso conviene modelarlo con más dimensiones. Si las variantes cambian de ingredientes, calidad o vigencia (por ejemplo, la misma tienda en dos países), suele ser mejor dividir en entidades distintas. Ver [No todo es una dimensión](./consejos.md#no-todo-es-una-dimensión-divide-las-entidades-según-el-negocio).
 
-| Caso | Dimensiones | Qué aporta override |
+| Caso | Dimensiones | Qué aporta JSON Variants |
 | --- | --- | --- |
 | [Sitio web](#sitio-web-por-región-idioma-y-tema) | región, idioma, tema claro/oscuro | Un solo contenido; cada variante declara solo lo que cambia. |
 | [Galería de productos](#galería-de-productos) | color, talla o tamaño | Precio, stock e imágenes por variación, sin una fila por combinación. |
@@ -33,7 +33,7 @@ Una portada se guarda **una vez**. Tres dimensiones independientes la personaliz
 }
 ```
 
-Las dimensiones se cruzan: el override con `region` y `idioma` solo aplica a quien lee en español desde EE. UU., y gana sobre los de una condición porque es más específico. En override.js, `idioma` puede declarar `type: "locale"` para que `es-CL` coincida con `es` (extensión de la librería, ver [matchers](./matchers.md)). Si el sitio además usa un sistema de i18n propio, mira el [consejo de dos procesos](./consejos.md#si-tu-app-usa-i18n-resuelve-en-dos-procesos).
+Las dimensiones se cruzan: el override con `region` y `idioma` solo aplica a quien lee en español desde EE. UU., y gana sobre los de una condición porque es más específico. En json-variants, `idioma` puede declarar `type: "locale"` para que `es-CL` coincida con `es` (extensión de la librería, ver [matchers](./matchers.md)). Si el sitio además usa un sistema de i18n propio, mira el [consejo de dos procesos](./consejos.md#si-tu-app-usa-i18n-resuelve-en-dos-procesos).
 
 ## Galería de productos
 
@@ -79,7 +79,7 @@ Dos extras elegidos a la vez deben aportar cada uno su precio. Por eso el docume
 ]
 ```
 
-En la entidad los valores van sueltos. override.json los junta en una lista:
+En la entidad los valores van sueltos. JSON Variants los junta en una lista:
 
 ```json
 {

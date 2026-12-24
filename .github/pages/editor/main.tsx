@@ -8,7 +8,7 @@
 // relativa a la página (por ejemplo ../../examples/dimensions/ropa.json).
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { Dimensions, Entity } from "../../../packages/override/src/override.ts";
+import type { Dimensions, Entity } from "../../../packages/override/src/json-variants.ts";
 import { OverrideEditor, type Documents, type Profile } from "./OverrideEditor.tsx";
 
 const lang: "es" | "en" = document.documentElement.lang === "en" ? "en" : "es";

@@ -1,7 +1,7 @@
 // Lógica en el pattern de los matchers incluidos: `||` es OR y un espacio es AND (AND antes que OR).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { override } from "../src/override.ts";
+import { override } from "../src/json-variants.ts";
 import * as m from "../src/matchers.ts";
 
 const stgo = "2026-12-18T23:30:00-03:00[America/Santiago]";

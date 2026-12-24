@@ -1,13 +1,15 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-dark.svg">
-    <img src="./assets/logo-light.svg" alt="override.json" width="460">
+    <img src="./assets/logo-light.svg" alt="JSON Variants" width="460">
   </picture>
 </p>
 
-# override.json
+# JSON Variants
 
-**override.json es un formato.** No es una herramienta, ni una librería, ni un servicio. Es un estándar que define cómo describir, sobre objetos JSON, una entidad y todas sus variaciones: el **formato override.json**.
+> Antes se llamaba **override.json**, y su librería **override.js** (hoy [`json-variants`](https://www.npmjs.com/package/json-variants)). Los documentos no cambian: los `kind` siguen siendo `override/dimensions` y `override/entity`.
+
+**JSON Variants es un formato.** No es una herramienta, ni una librería, ni un servicio. Es un estándar que define cómo describir, sobre objetos JSON, una entidad y todas sus variaciones: el **formato JSON Variants**.
 
 Este repositorio contiene la introducción al formato (este documento), su [JSON Schema](./schemas) y [ejemplos](./examples) que se validan con tests. Cualquier sistema, en cualquier lenguaje, puede leer y escribir documentos override siguiendo estas reglas.
 
@@ -43,10 +45,10 @@ Dos documentos JSON y una llamada. Las **dimensiones** dicen qué se puede elegi
 }
 ```
 
-Con [override.js](#overridejs) (`npm install override.js`):
+Con [json-variants](#json-variants) (`npm install json-variants`):
 
 ```js
-import { override } from "override.js";
+import { override } from "json-variants";
 
 override(entity, dimensions).values;
 // { titulo: "Polera básica blanca", precio: 9990, stock: 12 }
@@ -68,24 +70,24 @@ Una sola entidad entrega todas las variaciones: no hace falta una fila por color
 - [Cómo se resuelve una variación](#cómo-se-resuelve-una-variación)
 - [Casos de uso](#casos-de-uso)
 - [¿Por qué varias dimensiones y no una sola?](#por-qué-varias-dimensiones-y-no-una-sola)
-- [¿override.json o schema.org `ProductGroup`?](#overridejson-o-schemaorg-productgroup)
+- [¿JSON Variants o schema.org `ProductGroup`?](#json-variants-o-schemaorg-productgroup)
 - [Ejemplos](#ejemplos)
 - [Validación con JSON Schema](#validación-con-json-schema)
 - [Límites y consejos](#límites-y-consejos): los límites del formato y del uso, y cuándo dividir entidades en vez de agregar dimensiones
 - [Guías](#guías)
-- [override.js](#overridejs)
+- [json-variants](#json-variants)
 
 ## Por qué existe
 
 El formato se define por dos motivos, inspirados en [cómo guardan sus datos los sistemas de gran volumen](#inspiración-objetos-json-en-buckets).
 
-**1. Crear variantes de datos tiene que ser fácil.** Una playera, una hamburguesa, un libro o cualquier artefacto real tiene variaciones: talla, color, tamaño, edición, extras. Cada variación puede cambiar el precio, el stock, el título, la descripción, la ficha técnica, la imagen principal o las imágenes de la galería. override.json permite describir todo eso en **un solo objeto** que representa la entidad completa.
+**1. Crear variantes de datos tiene que ser fácil.** Una playera, una hamburguesa, un libro o cualquier artefacto real tiene variaciones: talla, color, tamaño, edición, extras. Cada variación puede cambiar el precio, el stock, el título, la descripción, la ficha técnica, la imagen principal o las imágenes de la galería. JSON Variants permite describir todo eso en **un solo objeto** que representa la entidad completa.
 
 **2. La base de datos no debería cargar con responsabilidades técnicas.** En la industria es común guardar cada variante como una fila: la polera S, la polera M, la polera L, cada una por color. Eso multiplica los registros (millones de filas en un catálogo grande), duplica información y obliga a la base de datos a resolver algo que no es funcional sino meramente técnico: cómo se combinan las variaciones. Con override, la base de datos guarda **una fila por polera**, y la resolución de las variaciones vive en un objeto aparte.
 
 ### Inspiración: objetos JSON en buckets
 
-override.json nace de cómo trabajan los sistemas de grandes volúmenes: la entidad completa se guarda como un **objeto JSON en un bucket** (almacenamiento de objetos, como S3, Google Cloud Storage o R2), y la base de datos guarda solo lo necesario para buscar y relacionar.
+JSON Variants nace de cómo trabajan los sistemas de grandes volúmenes: la entidad completa se guarda como un **objeto JSON en un bucket** (almacenamiento de objetos, como S3, Google Cloud Storage o R2), y la base de datos guarda solo lo necesario para buscar y relacionar.
 
 ```
  Base de datos (índice)                     Bucket (objetos JSON)
@@ -112,13 +114,13 @@ El formato está pensado para:
 - Plataformas CMS que producen contenido según una variación, como el locale o la región: un mismo artículo, página o ficha entrega su título, textos, imágenes o precios en el idioma y para el mercado que corresponde.
 - Cualquier plataforma que almacena ítems con variaciones.
 
-Cada plataforma le da un uso distinto, pero override normaliza un formato común para todas ellas.
+Cada plataforma le da un uso distinto, pero JSON Variants normaliza un formato común para todas ellas.
 
 En un CMS, `locale` y `region` pueden ser dimensiones: una dimensión `locale` con opciones `es-CL`, `en-US` y `pt-BR`, y un override `{ "when": { "locale": "en-US" }, "values": { "titulo": "Basic tee" } }`. El contenido se guarda una vez y cada variante solo declara lo que cambia. Si además hay variaciones de producto, conviene resolver el idioma en un proceso aparte (ver [consejos](./docs/consejos.md#si-tu-app-usa-i18n-resuelve-en-dos-procesos)).
 
 ### Ejemplo: una tienda de poleras
 
-| Modelo tradicional (una fila por variante) | Modelo override |
+| Modelo tradicional (una fila por variante) | Modelo JSON Variants |
 | --- | --- |
 | `polera-basica-blanco-S`, `polera-basica-blanco-M`, `polera-basica-negro-S`, … 3 colores × 5 tallas = 15 filas, con precio, título e imagen repetidos. | 1 fila: `polera-basica`. Sus valores por defecto y sus overrides (qué cambia con cada talla o color) están en un documento de entidad. |
 
@@ -189,7 +191,7 @@ El formato separa dos responsabilidades:
 - **La entidad (los datos).** El documento de la camisa solo necesita los valores que esa camisa puede tener en cada una de sus variaciones. Un override significa siempre lo mismo: estos valores reemplazan a los anteriores.
 - **Las dimensiones (lo que se elige).** Otro documento define qué se puede elegir. Como está aislado, **se reutiliza**: el mismo documento `ropa` sirve para una polera y para un polerón, y un documento `hamburguesa` sirve para todo un menú.
 
-Los cálculos no son parte del formato. override.json entrega los valores de la variación, y **la aplicación suma, multiplica o aplica impuestos** con ellos.
+Los cálculos no son parte del formato. JSON Variants entrega los valores de la variación, y **la aplicación suma, multiplica o aplica impuestos** con ellos.
 
 Esta separación permite construir formularios dinámicos: se dibujan leyendo las dimensiones que tienen `options` (con `max: 1` es un selector único, con `max > 1` es una selección múltiple, `min >= 1` la hace obligatoria).
 
@@ -281,7 +283,7 @@ Antes de modelar tu caso, revisa [cuándo conviene dividir entidades en vez de a
 
 ## ¿Por qué varias dimensiones y no una sola?
 
-Muchos formatos parecidos resuelven variaciones con **una sola dimensión**. Por ejemplo, la localización de un CMS o un archivo i18n tienen un objeto por locale, y un parche JSON o un overlay de configuración se aplica sobre una sola base. Funciona mientras haya un único eje. override.json admite varias dimensiones combinadas porque los ítems reales casi nunca varían en un solo eje:
+Muchos formatos parecidos resuelven variaciones con **una sola dimensión**. Por ejemplo, la localización de un CMS o un archivo i18n tienen un objeto por locale, y un parche JSON o un overlay de configuración se aplica sobre una sola base. Funciona mientras haya un único eje. JSON Variants admite varias dimensiones combinadas porque los ítems reales casi nunca varían en un solo eje:
 
 - **Las variaciones reales se cruzan.** Una polera varía por color *y* por talla. Una ficha de un CMS varía por locale *y* por región: `es` en Chile y `es` en España comparten el texto pero no el precio ni la moneda.
 - **Una sola dimensión obliga a enumerar combinaciones.** Para usarla habría que inventar una dimensión `variante` con opciones `negro-S`, `negro-M`, `blanco-S`… Es exactamente la explosión de filas que el formato quiere evitar, ahora movida al JSON: 3 colores × 5 tallas son 15 opciones, y con una dimensión más se multiplican otra vez.
@@ -289,18 +291,18 @@ Muchos formatos parecidos resuelven variaciones con **una sola dimensión**. Por
 - **Cada dimensión tiene sus propias reglas de elección.** La talla es única y obligatoria, los extras son varios y opcionales. Si todo fuera un único eje, esas reglas no se podrían separar ni reutilizar.
 - **Se reutiliza por partes.** Una dimensión `talla` o `locale` se define una vez y sirve para muchas entidades. Los formularios también se construyen así: un selector por dimensión, no una lista con todas las combinaciones.
 
-Una sola dimensión sigue siendo un caso válido del formato: un documento con solo la dimensión `locale` es la localización clásica de un CMS. override.json no la reemplaza, la generaliza.
+Una sola dimensión sigue siendo un caso válido del formato: un documento con solo la dimensión `locale` es la localización clásica de un CMS. JSON Variants no la reemplaza, la generaliza.
 
-## ¿override.json o schema.org `ProductGroup`?
+## ¿JSON Variants o schema.org `ProductGroup`?
 
-No compiten: **se complementan**. [`ProductGroup`](https://schema.org/ProductGroup) es un formato de **publicación**: describe cada variante ya resuelta para que un buscador la entienda. override.json es un formato de **definición**: describe cómo se obtienen esas variantes. Lo habitual es guardar y editar override, y generar `ProductGroup` a partir de él (ver la [guía](./docs/json-ld-product-group.md)).
+No compiten: **se complementan**. [`ProductGroup`](https://schema.org/ProductGroup) es un formato de **publicación**: describe cada variante ya resuelta para que un buscador la entienda. JSON Variants es un formato de **definición**: describe cómo se obtienen esas variantes. Lo habitual es guardar y editar override, y generar `ProductGroup` a partir de él (ver la [guía](./docs/json-ld-product-group.md)).
 
-override.json aporta dos cosas que `ProductGroup` no tiene:
+JSON Variants aporta dos cosas que `ProductGroup` no tiene:
 
-- **No repite valores.** En un `ProductGroup` cada variante lleva todos sus datos, aunque sean iguales a los de las demás. En override, un valor se escribe una vez en `defaults` y vale para todas las variantes, o una vez en un override y vale para un grupo de ellas. En el ejemplo de la polera, el JSON-LD repite el precio, la moneda, el material y la descripción en las 12 variantes; en override el precio aparece en `defaults` y en un solo override (talla XL), y el material, solo en `defaults`.
-- **Resuelve lo que no se puede enumerar.** `ProductGroup` solo lista variantes finales. override.json entrega los valores de cualquier combinación elegida, incluidas las que no se pueden enumerar razonablemente: extras que se acumulan (`push`) o elecciones que solo personalizan el pedido.
+- **No repite valores.** En un `ProductGroup` cada variante lleva todos sus datos, aunque sean iguales a los de las demás. En JSON Variants, un valor se escribe una vez en `defaults` y vale para todas las variantes, o una vez en un override y vale para un grupo de ellas. En el ejemplo de la polera, el JSON-LD repite el precio, la moneda, el material y la descripción en las 12 variantes; en override el precio aparece en `defaults` y en un solo override (talla XL), y el material, solo en `defaults`.
+- **Resuelve lo que no se puede enumerar.** `ProductGroup` solo lista variantes finales. JSON Variants entrega los valores de cualquier combinación elegida, incluidas las que no se pueden enumerar razonablemente: extras que se acumulan (`push`) o elecciones que solo personalizan el pedido.
 
-| | override.json | schema.org `ProductGroup` |
+| | JSON Variants | schema.org `ProductGroup` |
 | --- | --- | --- |
 | Propósito | Definir y editar las variaciones | Publicar las variantes para buscadores |
 | Valores compartidos | Una vez, en `defaults` o en un override | Repetidos en cada variante |
@@ -348,7 +350,7 @@ Los dos documentos tienen su JSON Schema (draft 2020-12):
 - [`schemas/dimensions.schema.json`](./schemas/dimensions.schema.json): documentos `override/dimensions`.
 - [`schemas/entity.schema.json`](./schemas/entity.schema.json): documentos `override/entity`.
 
-Su `$id` incluye la versión del estándar: `https://jondotsoy.github.io/override/v1/schemas/<nombre>.schema.json`. Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor (ver [Cómo crear un documento override](./docs/crear-un-documento.md#paso-1-opcional-declarar-schema)).
+Su `$id` incluye la versión del estándar: `https://jondotsoy.github.io/override/v1/schemas/<nombre>.schema.json`. Un documento puede declararlo con `$schema` para tener autocompletado y validación en el editor (ver [Cómo crear un documento JSON Variants](./docs/crear-un-documento.md#paso-1-opcional-declarar-schema)).
 
 JSON Schema valida la forma de cada documento por separado. Hay reglas que relacionan campos o documentos entre sí y que un validador debe comprobar aparte:
 
@@ -372,7 +374,7 @@ bun test
 
 ## Límites y consejos
 
-override.json resuelve bien un problema concreto: un ítem con variaciones. Antes de adoptarlo, conviene conocer sus límites y cuándo dividir entidades en vez de agregar dimensiones. Todo está en [docs/consejos.md](./docs/consejos.md):
+JSON Variants resuelve bien un problema concreto: un ítem con variaciones. Antes de adoptarlo, conviene conocer sus límites y cuándo dividir entidades en vez de agregar dimensiones. Todo está en [docs/consejos.md](./docs/consejos.md):
 
 - [Límites](./docs/consejos.md#límites): del formato (condiciones solo «y», valores que no dependen de otros, sin cálculos) y del uso (no es un inventario, buscar requiere resolver, un documento un dueño, no reemplaza al i18n).
 - [No todo es una dimensión: divide las entidades según el negocio](./docs/consejos.md#no-todo-es-una-dimensión-divide-las-entidades-según-el-negocio).
@@ -384,23 +386,23 @@ override.json resuelve bien un problema concreto: un ítem con variaciones. Ante
 
 ## Guías
 
-- [Cómo crear un documento override](./docs/crear-un-documento.md): paso a paso para escribir las dimensiones y una entidad, empezando (opcionalmente) por declarar `$schema` con el `$id` del schema para tener autocompletado y validación.
-- [De override a JSON-LD `ProductGroup`](./docs/json-ld-product-group.md): cómo publicar una entidad y sus variaciones como datos estructurados de schema.org para buscadores ([ejemplo de salida](./examples/json-ld/polera-basica.productgroup.json)).
+- [Cómo crear un documento JSON Variants](./docs/crear-un-documento.md): paso a paso para escribir las dimensiones y una entidad, empezando (opcionalmente) por declarar `$schema` con el `$id` del schema para tener autocompletado y validación.
+- [De JSON Variants a JSON-LD `ProductGroup`](./docs/json-ld-product-group.md): cómo publicar una entidad y sus variaciones como datos estructurados de schema.org para buscadores ([ejemplo de salida](./examples/json-ld/polera-basica.productgroup.json)).
 - [Casos de uso](./docs/casos-de-uso.md): sitio web por región, idioma y tema; galería de productos; restaurante con una hamburguesa personalizable.
-- [Matchers](./docs/matchers.md): el `type` de una dimensión de override.js, con la sintaxis y los formatos de valor de cada tipo (idiomas, fechas y horas, zonas, versiones y matchers propios).
+- [Matchers](./docs/matchers.md): el `type` de una dimensión de json-variants, con la sintaxis y los formatos de valor de cada tipo (idiomas, fechas y horas, zonas, versiones y matchers propios).
 
-## override.js
+## json-variants
 
-**Instalar desde npm:** [`override.js` en npmjs.com](https://www.npmjs.com/package/override.js)
+**Instalar desde npm:** [`json-variants` en npmjs.com](https://www.npmjs.com/package/json-variants)
 
 ```sh
-npm install override.js
+npm install json-variants
 ```
 
-override.js es la implementación de referencia del algoritmo (`packages/override/src/override.ts`). Resuelve una entidad con sus dimensiones y la selección:
+json-variants es la implementación de referencia del algoritmo (`packages/override/src/json-variants.ts`). Resuelve una entidad con sus dimensiones y la selección:
 
 ```ts
-import { override } from "override.js";
+import { override } from "json-variants";
 
 const result = override(entity, dimensions, {
   color: ["negro"],
@@ -411,7 +413,7 @@ result.values.titulo; // "Polera básica negra"
 result.soldOut; // true (stock 0)
 ```
 
-La API completa (parámetros, resultado y errores de `override()`, matchers, tipos exportados y cómo ejecutar los tests) está en el [README del paquete](./packages/override/README.md). Los [matchers](./docs/matchers.md) son una extensión de override.js, no parte del estándar, y tienen su propia guía.
+La API completa (parámetros, resultado y errores de `override()`, matchers, tipos exportados y cómo ejecutar los tests) está en el [README del paquete](./packages/override/README.md). Los [matchers](./docs/matchers.md) son una extensión de json-variants, no parte del estándar, y tienen su propia guía.
 
 ## Licencia
 

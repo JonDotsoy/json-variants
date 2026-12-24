@@ -2,7 +2,7 @@
 // en cada type temporal: la opción debe validar y el `when` debe coincidir.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { override } from "../src/override.ts";
+import { override } from "../src/json-variants.ts";
 
 /** Documento con una dimensión de `type`, y una entidad que cambia `t` según el `when`. */
 function setup(type: string, option: string, when: string) {

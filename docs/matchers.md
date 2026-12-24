@@ -2,7 +2,7 @@
 
 Un **matcher** decide si lo que eligió la persona (`value`) cumple lo que dice el documento (`pattern`: el valor de una opción o de un `when`). Es una función `(pattern: string, value: string) => boolean`.
 
-> **Los matchers no son parte del estándar override.json.** Son una extensión exclusiva de override.js. El formato solo define la comparación exacta (`literal`).
+> **Los matchers no son parte del estándar JSON Variants.** Son una extensión exclusiva de json-variants. El formato solo define la comparación exacta (`literal`).
 
 Cada dimensión elige su matcher con `type`. Sin `type` se usa `literal`.
 
@@ -17,7 +17,7 @@ override(entity, dimensions, { idioma: ["es-CL"] }); // aplica el override de wh
 
 El matcher se usa en dos lugares: para validar lo elegido contra las `options` de la dimensión, y para ver si un `when` coincide con la selección.
 
-> El JSON Schema del formato no declara `type` en las dimensiones (`additionalProperties: false`), así que un documento que lo use no valida contra `schemas/dimensions.schema.json`. Es un campo que solo entiende override.js.
+> El JSON Schema del formato no declara `type` en las dimensiones (`additionalProperties: false`), así que un documento que lo use no valida contra `schemas/dimensions.schema.json`. Es un campo que solo entiende json-variants.
 
 ## Los tipos
 
@@ -37,7 +37,7 @@ El matcher se usa en dos lugares: para validar lo elegido contra las `options` d
 
 Todos los matchers incluidos aceptan además [lógica en el pattern](#lógica-en-el-pattern): `||` es OR y un espacio es AND.
 
-Los tipos de fecha y hora se apoyan en [Temporal](https://tc39.es/proposal-temporal/) a través de [`temporal-polyfill`](https://github.com/fullcalendar/temporal-polyfill), y `semver` en el paquete [`semver`](https://github.com/npm/node-semver). Ambos son dependencias de ejecución de override.js. Un texto que el matcher no entiende (valor o pattern) **nunca coincide**: no lanza error.
+Los tipos de fecha y hora se apoyan en [Temporal](https://tc39.es/proposal-temporal/) a través de [`temporal-polyfill`](https://github.com/fullcalendar/temporal-polyfill), y `semver` en el paquete [`semver`](https://github.com/npm/node-semver). Ambos son dependencias de ejecución de json-variants. Un texto que el matcher no entiende (valor o pattern) **nunca coincide**: no lanza error.
 
 ## `literal`
 
@@ -214,6 +214,6 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["P
 
 ## API
 
-Se exportan desde `override.js`: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers` (los incluidos, por nombre), `matcherFor(type)`, `withLogic(matcher, { whole? })` y el tipo `Matcher`.
+Se exportan desde `json-variants`: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers` (los incluidos, por nombre), `matcherFor(type)`, `withLogic(matcher, { whole? })` y el tipo `Matcher`.
 
 Los matchers incluidos también cuelgan de la función, en `override.matchers.<nombre>`. Sirven como `type` de una dimensión (`type: override.matchers.locale` equivale a `type: "locale"`) o para llamarlos directo: `override.matchers.literal("a", "a")`.

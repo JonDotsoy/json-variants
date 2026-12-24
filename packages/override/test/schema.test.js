@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import {
   readJSON, listJSON, validateDimensions, validateEntity, dimensionsRules, entityRules,
 } from "./helpers.js";
-import { override } from "../src/override.ts";
+import { override } from "../src/json-variants.ts";
 
 const documents = listJSON("examples/dimensions").map(readJSON);
 const entities = listJSON("examples/entities").map(readJSON);
