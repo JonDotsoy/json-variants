@@ -196,6 +196,11 @@
 .pv-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .pv-price { font-weight: 700; font-size: 18px; }
 .pv-cta { background: var(--accent); color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+.pv-avail { margin: 0; font-size: 13px; font-weight: 600; color: var(--ok); }
+.pv-card.off .pv-avail { color: var(--bad); }
+.pv-card.off .pv-cover { opacity: 0.45; }
+.pv-card.off .pv-price { color: var(--muted); }
+.pv-card.off .pv-cta { background: #e3e5ea; color: var(--muted); }
 .pv-page .pv-card { max-width: 520px; }
 .pv-page .pv-cover { aspect-ratio: 16 / 7; }
 .pv-food .pv-cover { aspect-ratio: 1 / 1; }

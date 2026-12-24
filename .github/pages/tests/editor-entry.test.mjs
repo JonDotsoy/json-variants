@@ -83,6 +83,26 @@ test("la preview infiere el tipo y muestra título y precio", async () => {
   assert.match(await pv.locator(".pv-price").textContent(), /6\.990/);
 });
 
+test("la preview muestra si la variación está disponible según available o disponible", async () => {
+  await openEditor(b.page, srv.base, "/es/editor/?profile=shopify");
+  await tab(b.page, "output");
+  assert.equal(await b.page.textContent(".pv-avail"), "Disponible");
+  assert.match(await b.page.textContent(".pv-note"), /disponibilidad ← available/);
+  await pick(b.page, "white", "44");
+  await b.page.waitForFunction(() => document.querySelector(".pv-avail")?.textContent === "No disponible");
+  assert.equal(await b.page.locator(".pv-card.off").count(), 1);
+
+  const show = async (values) => {
+    await openEditor(b.page, srv.base, withDocs(dimensionsDoc(), entityDoc({ defaults: { title: "Taza", ...values }, overrides: [] })));
+    await tab(b.page, "output");
+    return b.page.$$eval(".pv-avail", (all) => all.map((x) => x.textContent));
+  };
+  assert.deepEqual(await show({ disponible: false }), ["No disponible"]);
+  // Sin la propiedad, o con un valor que no es sí o no, la tarjeta no dice nada.
+  assert.deepEqual(await show({}), []);
+  assert.deepEqual(await show({ available: "2026-12-31" }), []);
+});
+
 test("la preview no aparece si no hay portada ni título", async () => {
   await openEditor(b.page, srv.base, withDocs(dimensionsDoc(), entityDoc({ defaults: { price: 10 }, overrides: [] })));
   await tab(b.page, "output");

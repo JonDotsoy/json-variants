@@ -1,5 +1,5 @@
 // Vista previa inferida de un JSON de valores resueltos (el `values` de json-variants).
-// Busca las claves por nombre: portada, título, descripción, precio, color, calorías y botón.
+// Busca las claves por nombre: portada, título, descripción, precio, color, calorías, disponibilidad y botón.
 // Si no encuentra ni portada ni título, no muestra nada.
 import { useState } from "react";
 
@@ -29,6 +29,7 @@ const KEYS = {
   background: ["backgroundcolor", "colorfondo", "background", "fondo"],
   calories: ["calories", "calorias", "calorías", "kcal", "calorias_base", "calories_base", "base_calories"],
   cta: ["cta", "button", "boton", "botón"],
+  available: ["available", "disponible"],
 };
 
 function pick(values: Record<string, unknown>, names: string[]): Picked | null {
@@ -49,6 +50,7 @@ export function inferPreview(values: Record<string, unknown>, dimensionKeys: str
   if (!cover && !title) return null;
   const calories = pick(values, KEYS.calories);
   const cta = pick(values, KEYS.cta);
+  const available = pick(values, KEYS.available);
   const apparel = dimensionKeys.some((k) => /talla|size|color/i.test(k));
   const food = !!calories || dimensionKeys.some((k) => /ingred|topping|extras|sin$/i.test(k));
   const kind: PreviewKind = calories ? "food" : apparel ? "apparel" : food ? "food" : cta ? "page" : "product";
@@ -62,12 +64,14 @@ export function inferPreview(values: Record<string, unknown>, dimensionKeys: str
     background: pick(values, KEYS.background),
     calories,
     cta,
+    // Solo un booleano dice si se puede pedir; otro valor (una fecha, un texto) no se interpreta.
+    available: typeof available?.value === "boolean" ? available : null,
   };
 }
 
 const TEXT = {
-  es: { preview: "Vista previa", food: "comida", apparel: "ropa", page: "página", product: "producto", add: "Agregar", cart: "Añadir al carro", noCover: "sin portada", inferred: "Inferida por nombre de clave", cover: "portada", title: "título", description: "descripción", price: "precio" },
-  en: { preview: "Preview", food: "food", apparel: "apparel", page: "page", product: "product", add: "Add", cart: "Add to cart", noCover: "no cover", inferred: "Inferred from key names", cover: "cover", title: "title", description: "description", price: "price" },
+  es: { preview: "Vista previa", food: "comida", apparel: "ropa", page: "página", product: "producto", add: "Agregar", cart: "Añadir al carro", noCover: "sin portada", inferred: "Inferida por nombre de clave", cover: "portada", title: "título", description: "descripción", price: "precio", available: "Disponible", unavailable: "No disponible", availability: "disponibilidad" },
+  en: { preview: "Preview", food: "food", apparel: "apparel", page: "page", product: "product", add: "Add", cart: "Add to cart", noCover: "no cover", inferred: "Inferred from key names", cover: "cover", title: "title", description: "description", price: "price", available: "Available", unavailable: "Unavailable", availability: "availability" },
 };
 
 export function JsonPreview({ values, chips = [], dimensionKeys = [], lang = "es", currency = "CLP" }: JsonPreviewProps) {
@@ -88,11 +92,13 @@ export function JsonPreview({ values, chips = [], dimensionKeys = [], lang = "es
         : "";
   const initial = String(p.title?.value ?? tx[p.kind]).trim().charAt(0).toUpperCase() || "?";
   const action = p.cta ? String(p.cta.value) : p.kind === "food" ? tx.add : p.kind === "apparel" ? tx.cart : "";
+  const unavailable = p.available?.value === false;
   const sources = [
     p.cover && `${tx.cover} ← ${p.cover.key}`,
     p.title && `${tx.title} ← ${p.title.key}`,
     p.description && `${tx.description} ← ${p.description.key}`,
     p.price && `${tx.price} ← ${p.price.key}`,
+    p.available && `${tx.availability} ← ${p.available.key}`,
   ].filter(Boolean);
 
   return (
@@ -100,7 +106,7 @@ export function JsonPreview({ values, chips = [], dimensionKeys = [], lang = "es
       <div className="pv-h">
         {tx.preview} <span className="pv-kind">{tx[p.kind]}</span>
       </div>
-      <article className="pv-card">
+      <article className={`pv-card${unavailable ? " off" : ""}`}>
         <div className="pv-cover">
           {showImage ? (
             <img src={coverUrl!} alt="" onError={() => setBroken(coverUrl)} />
@@ -124,10 +130,11 @@ export function JsonPreview({ values, chips = [], dimensionKeys = [], lang = "es
               ))}
             </div>
           )}
+          {p.available && <p className="pv-avail">{unavailable ? tx.unavailable : tx.available}</p>}
           <div className="pv-foot">
             {priceText ? <span className="pv-price">{priceText}</span> : <span />}
             {action && (
-              <span className="pv-cta" style={accent && p.cta ? { background: accent } : undefined}>
+              <span className="pv-cta" aria-disabled={unavailable || undefined} style={accent && p.cta && !unavailable ? { background: accent } : undefined}>
                 {action}
               </span>
             )}
