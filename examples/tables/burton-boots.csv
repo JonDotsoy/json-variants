@@ -1,0 +1,7 @@
+option1,option2,option3,id,title,price,compare_at_price,weight,available,inventory_quantity
+black,42,,9,black / 42,11900,22900,500,true,1
+beige,42,,10,beige / 42,11900,22900,500,true,3
+white,42,,11,white / 42,13900,24900,500,true,1
+black,44,,12,black / 44,11900,22900,500,true,2
+beige,44,,13,beige / 44,11900,22900,500,false,0
+white,44,,14,white / 44,13900,24900,500,false,0

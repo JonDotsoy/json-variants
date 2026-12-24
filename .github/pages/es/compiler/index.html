@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compilador de tablas · JSON Variants</title>
+  <meta name="description" content="Convierte un Excel o un CSV con una fila por variación en una sola entidad de JSON Variants.">
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../editor/editor.css">
+  <link rel="stylesheet" href="../../compiler/compiler.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../"><img src="../../assets/logo-light.svg" alt="JSON Variants" height="28"></a>
+    <nav class="topnav editor-nav">
+      <a href="../">Documentación</a>
+      <a href="../v1/">Estándar v1</a>
+      <a href="../editor/">Editor</a>
+      <a href="https://github.com/JonDotsoy/json-variants">GitHub</a>
+      <a class="lang" href="../../en/compiler/" hreflang="en" lang="en">English</a>
+    </nav>
+  </header>
+  <main class="editor-page">
+    <p class="eyebrow">JSON Variants</p>
+    <h1>Compilador de tablas</h1>
+    <p class="editor-intro">Carga una tabla con una fila por variación, elige qué columnas son dimensiones y obtén una sola entidad. Usa <a href="../#compilar"><code>compile()</code></a> de json-variants.</p>
+    <div id="root"><p class="muted">Cargando el compilador…</p></div>
+    <noscript><p class="note">El compilador necesita JavaScript.</p></noscript>
+  </main>
+  <script type="module" src="../../compiler/main.js"></script>
+</body>
+</html>

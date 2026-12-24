@@ -33,4 +33,9 @@ mkdir -p "$out/editor"
 cp "$root/.github/pages/editor/index.html" "$root/.github/pages/editor/editor.css" "$out/editor/"
 NODE_ENV=production bun build "$root/.github/pages/editor/main.tsx" --outdir "$out/editor" --target browser --minify
 
+# Compilador de tablas (React): página propia en es/compiler/ y en/compiler/.
+mkdir -p "$out/compiler"
+cp "$root/.github/pages/compiler/index.html" "$root/.github/pages/compiler/compiler.css" "$out/compiler/"
+NODE_ENV=production bun build "$root/.github/pages/compiler/main.tsx" --outdir "$out/compiler" --target browser --minify
+
 echo "Sitio generado en $out"

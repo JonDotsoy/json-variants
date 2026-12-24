@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Table compiler · JSON Variants</title>
+  <meta name="description" content="Turn an Excel or CSV file with one row per variation into a single JSON Variants entity.">
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../editor/editor.css">
+  <link rel="stylesheet" href="../../compiler/compiler.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../"><img src="../../assets/logo-light.svg" alt="JSON Variants" height="28"></a>
+    <nav class="topnav editor-nav">
+      <a href="../">Documentation</a>
+      <a href="../v1/">Standard v1</a>
+      <a href="../editor/">Editor</a>
+      <a href="https://github.com/JonDotsoy/json-variants">GitHub</a>
+      <a class="lang" href="../../es/compiler/" hreflang="es" lang="es">Español</a>
+    </nav>
+  </header>
+  <main class="editor-page">
+    <p class="eyebrow">JSON Variants</p>
+    <h1>Table compiler</h1>
+    <p class="editor-intro">Load a table with one row per variation, pick which columns are dimensions and get a single entity. It uses <a href="../#compilar"><code>compile()</code></a> from json-variants.</p>
+    <div id="root"><p class="muted">Loading the compiler…</p></div>
+    <noscript><p class="note">The compiler needs JavaScript.</p></noscript>
+  </main>
+  <script type="module" src="../../compiler/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+{
+  "id": 5,
+  "title": "Burton Boots",
+  "handle": "burton-boots",
+  "type": "Boots",
+  "vendor": "Burton",
+  "price": 11900,
+  "price_max": 11900,
+  "price_min": 11900,
+  "price_varies": false,
+  "available": true,
+  "tags": [
+    "season2006",
+    "beginner",
+    "intermediate",
+    "boots"
+  ],
+  "options": [
+    "Color",
+    "Shoe Size"
+  ],
+  "compare_at_price": 22900,
+  "compare_at_price_max": 22900,
+  "compare_at_price_min": 22900,
+  "compare_at_price_varies": false,
+  "url": "/products/burton-boots",
+  "featured_image": "products/burton.jpg",
+  "images": [
+    "products/burton.jpg"
+  ],
+  "description": "The Burton boots are particularly well on snowboards. The very best thing about them is that the according picture is cubic. This makes testing in a Vision testing environment very easy.",
+  "variants": [
+    {
+      "id": 9,
+      "title": "black / 42",
+      "price": 11900,
+      "weight": 500,
+      "compare_at_price": 22900,
+      "available": true,
+      "inventory_quantity": 1,
+      "option1": "black",
+      "option2": 42,
+      "option3": null
+    },
+    {
+      "id": 10,
+      "title": "beige / 42",
+      "price": 11900,
+      "weight": 500,
+      "compare_at_price": 22900,
+      "available": true,
+      "inventory_quantity": 3,
+      "option1": "beige",
+      "option2": 42,
+      "option3": null
+    },
+    {
+      "id": 11,
+      "title": "white / 42",
+      "price": 13900,
+      "weight": 500,
+      "compare_at_price": 24900,
+      "available": true,
+      "inventory_quantity": 1,
+      "option1": "white",
+      "option2": 42,
+      "option3": null
+    },
+    {
+      "id": 12,
+      "title": "black / 44",
+      "price": 11900,
+      "weight": 500,
+      "compare_at_price": 22900,
+      "available": true,
+      "inventory_quantity": 2,
+      "option1": "black",
+      "option2": 44,
+      "option3": null
+    },
+    {
+      "id": 13,
+      "title": "beige / 44",
+      "price": 11900,
+      "weight": 500,
+      "compare_at_price": 22900,
+      "available": false,
+      "inventory_quantity": 0,
+      "option1": "beige",
+      "option2": 44,
+      "option3": null
+    },
+    {
+      "id": 14,
+      "title": "white / 44",
+      "price": 13900,
+      "weight": 500,
+      "compare_at_price": 24900,
+      "available": false,
+      "inventory_quantity": 0,
+      "option1": "white",
+      "option2": 44,
+      "option3": null
+    }
+  ]
+}

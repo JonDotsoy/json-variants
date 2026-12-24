@@ -4,6 +4,7 @@
 import { matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, semver, matcherFor, withLogic, defaultMatchers, type Matcher } from "./matchers.ts";
+export { compile, type CompileOptions, type Row } from "./compile.ts";
 
 /** Cómo se combina una propiedad: `override` sobrescribe, `push` agrega a una lista y `merge` aplica un JSON Merge Patch. */
 export type Operation = "override" | "push" | "merge";

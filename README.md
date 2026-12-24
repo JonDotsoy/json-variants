@@ -323,6 +323,7 @@ Los ejemplos completos están en [`examples/`](./examples) y se validan en cada 
 | [`entities/polera-basica.json`](./examples/entities/polera-basica.json) | Título, descripción, imagen, galería y ficha técnica que cambian por variación. |
 | [`entities/poleron.json`](./examples/entities/poleron.json) | Otra entidad que reutiliza las dimensiones `ropa`. |
 | [`entities/hamburguesa-clasica.json`](./examples/entities/hamburguesa-clasica.json) | Precio en partes: base, factor, extras e IVA. |
+| [`tables/burton-boots.csv`](./examples/tables/burton-boots.csv) | Tabla para `compile`: las 6 variantes de un producto de los [datos de prueba de Shopify](https://github.com/Shopify/liquid/blob/main/performance/shopify/vision.database.yml) (licencia MIT). Las dimensiones son `option1` (color) y `option2` (talla). |
 
 Resultados de `polera-basica`:
 
@@ -414,7 +415,19 @@ result.values.titulo; // "Polera básica negra"
 result.soldOut; // true (stock 0)
 ```
 
-La API completa (parámetros, resultado y errores de `override()`, matchers, tipos exportados y cómo ejecutar los tests) está en el [README del paquete](./packages/override/README.md). Los [matchers](./docs/matchers.md) son una extensión de json-variants, no parte del estándar, y tienen su propia guía.
+Si tus variaciones están en una tabla de tipo Excel o CSV, con una fila por variación, `compile` las reduce a una sola entidad:
+
+```ts
+import { compile } from "json-variants";
+
+const entity = compile(filas, ["color", "talla"], { id: "polera-basica" });
+```
+
+Para hacerlo sin código, arrastra el archivo al [compilador de tablas](https://jondotsoy.github.io/json-variants/es/compiler/) del sitio.
+
+Ver [`compile`](./packages/override/README.md#compilerows-dimensions-options) con un ejemplo completo.
+
+La API completa (parámetros, resultado y errores de `override()` y `compile()`, matchers, tipos exportados y cómo ejecutar los tests) está en el [README del paquete](./packages/override/README.md). Los [matchers](./docs/matchers.md) son una extensión de json-variants, no parte del estándar, y tienen su propia guía.
 
 ## Licencia
 
