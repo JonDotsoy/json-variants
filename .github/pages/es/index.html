@@ -647,7 +647,7 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["P
         <h2>Editor</h2>
         <p>El <a href="editor/">editor de JSON Variants</a> tiene su propia página. Define las propiedades y las dimensiones, edita la entrada en modo override eligiendo valores de las dimensiones, mira el resultado que calcula <code>override()</code> de <strong>json-variants</strong> con una preview inferida del JSON, recorre la tabla de todas las variaciones y copia los dos documentos.</p>
         <p><a class="button primary" href="editor/">Abrir el editor</a></p>
-        <p>Ejemplos: <a href="editor/?profile=hamburguesa">hamburguesa</a> · <a href="editor/?profile=polera">polera</a> · <a href="editor/?profile=poleron">polerón</a> · <a href="editor/?profile=vacio">documento vacío</a>.</p>
+        <p>Ejemplos: <a href="editor/?profile=hamburguesa">hamburguesa</a> · <a href="editor/?profile=polera">polera</a> · <a href="editor/?profile=poleron">polerón</a> · <a href="editor/?profile=shopify">botas de Shopify</a> · <a href="editor/?profile=vacio">documento vacío</a>.</p>
         <h3 id="editor-query">Abrir tus documentos con query params</h3>
         <p>La página lee las dimensiones y la entrada desde la URL. Cada parámetro acepta el JSON en línea (si empieza con <code>{</code>) o una URL o ruta para descargarlo. El botón «Copiar enlace» del editor arma el enlace con los documentos que estás editando.</p>
         <table>
@@ -655,7 +655,7 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["P
           <tbody>
             <tr><td><code>dimensions</code></td><td>Documento de dimensiones (<code>kind: json-variants/dimensions</code>).</td></tr>
             <tr><td><code>entry</code> (o <code>entity</code>)</td><td>Documento de entidad (<code>kind: json-variants/entity</code>).</td></tr>
-            <tr><td><code>profile</code></td><td>Ejemplo que se carga si no hay documentos: <code>hamburguesa</code>, <code>polera</code>, <code>poleron</code> o <code>vacio</code>.</td></tr>
+            <tr><td><code>profile</code></td><td>Ejemplo que se carga si no hay documentos: <code>hamburguesa</code>, <code>polera</code>, <code>poleron</code>, <code>shopify</code> o <code>vacio</code>.</td></tr>
           </tbody>
         </table>
 <pre><code>editor/?dimensions=../../examples/dimensions/ropa.json&amp;entry=../../examples/entities/polera-basica.json</code></pre>
@@ -670,6 +670,7 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["P
           <li><a href="../v1/schemas/entity.schema.json"><code>schemas/entity.schema.json</code></a>: documentos <code>json-variants/entity</code>.</li>
           <li><a href="../examples/dimensions/ropa.json"><code>examples/dimensions/ropa.json</code></a> y <a href="../examples/entities/polera-basica.json"><code>examples/entities/polera-basica.json</code></a>.</li>
           <li><a href="../examples/dimensions/hamburguesa.json"><code>examples/dimensions/hamburguesa.json</code></a> y <a href="../examples/entities/hamburguesa-clasica.json"><code>examples/entities/hamburguesa-clasica.json</code></a>.</li>
+          <li><a href="../examples/dimensions/burton-boots.json"><code>examples/dimensions/burton-boots.json</code></a> y <a href="../examples/entities/burton-boots.json"><code>examples/entities/burton-boots.json</code></a>: el resultado de compilar la tabla siguiente.</li>
           <li><a href="../examples/tables/burton-boots.csv"><code>examples/tables/burton-boots.csv</code></a>: una tabla con las variantes de un producto de Shopify, para el <a href="compiler/">compilador de tablas</a>.</li>
           <li><a href="v1/">Estándar v1</a>: la especificación normativa del formato.</li>
           <li><a href="https://github.com/JonDotsoy/json-variants#readme">Guía completa en el README</a>.</li>

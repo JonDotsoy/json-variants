@@ -117,6 +117,15 @@ test("Shopify: Burton Boots, 3 colores × 2 tallas, en una entidad con todas sus
     { when: { option1: "white" }, values: { price: 13900, compare_at_price: 24900 } },
   ]);
 
+  // El ejemplo publicado es este mismo resultado, con su documento de dimensiones.
+  const { $schema, dimensions: id, ...example } = readJSON("examples/entities/burton-boots.json");
+  assert.deepEqual(example, entity);
+  const document = readJSON(`examples/dimensions/${id}.json`);
+  for (const { option1, option2, ...values } of product.variants) {
+    const picked = { option1: [option1], option2: [String(option2)] };
+    assert.deepEqual(override({ ...example, dimensions: id }, document, picked).values, values);
+  }
+
   // `id` y `title` son distintos en cada variante. Sin ellos queda lo que de verdad varía.
   const rows = product.variants.map(({ id, title, ...row }: Row) => row);
   const compact = assertCompiles(rows, dimensions);
