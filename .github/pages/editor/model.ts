@@ -4,7 +4,7 @@ import { override, type Dimensions, type Entity, type Operation, type OverrideRe
 
 export type EditorType = "text" | "textarea" | "number" | "boolean" | "date" | "color" | "url" | "json";
 export const EDITOR_TYPES: EditorType[] = ["text", "textarea", "number", "boolean", "date", "color", "url", "json"];
-export const OPERATIONS: Operation[] = ["override", "push"];
+export const OPERATIONS: Operation[] = ["override", "push", "merge"];
 
 export interface OptionDraft {
   value: string;

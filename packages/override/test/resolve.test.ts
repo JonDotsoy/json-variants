@@ -397,3 +397,58 @@ test("rechaza los kind anteriores a JSON Variants", () => {
   const entity = { kind: "json-variants/entity", id: "x", dimensions: "x", defaults: {} } as const;
   assert.throws(() => override(entity, old("override/dimensions")), /json-variants\/dimensions/);
 });
+
+const parche = (defaults: any, ...patches: any[]) =>
+  resolve(
+    entidad(defaults, patches.map((p) => ({ when: { extras: "a" }, values: { p } }))),
+    doc(extras, propiedad("p", "merge")),
+    { extras: ["a"] },
+  );
+
+test("merge: null elimina el campo", () => {
+  assert.deepEqual(parche({ p: { a: "b" } }, { a: null }), { p: {} });
+});
+
+// Apéndice A de la RFC 7396: [original, parche, resultado].
+test("merge: sigue los ejemplos de JSON Merge Patch", () => {
+  const casos: [any, any, any][] = [
+    [{ a: "b" }, { a: "c" }, { a: "c" }],
+    [{ a: "b" }, { b: "c" }, { a: "b", b: "c" }],
+    [{ a: "b" }, { a: null }, {}],
+    [{ a: "b", b: "c" }, { a: null }, { b: "c" }],
+    [{ a: ["b"] }, { a: "c" }, { a: "c" }],
+    [{ a: "c" }, { a: ["b"] }, { a: ["b"] }],
+    [{ a: { b: "c" } }, { a: { b: "d", c: null } }, { a: { b: "d" } }],
+    [{ a: [{ b: "c" }] }, { a: [1] }, { a: [1] }],
+    [["a", "b"], ["c", "d"], ["c", "d"]],
+    [{ a: "b" }, ["c"], ["c"]],
+    [{ a: "foo" }, null, null],
+    [{ a: "foo" }, "bar", "bar"],
+    [{ e: null }, { a: 1 }, { e: null, a: 1 }],
+    [[1, 2], { a: "b", c: null }, { a: "b" }],
+    [{}, { a: { bb: { ccc: null } } }, { a: { bb: {} } }],
+  ];
+  for (const [original, patch, result] of casos) {
+    assert.deepEqual(parche({ p: original }, patch), { p: result }, JSON.stringify([original, patch]));
+  }
+});
+
+test("merge: los parches se aplican en el orden de la lista, sin tocar los documentos", () => {
+  const defaults = { p: { a: 1, b: { c: 2 } } };
+  assert.deepEqual(parche(defaults, { a: null, b: { d: 3 } }, { a: 4 }).p, { a: 4, b: { c: 2, d: 3 } });
+  assert.deepEqual(defaults, { p: { a: 1, b: { c: 2 } } });
+});
+
+test("merge: una propiedad que no está en defaults parte vacía, y sin coincidencias no cambia", () => {
+  assert.deepEqual(parche({}, { a: 1, b: null }), { p: { a: 1 } });
+  assert.deepEqual(resolve(entidad({ p: { a: null } }), doc(extras, propiedad("p", "merge"))), { p: { a: null } });
+});
+
+test("merge: __proto__ es una clave común y el trace nombra la operación", () => {
+  const p = parche({ p: {} }, JSON.parse('{"__proto__":{"x":1}}')).p;
+  assert.deepEqual(Object.keys(p), ["__proto__"]);
+  assert.equal(Object.getPrototypeOf(p), Object.prototype);
+  const e = entidad({ p: { a: "b" } }, [{ when: { extras: "a" }, values: { p: { a: null } } }]);
+  const { trace } = override(e, doc(extras, propiedad("p", "merge")), { extras: ["a"] });
+  assert.deepEqual(trace.at(-1), { step: "merge", key: "p", when: { extras: "a" }, index: 0, operand: { a: null }, from: { a: "b" }, to: {} });
+});

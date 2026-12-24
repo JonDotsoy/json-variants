@@ -64,6 +64,7 @@ const TYPE_LABEL: Record<EditorType, [string, string]> = {
 const OPERATION_LABEL: Record<Operation, [string, string]> = {
   override: ["override: sobrescribe el valor", "override: overwrites the value"],
   push: ["push: agrega el valor a una lista", "push: appends the value to a list"],
+  merge: ["merge: aplica un JSON Merge Patch (null elimina)", "merge: applies a JSON Merge Patch (null removes)"],
 };
 const TABS = [
   ["dimensions", "Dimensiones", "Dimensions"],
@@ -787,9 +788,10 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
     });
   const steps = (result?.trace ?? []).filter((x) => "key" in x && x.key === p.key) as { step: string }[];
   const push = p.operation === "push";
+  const merge = p.operation === "merge";
   // Un override que está más abajo en la lista sobrescribe lo que se edita aquí.
   const last = result?.trace.filter((x) => x.step === "override" && x.key === p.key).at(-1);
-  const hidden = has && !def && rule && !push && last?.step === "override" && last.index > state.overrides.indexOf(rule) ? last.when : null;
+  const hidden = has && !def && rule && !push && !merge && last?.step === "override" && last.index > state.overrides.indexOf(rule) ? last.when : null;
   const shown = has ? value : p.defaultValue;
   const hint = short(p.defaultValue, t);
 
@@ -885,8 +887,13 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
               push
             </span>
           )}
+          {merge && (
+            <span className="oe-type" title={t("Se aplica como JSON Merge Patch: null elimina un campo", "Applied as a JSON Merge Patch: null removes a field")}>
+              merge
+            </span>
+          )}
         </span>
-        <span className={`oe-badge${has ? " on" : ""}`}>{def ? "default" : has ? (push ? "push" : "override") : t("hereda", "inherits")}</span>
+        <span className={`oe-badge${has ? " on" : ""}`}>{def ? "default" : has ? (p.operation ?? "override") : t("hereda", "inherits")}</span>
       </div>
       <div className="oe-row-ctl">
         {input}
@@ -897,11 +904,11 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
           {!def &&
             (has ? (
               <button type="button" className="oe-btn danger" onClick={clear}>
-                {push ? t("Quitar valor", "Remove value") : t("Quitar override", "Remove override")}
+                {push ? t("Quitar valor", "Remove value") : merge ? t("Quitar parche", "Remove patch") : t("Quitar override", "Remove override")}
               </button>
             ) : (
-              <button type="button" className="oe-btn primary" onClick={() => set(structuredClone(p.defaultValue ?? ""))}>
-                {push ? t("Agregar valor", "Add value") : t("Sobrescribir", "Override")}
+              <button type="button" className="oe-btn primary" onClick={() => set(merge ? {} : structuredClone(p.defaultValue ?? ""))}>
+                {push ? t("Agregar valor", "Add value") : merge ? t("Agregar parche", "Add patch") : t("Sobrescribir", "Override")}
               </button>
             ))}
         </div>

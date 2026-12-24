@@ -87,6 +87,31 @@ values.precio_base + values.precio_extras.reduce((a, b) => a + b, 0); // 9070
 
 Una propiedad con `push` siempre es una lista en el resultado, también si no se elige nada (`[0]`). Si un valor ya es una lista, se agregan sus elementos.
 
+### Parchar objetos con `merge`
+
+Con `operation: "merge"`, cada valor se aplica como [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396) sobre el anterior: los objetos se combinan en todos sus niveles, un campo en `null` se elimina y todo lo demás (listas incluidas) reemplaza.
+
+```js
+const dimensions = {
+  kind: "json-variants/dimensions",
+  id: "ficha",
+  dimensions: [
+    { key: "color", label: "Color", min: 0, max: 1, options: [{ value: "negro", label: "Negro" }] },
+    { key: "detalle", operation: "merge" },
+  ],
+};
+const entity = {
+  kind: "json-variants/entity",
+  id: "polera",
+  dimensions: "ficha",
+  defaults: { detalle: { material: "algodón", cuidado: { lavado: "30°", secadora: true } } },
+  overrides: [{ when: { color: "negro" }, values: { detalle: { cuidado: { secadora: null } } } }],
+};
+
+override(entity, dimensions, { color: ["negro"] }).values.detalle;
+// { material: "algodón", cuidado: { lavado: "30°" } }
+```
+
 ## `override(entity, dimensions?, picked?)`
 
 ```ts

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jondotsoy.github.io/json-variants/v1/schemas/dimensions.schema.json",
   "title": "JSON Variants: documento de dimensiones",
-  "description": "Define qué se puede elegir (dimensiones con options) y qué propiedades agregan sus valores a una lista en vez de sobrescribirlos (dimensiones con operation). Es reutilizable entre muchas entidades.",
+  "description": "Define qué se puede elegir (dimensiones con options) y qué propiedades no se sobrescriben, sino que agregan sus valores a una lista o se combinan con JSON Merge Patch (dimensiones con operation). Es reutilizable entre muchas entidades.",
   "type": "object",
   "required": ["kind", "id", "dimensions"],
   "additionalProperties": false,
@@ -78,8 +78,8 @@
         "label": { "type": "string" },
         "description": { "type": "string" },
         "operation": {
-          "enum": ["override", "push"],
-          "description": "override: sobrescribe, igual que una propiedad sin declarar. push: agrega cada valor a una lista que parte con el valor de defaults."
+          "enum": ["override", "push", "merge"],
+          "description": "override: sobrescribe, igual que una propiedad sin declarar. push: agrega cada valor a una lista que parte con el valor de defaults. merge: aplica el valor como JSON Merge Patch (RFC 7396), donde null elimina un campo."
         }
       }
     }

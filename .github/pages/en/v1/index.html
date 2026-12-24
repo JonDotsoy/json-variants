@@ -86,7 +86,7 @@
             <tr><td><strong>Selection</strong></td><td>The chosen options: an object that maps the <code>key</code> of each selection dimension to a list of option <code>value</code>s.</td></tr>
             <tr><td><strong>Variation</strong></td><td>The result of resolving an entity for a selection.</td></tr>
             <tr><td><strong>Override</strong></td><td>A rule of the entity: when the selection satisfies <code>when</code>, <code>values</code> are applied.</td></tr>
-            <tr><td><strong>Operation</strong></td><td>How an override modifies a property: <code>override</code> (overwrite) or <code>push</code> (append to a list).</td></tr>
+            <tr><td><strong>Operation</strong></td><td>How an override modifies a property: <code>override</code> (overwrite), <code>push</code> (append to a list) or <code>merge</code> (apply a patch).</td></tr>
             <tr><td><strong>Resolver</strong></td><td>The software that computes a variation from an entity, its dimensions and a selection.</td></tr>
           </tbody>
         </table>
@@ -100,7 +100,7 @@
 
       <section id="comportamiento">
         <h2><span class="num">4.</span>Dimensions document</h2>
-        <p>Defines what can be chosen and which properties append their values to a list instead of overwriting them. It is independent of any entity and <span class="req">MAY</span> be used by many.</p>
+        <p>Defines what can be chosen and which properties are not overwritten, because they append their values to a list or combine them with a patch. It is independent of any entity and <span class="req">MAY</span> be used by many.</p>
         <table>
           <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
           <tbody>
@@ -132,7 +132,7 @@
           <thead><tr><th>Field</th><th>Required</th><th>Rule</th></tr></thead>
           <tbody>
             <tr><td><code>key</code></td><td>Yes</td><td>Name of the property. It <span class="req">SHOULD</span> exist in the <code>defaults</code> of the entities that use it.</td></tr>
-            <tr><td><code>operation</code></td><td>Yes</td><td>One of the <a href="#operaciones">operations</a>: <code>"override"</code> or <code>"push"</code>.</td></tr>
+            <tr><td><code>operation</code></td><td>Yes</td><td>One of the <a href="#operaciones">operations</a>: <code>"override"</code>, <code>"push"</code> or <code>"merge"</code>.</td></tr>
             <tr><td><code>label</code>, <code>description</code></td><td>No</td><td>Text for people.</td></tr>
           </tbody>
         </table>
@@ -156,10 +156,13 @@
           <tbody>
             <tr><td><code>override</code></td><td>1</td><td>If <em>a</em> and <em>b</em> are objects, the <a href="#combinar">merge</a> of <em>a</em> with <em>b</em>. Otherwise, <em>b</em>.</td></tr>
             <tr><td><code>push</code></td><td>2</td><td>The list <em>a</em> with <em>b</em> appended at the end. If <em>b</em> is a list, its elements are appended.</td></tr>
+            <tr><td><code>merge</code></td><td>1</td><td>The result of applying <em>b</em> as a <a href="#parche">patch</a> to <em>a</em>.</td></tr>
           </tbody>
         </table>
         <p id="combinar"><strong>Merging</strong> two objects <em>a</em> and <em>b</em> produces an object with all the keys of <em>a</em> and <em>b</em>; if a key is in both, the one from <em>b</em> wins. The merge is one level deep: a nested object in <em>b</em> replaces the one in <em>a</em>. Lists are not merged: they are replaced.</p>
         <p id="lista"><strong>Converting to a list.</strong> A property with <code>push</code> is always a list in the result, even if no override writes it. Documents carry the plain value and the resolver converts it: a value that is not a list becomes a list with that single element, and a list stays the same. With <code>0</code> in <code>defaults</code> and the values <code>1290</code> and <code>790</code>, the result is <code>[0, 1290, 790]</code>.</p>
+        <p id="parche"><strong>Applying a patch</strong> follows <a href="https://www.rfc-editor.org/rfc/rfc7396">JSON Merge Patch (RFC 7396)</a>, with the property's value as the document. If <em>b</em> is not an object (string, number, boolean, list or <code>null</code>), the result is <em>b</em>. If it is an object, start from <em>a</em>, or from an empty object if <em>a</em> is not an object, and for each key of <em>b</em>: <code>null</code> removes the key, and any other value is applied as a patch to the value of that key. With <code>{ "a": "b" }</code> in <code>defaults</code> and the value <code>{ "a": null }</code>, the result is <code>{}</code>.</p>
+        <p><code>merge</code> exists because <code>override</code> combines a single level and cannot remove a field: with <code>merge</code> a variation changes or removes a nested field without repeating the rest of the object. It uses a published RFC so as not to invent its own rules. In exchange, a patch cannot set a field to <code>null</code> or modify one element of a list: lists are replaced whole.</p>
         <p>The standard does not define arithmetic operations. Adding, multiplying or applying a tax is the responsibility of the application that consumes the result.</p>
       </section>
 
@@ -215,7 +218,7 @@
           <li><strong>Start from the default values.</strong> <em>V</em> is a deep copy of <em>E</em>.<code>defaults</code>.</li>
           <li><strong>Find the matching overrides.</strong> An override matches if, for each pair (<em>d</em>, <em>o</em>) of its <code>when</code>, <em>o</em> is in <em>S[d]</em>. <em>M</em> is the list of matching overrides, with their original position in <em>E</em>.<code>overrides</code>.</li>
           <li><strong>Prepare the lists.</strong> Each property with <code>push</code> is <a href="#lista">converted to a list</a>, or is an empty list if it is not in <em>V</em>.</li>
-          <li><strong>Apply in order.</strong> Walk <em>M</em> from first to last, in the order of <em>E</em>.<code>overrides</code>. Each value of a property without <code>push</code> overwrites the one in <em>V</em>; each value of a property with <code>push</code> is appended to its list.</li>
+          <li><strong>Apply in order.</strong> Walk <em>M</em> from first to last, in the order of <em>E</em>.<code>overrides</code>. Each value of a property without <code>push</code> or <code>merge</code> overwrites the one in <em>V</em>; each value of a property with <code>push</code> is appended to its list; each value of a property with <code>merge</code> is applied as a <a href="#parche">patch</a> to the one in <em>V</em>.</li>
         </ol>
         <p>If <em>E</em> does not declare <code>dimensions</code>, there is no <em>D</em>: steps 1 and 4 are skipped, and every property is overwritten.</p>
         <p>The result of the resolution <span class="req">MUST</span> include the final values <em>V</em> and the completed selection. It <span class="req">SHOULD</span> include whether the variation is complete and available. A choice that no override uses, such as removing an ingredient, travels in the selection.</p>
@@ -226,6 +229,8 @@ M = E.overrides
   .filter(({ o }) =&gt; every(o.when, (d, op) =&gt; S[d].includes(op)))
 push = [d.key for d in D.dimensions if d.operation == "push"]
 
+merge = [d.key for d in D.dimensions if d.operation == "merge"]
+
 for k in push:
   V[k] = k in V ? list(V[k]) : []
 
@@ -233,6 +238,8 @@ for { o } in M:
   for (k, b) in o.values:
     if k in push:
       V[k] = V[k] + list(b)
+    else if k in merge:
+      V[k] = patch(V[k], b)
     else:
       V[k] = combine(V[k], b)</code></pre>
       </section>
@@ -245,6 +252,7 @@ for { o } in M:
           <li><strong>The last match wins.</strong> Overrides are applied in the order of the <code>overrides</code> list. The number of pairs in <code>when</code> does not change that order.</li>
           <li><strong>Each key is decided separately.</strong> An override only overwrites the keys it writes.</li>
           <li><strong>Values with <code>push</code> accumulate.</strong> Those of every matching override are appended, in the same order, after the value from <code>defaults</code>.</li>
+          <li><strong><code>merge</code> patches chain.</strong> Each one is applied to the result of the previous one, in the same order.</li>
         </ol>
       </section>
 
@@ -257,7 +265,7 @@ for { o } in M:
           <li>A <code>when</code> names a dimension that does not exist, an option that does not exist in that dimension, or a property dimension.</li>
           <li>An override changes the type of a property without <code>push</code> (section 7).</li>
         </ul>
-        <p>A resolver <span class="req">MUST</span> reject the resolution, delivering no values, when <em>E</em> declares <code>dimensions</code> and that document is missing or has another <code>id</code>, or when the selection has more options than <code>max</code> in any dimension. Without the dimensions document, a property with <code>push</code> would be overwritten and the result would be wrong. It <span class="req">SHOULD</span> also reject invalid documents; if it does not validate them, the result with an invalid document is undefined.</p>
+        <p>A resolver <span class="req">MUST</span> reject the resolution, delivering no values, when <em>E</em> declares <code>dimensions</code> and that document is missing or has another <code>id</code>, or when the selection has more options than <code>max</code> in any dimension. Without the dimensions document, a property with <code>push</code> or <code>merge</code> would be overwritten and the result would be wrong. It <span class="req">SHOULD</span> also reject invalid documents; if it does not validate them, the result with an invalid document is undefined.</p>
         <p>An incomplete variation (fewer options than <code>min</code>) is not an error.</p>
       </section>
 
@@ -266,7 +274,7 @@ for { o } in M:
         <ul>
           <li>A <strong>conforming document</strong> satisfies sections 3, 4 and 6, and its JSON Schema.</li>
           <li>A <strong>conforming resolver</strong> accepts every conforming document, rejects the resolutions that section 10 requires it to reject and delivers, for each selection, the same final values as the algorithm of section 8.</li>
-          <li>A <strong>conforming editor</strong> (for example a form generated from the dimensions) <span class="req">SHOULD</span> generate fields only for the dimensions that have <code>options</code> and ignore the rest. This way, properties with <code>push</code> can be declared without altering existing forms. It <span class="req">SHOULD</span> present a dimension with <code>max: 1</code> as a single selection, one with <code>max &gt; 1</code> as a multiple selection, and mark as required the one with <code>min ≥ 1</code>. It <span class="req">SHOULD NOT</span> offer options with <code>available: false</code>.</li>
+          <li>A <strong>conforming editor</strong> (for example a form generated from the dimensions) <span class="req">SHOULD</span> generate fields only for the dimensions that have <code>options</code> and ignore the rest. This way, operations can be declared without altering existing forms. It <span class="req">SHOULD</span> present a dimension with <code>max: 1</code> as a single selection, one with <code>max &gt; 1</code> as a multiple selection, and mark as required the one with <code>min ≥ 1</code>. It <span class="req">SHOULD NOT</span> offer options with <code>available: false</code>.</li>
         </ul>
       </section>
 

@@ -153,7 +153,7 @@ price(override(hamburger, dimensions, item.selection).values);</code></pre>
             <tr><td><code>dimensions[].options[]</code></td><td>What is chosen: <code>value</code>, <code>label</code> and, to turn an option off without deleting it, <code>available: false</code>.</td></tr>
             <tr><td><code>dimensions[].min</code> / <code>max</code></td><td>Minimum and maximum number of options to choose. Only with <code>options</code>.</td></tr>
             <tr><td><code>dimensions[].default</code></td><td>Optional. Preselected options. Only with <code>options</code>.</td></tr>
-            <tr><td><code>dimensions[].operation</code></td><td>The <a href="#operaciones">operation</a> of the property: <code>override</code> or <code>push</code>. It does not go together with <code>options</code>, <code>min</code> or <code>max</code>.</td></tr>
+            <tr><td><code>dimensions[].operation</code></td><td>The <a href="#operaciones">operation</a> of the property: <code>override</code>, <code>push</code> or <code>merge</code>. It does not go together with <code>options</code>, <code>min</code> or <code>max</code>.</td></tr>
           </tbody>
         </table>
         <p>A form is drawn from the dimensions that have <code>options</code>: <code>max: 1</code> is a single selector, <code>max &gt; 1</code> a multiple selection and <code>min &gt;= 1</code> makes it required. Those that only have an <code>operation</code> are ignored, so adding them does not alter existing forms.</p>
@@ -161,12 +161,13 @@ price(override(hamburger, dimensions, item.selection).values);</code></pre>
 
       <section id="operaciones">
         <h2>Operations</h2>
-        <p>An override <strong>overwrites</strong>. Only a property that declares <code>push</code> in the dimensions document behaves differently.</p>
+        <p>An override <strong>overwrites</strong>. Only a property that declares <code>push</code> or <code>merge</code> in the dimensions document behaves differently.</p>
         <table>
           <thead><tr><th>Operation</th><th>Effect</th></tr></thead>
           <tbody>
             <tr><td><code>override</code></td><td><strong>Overwrites.</strong> The override's value replaces the previous one. If both are objects, they are merged key by key. This is what happens if you declare nothing.</td></tr>
             <tr><td><code>push</code></td><td><strong>Appends to a list.</strong> Every matching override adds its value at the end. The result is always a list.</td></tr>
+            <tr><td><code>merge</code></td><td><strong>Applies a <a href="https://www.rfc-editor.org/rfc/rfc7396">JSON Merge Patch</a>.</strong> Objects are combined at every level and a field set to <code>null</code> is removed: <code>{ "a": "b" }</code> with the patch <code>{ "a": null }</code> gives <code>{}</code>. Anything else, lists included, replaces.</td></tr>
           </tbody>
         </table>
         <p>Documents carry single values and the result gathers them. With <code>"extras_price": 0</code> in <code>defaults</code> and two extras of 1290 and 790, the result is <code>[0, 1290, 790]</code>. With <code>override</code>, one extra would hide the other.</p>
@@ -205,7 +206,7 @@ price(override(hamburger, dimensions, item.selection).values);</code></pre>
           <li><strong>Complete the selection.</strong> What was not chosen uses its <code>default</code>; nonexistent options or options with <code>available: false</code> are discarded. Fewer than <code>min</code> leaves the variation incomplete; more than <code>max</code> is invalid.</li>
           <li><strong>Start from <code>defaults</code>.</strong> Every key that no override touches keeps that value.</li>
           <li><strong>Find the matching overrides.</strong> All the pairs in <code>when</code> must be in the selection.</li>
-          <li><strong>Apply in order.</strong> They are applied from first to last: each one overwrites what came before, so the value of the last match remains. Each property with <code>push</code> becomes a list and receives the values of all of them.</li>
+          <li><strong>Apply in order.</strong> They are applied from first to last: each one overwrites what came before, so the value of the last match remains. Each property with <code>push</code> becomes a list and receives the values of all of them. In a property with <code>merge</code>, each value is applied as a patch to the previous one.</li>
         </ol>
         <p>The result is the values and the completed selection. A choice that no override uses, such as "no tomato", travels in the selection. If <code>stock</code> ends at 0 or less, the variation is sold out.</p>
       </section>

@@ -153,7 +153,7 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
             <tr><td><code>dimensions[].options[]</code></td><td>Lo que se elige: <code>value</code>, <code>label</code> y, para apagar una opción sin borrarla, <code>available: false</code>.</td></tr>
             <tr><td><code>dimensions[].min</code> / <code>max</code></td><td>Mínimo y máximo de opciones a elegir. Solo con <code>options</code>.</td></tr>
             <tr><td><code>dimensions[].default</code></td><td>Opcional. Opciones preelegidas. Solo con <code>options</code>.</td></tr>
-            <tr><td><code>dimensions[].operation</code></td><td>La <a href="#operaciones">operación</a> de la propiedad: <code>override</code> o <code>push</code>. No va junto con <code>options</code>, <code>min</code> ni <code>max</code>.</td></tr>
+            <tr><td><code>dimensions[].operation</code></td><td>La <a href="#operaciones">operación</a> de la propiedad: <code>override</code>, <code>push</code> o <code>merge</code>. No va junto con <code>options</code>, <code>min</code> ni <code>max</code>.</td></tr>
           </tbody>
         </table>
         <p>Un formulario se dibuja con las dimensiones que tienen <code>options</code>: <code>max: 1</code> es un selector único, <code>max &gt; 1</code> una selección múltiple y <code>min &gt;= 1</code> la hace obligatoria. Las que solo tienen <code>operation</code> se ignoran, así que agregarlas no altera los formularios existentes.</p>
@@ -161,12 +161,13 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
 
       <section id="operaciones">
         <h2>Operaciones</h2>
-        <p>Un override <strong>sobrescribe</strong>. Solo una propiedad que declara <code>push</code> en el documento de dimensiones se comporta distinto.</p>
+        <p>Un override <strong>sobrescribe</strong>. Solo una propiedad que declara <code>push</code> o <code>merge</code> en el documento de dimensiones se comporta distinto.</p>
         <table>
           <thead><tr><th>Operación</th><th>Efecto</th></tr></thead>
           <tbody>
             <tr><td><code>override</code></td><td><strong>Sobrescribe.</strong> El valor del override reemplaza al anterior. Si ambos son objetos, se combinan clave a clave. Es lo que ocurre si no declaras nada.</td></tr>
             <tr><td><code>push</code></td><td><strong>Agrega a una lista.</strong> Cada override que coincide suma su valor al final. El resultado siempre es una lista.</td></tr>
+            <tr><td><code>merge</code></td><td><strong>Aplica un <a href="https://www.rfc-editor.org/rfc/rfc7396">JSON Merge Patch</a>.</strong> Los objetos se combinan en todos sus niveles y un campo en <code>null</code> se elimina: con <code>{ "a": "b" }</code> y el parche <code>{ "a": null }</code> queda <code>{}</code>. Lo demás, listas incluidas, reemplaza.</td></tr>
           </tbody>
         </table>
         <p>Los documentos llevan valores sueltos y el resultado los junta. Con <code>"precio_extras": 0</code> en <code>defaults</code> y dos extras de 1290 y 790, el resultado es <code>[0, 1290, 790]</code>. Con <code>override</code>, un extra taparía al otro.</p>
@@ -205,7 +206,7 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
           <li><strong>Completar la selección.</strong> Lo no elegido usa su <code>default</code>; se descartan opciones inexistentes o con <code>available: false</code>. Menos de <code>min</code> deja la variación incompleta; más de <code>max</code> es inválida.</li>
           <li><strong>Partir de <code>defaults</code>.</strong> Toda clave que ningún override toque conserva ese valor.</li>
           <li><strong>Encontrar los overrides que coinciden.</strong> Todas las parejas del <code>when</code> deben estar en la selección.</li>
-          <li><strong>Aplicar en orden.</strong> Se aplican del primero al último: cada uno sobrescribe lo anterior, así que queda el valor del último que coincide. Cada propiedad con <code>push</code> pasa a ser una lista y recibe los valores de todos.</li>
+          <li><strong>Aplicar en orden.</strong> Se aplican del primero al último: cada uno sobrescribe lo anterior, así que queda el valor del último que coincide. Cada propiedad con <code>push</code> pasa a ser una lista y recibe los valores de todos. En una propiedad con <code>merge</code>, cada valor se aplica como parche sobre el anterior.</li>
         </ol>
         <p>El resultado son los valores y la selección completada. Una elección que ningún override usa, como «sin tomate», viaja en la selección. Si <code>stock</code> queda en 0 o menos, la variación está agotada.</p>
       </section>
