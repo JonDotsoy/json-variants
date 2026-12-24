@@ -45,6 +45,7 @@
         <p class="nav-title">Librería</p>
         <a href="#json-variants">json-variants</a>
         <a href="#api">API</a>
+        <a href="#compilar">Compilar una tabla</a>
         <a href="#matchers">Tipos de dimensión</a>
         <a href="#evaluador">Evaluador de patterns</a>
         <p class="nav-title">Prueba</p>
@@ -427,6 +428,41 @@ result.soldOut;       // true (stock 0)</code></pre>
         <p>Lanza <code>RangeError</code> si se eligen más opciones que el <code>max</code> de una dimensión, y <code>Error</code> si la entidad declara <code>dimensions</code> y falta ese documento o su <code>id</code> es otro. Si la entidad no lo declara, pasa <code>undefined</code> como segundo argumento.</p>
 
         <p>Un valor puede ser cualquier JSON, incluso un objeto de un tipo propio de la app, por ejemplo <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. json-variants lo entrega tal cual; con <code>push</code> se agrega entero a la lista.</p>
+      </section>
+
+      <section id="compilar">
+        <h2>Compilar una tabla</h2>
+        <h3><code>compile(rows, dimensions, options?)</code></h3>
+        <p>Toma una tabla de tipo Excel o CSV, con una fila por variación, y la reduce a una sola entidad. El primer parámetro son las filas ya convertidas a JSON y el segundo, los nombres de las columnas que son dimensiones. Resolver la entidad con las opciones de una fila entrega exactamente los valores de esa fila.</p>
+<pre><code>import { compile, override } from "json-variants";
+
+const filas = [
+  { color: "blanco", talla: "M",  precio: 9990,  stock: 12, imagen: "blanca.jpg" },
+  { color: "blanco", talla: "XL", precio: 10990, stock: 12, imagen: "blanca.jpg" },
+  { color: "negro",  talla: "M",  precio: 9990,  stock: 12, imagen: "negra.jpg" },
+  { color: "negro",  talla: "XL", precio: 10990, stock: 0,  imagen: "negra.jpg" },
+];
+
+const entity = compile(filas, ["color", "talla"], { id: "polera-basica" });
+// {
+//   kind: "json-variants/entity",
+//   id: "polera-basica",
+//   defaults: { precio: 9990, stock: 12, imagen: "blanca.jpg" },
+//   overrides: [
+//     { when: { talla: "XL" }, values: { precio: 10990 } },
+//     { when: { color: "negro" }, values: { imagen: "negra.jpg" } },
+//     { when: { color: "negro", talla: "XL" }, values: { stock: 0 } },
+//   ],
+// }
+
+override(entity, null, { color: ["negro"], talla: ["XL"] }).values;
+// { precio: 10990, stock: 0, imagen: "negra.jpg" }</code></pre>
+        <ul>
+          <li><code>defaults</code> recibe el valor más repetido de cada propiedad y <code>overrides</code> solo las diferencias.</li>
+          <li>Una celda vacía en una dimensión significa que la fila no usa esa dimensión. Una propiedad que falta vale <code>null</code>.</li>
+          <li>Una combinación que <strong>no está en la tabla</strong> también se resuelve, con los valores que comparten las demás filas. Si no se vende, agrega su fila (por ejemplo, con <code>stock: 0</code>).</li>
+          <li>Lanza <code>Error</code> si dos filas se contradicen, si una dimensión no es una columna o si una columna u opción no es una clave válida (letras, dígitos, <code>-</code> y <code>_</code>).</li>
+        </ul>
       </section>
 
       <section id="matchers">

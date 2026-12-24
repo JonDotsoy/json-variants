@@ -149,6 +149,62 @@ override(polera, ropa, { empaque: ["regalo"] }).selection.empaque; // ["regalo"]
 override(clasica, hamburguesa, { extras: ["tocino", "queso"] }).values.precio_extras; // [0, 1290, 790]
 ```
 
+## `compile(rows, dimensions, options?)`
+
+```ts
+function compile(rows: Row[], dimensions: string[], options?: { id?: string; dimensions?: string }): Entity;
+```
+
+Compila una tabla de tipo Excel o CSV, con una fila por variación, en una sola entidad más pequeña. Resolver la entidad con las opciones de una fila entrega exactamente los valores de esa fila.
+
+```js
+import { compile, override } from "json-variants";
+
+const filas = [
+  { color: "blanco", talla: "M",  precio: 9990,  stock: 12, imagen: "blanca.jpg" },
+  { color: "blanco", talla: "XL", precio: 10990, stock: 12, imagen: "blanca.jpg" },
+  { color: "negro",  talla: "M",  precio: 9990,  stock: 12, imagen: "negra.jpg" },
+  { color: "negro",  talla: "XL", precio: 10990, stock: 0,  imagen: "negra.jpg" },
+];
+
+const entity = compile(filas, ["color", "talla"], { id: "polera-basica" });
+// {
+//   kind: "json-variants/entity",
+//   id: "polera-basica",
+//   defaults: { precio: 9990, stock: 12, imagen: "blanca.jpg" },
+//   overrides: [
+//     { when: { talla: "XL" }, values: { precio: 10990 } },
+//     { when: { color: "negro" }, values: { imagen: "negra.jpg" } },
+//     { when: { color: "negro", talla: "XL" }, values: { stock: 0 } },
+//   ],
+// }
+
+override(entity, null, { color: ["negro"], talla: ["XL"] }).values;
+// { precio: 10990, stock: 0, imagen: "negra.jpg" }
+```
+
+**Parámetros**
+
+| Nombre | Tipo | Descripción |
+| --- | --- | --- |
+| `rows` | `Record<string, unknown>[]` | Las filas ya convertidas a JSON: un objeto por fila, con las columnas como propiedades. compile no lee archivos `.xlsx` ni `.csv`. |
+| `dimensions` | `string[]` | Nombres de las columnas que distinguen una variación de otra. Las demás columnas son propiedades. |
+| `options.id` | `string` | `id` de la entidad. Por defecto, `"entity"`. |
+| `options.dimensions` | `string` | `id` del documento de dimensiones de la entidad. Sin él, la entidad se resuelve sola. Ese documento no debe declarar `push` para las columnas de la tabla. |
+
+**Qué hace con la tabla**
+
+- `defaults` recibe el valor más repetido de cada propiedad (en un empate, el de la primera fila) y `overrides` solo las diferencias. Un valor que depende de una sola dimensión queda en un override de esa dimensión.
+- Una celda vacía (`""`, `null` o ausente) en una dimensión significa que la fila no usa esa dimensión. Una fila sin ninguna pasa a ser `defaults`.
+- Una propiedad que falta en una fila vale `null`. Los demás valores se conservan tal cual: compile no convierte el texto `"9990"` en número.
+- Las opciones quedan como texto: la talla `42` se elige con `"42"`.
+- Las filas repetidas cuentan una vez.
+- Una combinación que **no está en la tabla** también se resuelve, con los valores que comparten las demás filas. Si no se vende, agrega su fila (por ejemplo, con `stock: 0`).
+
+**Errores**
+
+Lanza `Error` si dos filas son la misma variación con valores distintos, si una dimensión no es una columna, o si una columna o una opción no es una [clave válida](https://github.com/JonDotsoy/json-variants#reglas-de-claves) (letras, dígitos, `-` y `_`). `Extra grande`, por ejemplo, se debe escribir `extra-grande`. El mensaje nombra la fila, contando desde 1 y sin el encabezado.
+
 ## Migrar desde 0.1.x
 
 La definición de v1 cambió: un override solo sobrescribe, y los cálculos pasan a la aplicación.
@@ -197,7 +253,7 @@ Los matchers viven en `src/matchers.ts`. Los de fecha y hora usan [Temporal](htt
 
 ## Tipos exportados
 
-Tipos: `Entity`, `Dimensions`, `Dimension`, `SelectionDimension`, `PropertyDimension`, `Option`, `OverrideRule`, `Operation`, `Selection`, `OverrideResult`, `TraceStep` y `Matcher`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. `override` también se exporta por defecto.
+Tipos: `Row`, `CompileOptions`, `Entity`, `Dimensions`, `Dimension`, `SelectionDimension`, `PropertyDimension`, `Option`, `OverrideRule`, `Operation`, `Selection`, `OverrideResult`, `TraceStep` y `Matcher`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. `override` también se exporta por defecto.
 
 ## Con bun
 
