@@ -18,6 +18,7 @@ import {
   props,
   toDimensions,
   toEntity,
+  toggleValue,
   uid,
   validate,
   variationCount,
@@ -27,7 +28,7 @@ import {
   type Field,
   type Selection,
 } from "./model.ts";
-import { JsonPreview } from "./JsonPreview.tsx";
+import { inferPreview, JsonPreview, type Choice, type PreviewFormat } from "./JsonPreview.tsx";
 
 export interface Documents {
   dimensions: Dimensions | null;
@@ -89,6 +90,7 @@ export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "
   const [state, setState] = useState<EditorState>(() => fromDocuments(initial.dimensions, initial.entity));
   const [tab, setTab] = useState<TabId>("dimensions");
   const [profile, setProfile] = useState(activeProfile ?? "");
+  const [previewFormat, setPreviewFormat] = useState<PreviewFormat>("full");
   const [loadError, setLoadError] = useState<string | null>(null);
 
   /** Aplica un cambio sobre una copia del estado. */
@@ -134,7 +136,7 @@ export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "
     }
   };
 
-  const ctx: Ctx = { state, update, t, locale, lang, goTo: switchTab };
+  const ctx: Ctx = { state, update, t, locale, lang, goTo: switchTab, previewFormat, setPreviewFormat };
 
   return (
     <div className="oe">
@@ -195,6 +197,8 @@ interface Ctx {
   locale: string;
   lang: "es" | "en";
   goTo: (tab: TabId) => void;
+  previewFormat: PreviewFormat;
+  setPreviewFormat: (format: PreviewFormat) => void;
 }
 
 // ---------------------------------------------------------------- integridad de claves
@@ -624,12 +628,7 @@ function DimensionPicker({ state, update, t }: Ctx) {
   const when = currentWhen(state);
   const labelOf = (d: Field, v: string) => d.options?.find((o) => o.value === v)?.label ?? v;
   const toggle = (d: Field, v: string) =>
-    update((s) => {
-      const cur = s.picked[d.key] ?? [];
-      if (cur.includes(v)) s.picked[d.key] = cur.filter((x) => x !== v);
-      else if ((d.max ?? 1) === 1) s.picked[d.key] = [v];
-      else if (cur.length < (d.max ?? 1)) s.picked[d.key] = [...cur, v];
-    });
+    update((s) => void (s.picked[d.key] = toggleValue(d, s.picked[d.key] ?? [], v)));
   return (
     <div className={`oe-picker${open ? " open" : ""}`}>
       <button type="button" className="oe-picker-bar" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -949,13 +948,48 @@ function PropertyRow({ p, def, result, state, update, t, lang }: Ctx & { p: Fiel
 
 // ---------------------------------------------------------------- pestaña 3: output
 
+/**
+ * Dimensiones para elegir en la tarjeta. Cada opción se resuelve junto con el resto de la selección:
+ * así se sabe si esa combinación está disponible y con qué color o portada se ve.
+ */
+function previewChoices(state: EditorState): Choice[] {
+  const keys = dims(state).map((d) => d.key);
+  return dims(state).map((d) => {
+    const picked = state.picked[d.key] ?? [];
+    const single = (d.max ?? 1) === 1;
+    const options = d.options ?? [];
+    const extra = picked.filter((v) => !options.some((o) => o.value === v)).map((v) => ({ value: v, label: v, available: undefined }));
+    return {
+      key: d.key,
+      label: d.label,
+      single,
+      optional: !d.min,
+      options: [...options, ...extra].map((o) => {
+        const selected = picked.includes(o.value);
+        const next = selected ? picked : toggleValue(d, picked, o.value);
+        const { result } = compute(state, { ...state.picked, [d.key]: next });
+        const look = result ? inferPreview(result.values, keys) : null;
+        return {
+          value: o.value,
+          label: o.label,
+          selected,
+          disabled: o.available === false || !next.includes(o.value),
+          unavailable: !!result && (result.soldOut || look?.available?.value === false),
+          color: look?.accent?.value,
+          cover: look?.cover?.value,
+        };
+      }),
+    };
+  });
+}
+
 function OutputTab(c: Ctx) {
   const { state, t, lang } = c;
   const { result, error } = compute(state);
   const values = result?.values ?? {};
   const changed = props(state).filter((p) => (result?.trace ?? []).some((x) => "key" in x && x.key === p.key));
   const lists = props(state).filter((p) => p.operation === "push");
-  const chips = dims(state).flatMap((d) => (state.picked[d.key] ?? []).map((v) => d.options?.find((o) => o.value === v)?.label ?? v));
+  const choices = useMemo(() => previewChoices(state), [state]);
   return (
     <div className="oe-stack">
       <DimensionPicker {...c} />
@@ -976,7 +1010,22 @@ function OutputTab(c: Ctx) {
         )}
       </p>
       {error ? <div className="oe-notice bad">{error}</div> : <JsonBlock title="Output JSON" json={values} {...c} />}
-      {result && <JsonPreview values={values} chips={chips} dimensionKeys={dims(state).map((d) => d.key)} lang={lang} />}
+      {result && (
+        <JsonPreview
+          values={values}
+          soldOut={result.soldOut}
+          choices={choices}
+          format={c.previewFormat}
+          onFormat={choices.length ? c.setPreviewFormat : undefined}
+          onChoose={(key, value) =>
+            c.update((s) => {
+              const d = dims(s).find((x) => x.key === key);
+              if (d) s.picked[key] = toggleValue(d, s.picked[key] ?? [], value);
+            })
+          }
+          lang={lang}
+        />
+      )}
     </div>
   );
 }

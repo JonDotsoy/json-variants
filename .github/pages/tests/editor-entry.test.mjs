@@ -83,6 +83,93 @@ test("la preview infiere el tipo y muestra título y precio", async () => {
   assert.match(await pv.locator(".pv-price").textContent(), /6\.990/);
 });
 
+test("la preview muestra si la variación está disponible según available o disponible", async () => {
+  await openEditor(b.page, srv.base, "/es/editor/?profile=shopify");
+  await tab(b.page, "output");
+  assert.equal(await b.page.textContent(".pv-avail"), "Disponible");
+  assert.match(await b.page.textContent(".pv-note"), /disponibilidad ← available/);
+  await pick(b.page, "white", "44");
+  await b.page.waitForFunction(() => document.querySelector(".pv-avail")?.textContent === "No disponible");
+  assert.equal(await b.page.locator(".pv-card.off").count(), 1);
+
+  const show = async (values) => {
+    await openEditor(b.page, srv.base, withDocs(dimensionsDoc(), entityDoc({ defaults: { title: "Taza", ...values }, overrides: [] })));
+    await tab(b.page, "output");
+    return b.page.$$eval(".pv-avail", (all) => all.map((x) => x.textContent));
+  };
+  assert.deepEqual(await show({ disponible: false }), ["No disponible"]);
+  // Sin la propiedad, o con un valor que no es sí o no, la tarjeta no dice nada.
+  assert.deepEqual(await show({}), []);
+  assert.deepEqual(await show({ available: "2026-12-31" }), []);
+});
+
+test("la variación se elige en la misma tarjeta y queda sincronizada con el selector", async () => {
+  await openEditor(b.page, srv.base, "/es/editor/?profile=shopify");
+  await tab(b.page, "output");
+  const card = b.page.locator(".pv-card");
+  const option = (name) => card.getByRole("button", { name });
+  await option("white").click();
+  assert.match(await card.locator(".pv-price").textContent(), /13\.900/);
+  assert.match(await b.page.textContent(".oe-picker-bar"), /Color: white/);
+  // Con «white», la talla 44 no está disponible: se marca, pero se puede ver.
+  assert.deepEqual(await card.locator(".pv-opt.na").evaluateAll((all) => all.map((x) => x.querySelector("span").textContent)), ["44"]);
+  await option("44").click();
+  assert.equal(await card.locator(".pv-title").textContent(), "white / 44");
+  assert.equal(await card.locator(".pv-avail").textContent(), "No disponible");
+  await option("black").click();
+  assert.equal(await card.locator(".pv-title").textContent(), "black / 44");
+  assert.equal(await card.locator(".pv-avail").textContent(), "Disponible");
+  await option("black").click();
+  assert.equal(await card.locator(".pv-opt[aria-pressed=true]").count(), 1);
+});
+
+test("la tarjeta muestra el color de cada opción, las apagadas y lo agotado por stock", async () => {
+  await openEditor(b.page, srv.base, "/es/editor/?profile=polera");
+  await tab(b.page, "output");
+  const card = b.page.locator(".pv-card");
+  const group = (name) => card.getByRole("group", { name });
+  assert.equal(await group("Color").locator(".pv-dot").count(), 3);
+  assert.equal(await group("Talla").locator(".pv-dot").count(), 0);
+  assert.equal(await group("Talla").getByRole("button", { name: "XXL" }).isDisabled(), true);
+  await group("Color").getByRole("button", { name: "Negro" }).click();
+  await group("Talla").getByRole("button", { name: /^S/ }).click();
+  assert.equal(await card.locator(".pv-avail").textContent(), "Agotado");
+});
+
+test("la tarjeta compacta resume la variación sin dejar cambiarla", async () => {
+  await openEditor(b.page, srv.base, "/es/editor/?profile=shopify");
+  await tab(b.page, "output");
+  const card = b.page.locator(".pv-card");
+  const format = (name) => b.page.locator(".pv-format").getByRole("button", { name });
+  assert.equal(await format("Completa").getAttribute("aria-pressed"), "true");
+  await card.getByRole("button", { name: "white" }).click();
+  await format("Compacta").click();
+  assert.equal(await card.getByRole("button").count(), 0);
+  assert.deepEqual(await card.locator(".pv-chip").allTextContents(), ["white"]);
+  assert.match(await card.locator(".pv-price").textContent(), /13\.900/);
+  // El formato se conserva al cambiar de pestaña.
+  await tab(b.page, "entry");
+  await tab(b.page, "output");
+  assert.equal(await card.getByRole("button").count(), 0);
+  await format("Completa").click();
+  assert.equal(await card.getByRole("button", { name: "white" }).getAttribute("aria-pressed"), "true");
+});
+
+test("en la tarjeta, una dimensión con varias opciones respeta su máximo", async () => {
+  await openEditor(b.page, srv.base, withDocs(
+    dimensionsDoc({ dimensions: [{ key: "extras", label: "Extras", min: 0, max: 2, options: ["a", "b", "c"].map((v) => ({ value: v, label: v })) }] }),
+    entityDoc({ defaults: { title: "Taza" }, overrides: [] }),
+  ));
+  await tab(b.page, "output");
+  const option = (name) => b.page.locator(".pv-card").getByRole("button", { name, exact: true });
+  await option("a").click();
+  await option("b").click();
+  assert.equal(await option("c").isDisabled(), true);
+  await option("a").click();
+  assert.equal(await option("c").isDisabled(), false);
+  assert.match(await b.page.textContent(".pv-choice-l"), /Extras: b/);
+});
+
 test("la preview no aparece si no hay portada ni título", async () => {
   await openEditor(b.page, srv.base, withDocs(dimensionsDoc(), entityDoc({ defaults: { price: 10 }, overrides: [] })));
   await tab(b.page, "output");

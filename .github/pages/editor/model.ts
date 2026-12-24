@@ -194,6 +194,14 @@ export function selectionFor(s: EditorState, picked = s.picked): Selection {
   return sel;
 }
 
+/** Lo elegido en una dimensión tras tocar `value`: lo quita, lo cambia si admite una sola opción, o lo suma si queda cupo. */
+export function toggleValue(d: Field, current: string[], value: string): string[] {
+  if (current.includes(value)) return current.filter((x) => x !== value);
+  const max = d.max ?? 1;
+  if (max === 1) return [value];
+  return current.length < max ? [...current, value] : current;
+}
+
 export interface Computed {
   result: OverrideResult | null;
   error: string | null;
