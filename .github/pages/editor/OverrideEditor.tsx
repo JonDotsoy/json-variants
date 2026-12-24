@@ -1009,7 +1009,6 @@ function OutputTab(c: Ctx) {
           </>
         )}
       </p>
-      {error ? <div className="oe-notice bad">{error}</div> : <JsonBlock title="Output JSON" json={values} {...c} />}
       {result && (
         <JsonPreview
           values={values}
@@ -1026,6 +1025,7 @@ function OutputTab(c: Ctx) {
           lang={lang}
         />
       )}
+      {error ? <div className="oe-notice bad">{error}</div> : <JsonBlock title="Output JSON" json={values} {...c} />}
     </div>
   );
 }

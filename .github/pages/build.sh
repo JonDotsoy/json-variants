@@ -38,4 +38,10 @@ mkdir -p "$out/compiler"
 cp "$root/.github/pages/compiler/index.html" "$root/.github/pages/compiler/compiler.css" "$out/compiler/"
 NODE_ENV=production bun build "$root/.github/pages/compiler/main.tsx" --outdir "$out/compiler" --target browser --minify
 
+# GitHub Pages deja css y js en la caché del navegador unos minutos. La versión en la URL hace que
+# cada despliegue pida archivos nuevos y no se mezcle una página nueva con código anterior.
+version="$(cd "$out" && find . -type f \( -name '*.js' -o -name '*.css' \) | LC_ALL=C sort | xargs cat | git hash-object --stdin | cut -c1-10)"
+find "$out" -name '*.html' -exec perl -pi -e 's{((?:href|src)="\.{1,2}/[^":?]+\.(?:css|js))"}{$1?v='"$version"'"}g' {} +
+perl -pi -e 's{(from "\./[^"?]+\.js)"}{$1?v='"$version"'"}g' "$out"/*.js
+
 echo "Sitio generado en $out"
