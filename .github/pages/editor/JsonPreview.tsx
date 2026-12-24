@@ -53,6 +53,9 @@ const KEYS = {
   title: ["title", "titulo", "título", "nombre", "name"],
   description: ["description", "descripcion", "descripción", "subtitle", "subtitulo", "summary", "resumen"],
   price: ["price", "precio", "planprice", "precioplan", "amount", "precio_base", "price_base", "base_price", "preciobase", "baseprice"],
+  priceFactor: ["factor_precio", "price_factor"],
+  priceExtras: ["precio_extras", "extras_price", "extra_price"],
+  tax: ["iva", "vat", "tasa_iva", "iva_rate", "vat_rate", "tax_rate"],
   accent: ["accentcolor", "colorhex", "color", "tono", "accent"],
   background: ["backgroundcolor", "colorfondo", "background", "fondo"],
   calories: ["calories", "calorias", "calorías", "kcal", "calorias_base", "calories_base", "base_calories"],
@@ -73,6 +76,30 @@ const isColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f
 const isImage = (v: unknown): v is string => typeof v === "string" && /^(https?:|data:|\/|\.)/.test(v);
 const isHex = (p: Picked | null) => isColor(p?.value);
 
+/** Tasa del impuesto: `0.19` y `19` son 19 %. Otro valor (un texto, un monto) no se interpreta. */
+function taxRate(p: Picked | null): number | null {
+  const v = p?.value;
+  if (typeof v !== "number" || !(v >= 0 && v < 100)) return null;
+  return v < 1 ? v : v / 100;
+}
+
+/**
+ * Precio que ve quien compra. El impuesto va aparte del precio, así que se suma; si el precio es una base,
+ * antes se aplican su factor y sus extras: (base × factor + extras) × (1 + IVA).
+ */
+function inferPrice(values: Record<string, unknown>) {
+  const price = pick(values, KEYS.price);
+  if (!price || typeof price.value !== "number") return { price, factor: null, extras: null, tax: null, net: null, rate: null, total: null };
+  const base = /base/i.test(price.key);
+  const factor = base ? pick(values, KEYS.priceFactor) : null;
+  const extras = base ? pick(values, KEYS.priceExtras) : null;
+  const tax = pick(values, KEYS.tax);
+  const rate = taxRate(tax);
+  const sum = [extras?.value].flat().reduce<number>((a, x) => a + (typeof x === "number" ? x : 0), 0);
+  const net = price.value * (typeof factor?.value === "number" ? factor.value : 1) + sum;
+  return { price, factor, extras, tax: rate === null ? null : tax, net, rate, total: net * (1 + (rate ?? 0)) };
+}
+
 /** Deduce qué se puede mostrar. Devuelve null cuando no hay portada ni título. */
 export function inferPreview(values: Record<string, unknown>, dimensionKeys: string[] = []) {
   const cover = pick(values, KEYS.cover);
@@ -89,7 +116,7 @@ export function inferPreview(values: Record<string, unknown>, dimensionKeys: str
     cover,
     title,
     description: pick(values, KEYS.description),
-    price: pick(values, KEYS.price),
+    ...inferPrice(values),
     accent: pick(values, KEYS.accent),
     background: pick(values, KEYS.background),
     calories,
@@ -100,8 +127,8 @@ export function inferPreview(values: Record<string, unknown>, dimensionKeys: str
 }
 
 const TEXT = {
-  es: { preview: "Vista previa", food: "comida", apparel: "ropa", page: "página", product: "producto", add: "Agregar", cart: "Añadir al carro", noCover: "sin portada", inferred: "Inferida por nombre de clave", cover: "portada", title: "título", description: "descripción", price: "precio", available: "Disponible", unavailable: "No disponible", soldOut: "Agotado", choose: "elige una opción", optional: "opcional", format: "Formato de la tarjeta", compact: "Compacta", full: "Completa", notWith: "no disponible con esta selección", availability: "disponibilidad" },
-  en: { preview: "Preview", food: "food", apparel: "apparel", page: "page", product: "product", add: "Add", cart: "Add to cart", noCover: "no cover", inferred: "Inferred from key names", cover: "cover", title: "title", description: "description", price: "price", available: "Available", unavailable: "Unavailable", soldOut: "Sold out", choose: "choose an option", optional: "optional", format: "Card format", compact: "Compact", full: "Full", notWith: "unavailable with this selection", availability: "availability" },
+  es: { preview: "Vista previa", food: "comida", apparel: "ropa", page: "página", product: "producto", add: "Agregar", cart: "Añadir al carro", noCover: "sin portada", inferred: "Inferida por nombre de clave", cover: "portada", title: "título", description: "descripción", price: "precio", tax: "IVA", taxIncluded: "IVA incluido", net: "neto", available: "Disponible", unavailable: "No disponible", soldOut: "Agotado", choose: "elige una opción", optional: "opcional", format: "Formato de la tarjeta", compact: "Compacta", full: "Completa", notWith: "no disponible con esta selección", availability: "disponibilidad" },
+  en: { preview: "Preview", food: "food", apparel: "apparel", page: "page", product: "product", add: "Add", cart: "Add to cart", noCover: "no cover", inferred: "Inferred from key names", cover: "cover", title: "title", description: "description", price: "price", tax: "VAT", taxIncluded: "VAT included", net: "net", available: "Available", unavailable: "Unavailable", soldOut: "Sold out", choose: "choose an option", optional: "optional", format: "Card format", compact: "Compact", full: "Full", notWith: "unavailable with this selection", availability: "availability" },
 };
 
 /** Una dimensión como en una tienda: botones con el nombre y, si la opción cambia el color o la portada, su muestra. */
@@ -150,9 +177,10 @@ export function JsonPreview({ values, soldOut = false, choices = [], onChoose, f
   const bg = isHex(p.background) ? (p.background!.value as string) : accent;
   const coverUrl = isImage(p.cover?.value) ? p.cover.value : null;
   const showImage = coverUrl && broken !== coverUrl;
+  const money = (n: number) => n.toLocaleString(locale, { style: "currency", currency, maximumFractionDigits: 0 });
   const priceText =
-    p.price && typeof p.price.value === "number"
-      ? p.price.value.toLocaleString(locale, { style: "currency", currency, maximumFractionDigits: 0 })
+    p.total !== null
+      ? money(p.total)
       : p.price
         ? String(p.price.value)
         : "";
@@ -165,7 +193,8 @@ export function JsonPreview({ values, soldOut = false, choices = [], onChoose, f
     p.cover && `${tx.cover} ← ${p.cover.key}`,
     p.title && `${tx.title} ← ${p.title.key}`,
     p.description && `${tx.description} ← ${p.description.key}`,
-    p.price && `${tx.price} ← ${p.price.key}`,
+    p.price && `${tx.price} ← ${[p.price, p.factor, p.extras].flatMap((x) => (x ? [x.key] : [])).join(", ")}`,
+    p.tax && `${tx.tax} ← ${p.tax.key}`,
     p.available && `${tx.availability} ← ${p.available.key}`,
   ].filter(Boolean);
 
@@ -215,7 +244,14 @@ export function JsonPreview({ values, soldOut = false, choices = [], onChoose, f
             </p>
           )}
           <div className="pv-foot">
-            {priceText ? <span className="pv-price">{priceText}</span> : <span />}
+            <div>
+              {priceText && <span className="pv-price">{priceText}</span>}
+              {p.rate !== null && (
+                <small className="pv-tax">
+                  {tx.taxIncluded} ({p.rate.toLocaleString(locale, { style: "percent", maximumFractionDigits: 2 })}) · {tx.net} {money(p.net!)}
+                </small>
+              )}
+            </div>
             {action && !compact && (
               <span className="pv-cta" aria-disabled={unavailable || undefined} style={accent && p.cta && !unavailable ? { background: accent } : undefined}>
                 {action}

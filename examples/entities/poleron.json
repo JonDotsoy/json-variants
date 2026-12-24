@@ -6,6 +6,7 @@
   "defaults": { "titulo": "Polerón con capucha blanco", "precio": 19990, "stock": 6, "tono": "#f2f2f0" },
   "overrides": [
     { "when": { "color": "negro" }, "values": { "titulo": "Polerón con capucha negro", "tono": "#1c1c1f" } },
+    { "when": { "color": "rojo" }, "values": { "titulo": "Polerón con capucha rojo", "tono": "#c8102e" } },
     { "when": { "color": "negro", "talla": "L" }, "values": { "stock": 0 } }
   ]
 }

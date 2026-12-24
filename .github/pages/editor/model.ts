@@ -194,6 +194,19 @@ export function selectionFor(s: EditorState, picked = s.picked): Selection {
   return sel;
 }
 
+/**
+ * Lo que recibe la aplicación: una dimensión obligatoria (`min` ≥ 1) sin elegir usa su `default`, como en json-variants.
+ * Así una combinación se resuelve completa: «white» sola es «white / 42», no el título de los defaults con el precio de «white».
+ */
+export function pickedOrDefault(s: EditorState, picked = s.picked): Record<string, string[]> {
+  return Object.fromEntries(
+    dims(s).map((d) => {
+      const own = picked[d.key] ?? [];
+      return [d.key, !own.length && d.min ? [...(d.default ?? [])] : own];
+    }),
+  );
+}
+
 /** Lo elegido en una dimensión tras tocar `value`: lo quita, lo cambia si admite una sola opción, o lo suma si queda cupo. */
 export function toggleValue(d: Field, current: string[], value: string): string[] {
   if (current.includes(value)) return current.filter((x) => x !== value);
