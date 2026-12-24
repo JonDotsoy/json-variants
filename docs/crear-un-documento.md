@@ -10,12 +10,12 @@ Empieza el documento con la propiedad `$schema` y, como valor, el `$id` del sche
 
 | Documento | `$schema` |
 | --- | --- |
-| Dimensiones | `https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json` |
-| Entidad | `https://jondotsoy.github.io/override/v1/schemas/entity.schema.json` |
+| Dimensiones | `https://jondotsoy.github.io/json-variants/v1/schemas/dimensions.schema.json` |
+| Entidad | `https://jondotsoy.github.io/json-variants/v1/schemas/entity.schema.json` |
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json"
+  "$schema": "https://jondotsoy.github.io/json-variants/v1/schemas/dimensions.schema.json"
 }
 ```
 
@@ -31,7 +31,7 @@ Agrega `kind` con el valor `json-variants/dimensions` y un `id`. El `id` es una 
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
+  "$schema": "https://jondotsoy.github.io/json-variants/v1/schemas/dimensions.schema.json",
   "kind": "json-variants/dimensions",
   "id": "tazas",
   "label": "Tazas con color y tamaño"
@@ -50,7 +50,7 @@ Cada dimensión es una forma en que el producto puede variar. Para cada una defi
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
+  "$schema": "https://jondotsoy.github.io/json-variants/v1/schemas/dimensions.schema.json",
   "kind": "json-variants/dimensions",
   "id": "tazas",
   "label": "Tazas con color y tamaño",
@@ -109,7 +109,7 @@ Igual que en el paso 1, puedes declarar `$schema`, ahora con el schema de entida
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
+  "$schema": "https://jondotsoy.github.io/json-variants/v1/schemas/entity.schema.json",
   "kind": "json-variants/entity",
   "id": "taza-logo",
   "dimensions": "tazas"
@@ -118,7 +118,7 @@ Igual que en el paso 1, puedes declarar `$schema`, ahora con el schema de entida
 
 ### 3.2 Escribe los valores por defecto
 
-`defaults` es la variación de partida, la que corresponde a las opciones por defecto de las dimensiones (blanca y chica). También define qué claves existen: un override DEBERÍA usar solo claves que estén aquí (el [estándar v1](https://jondotsoy.github.io/override/v1/) lo recomienda y los tests de este repositorio lo comprueban). Los valores pueden ser cualquier valor JSON (ver [valores](../README.md#valores)).
+`defaults` es la variación de partida, la que corresponde a las opciones por defecto de las dimensiones (blanca y chica). También define qué claves existen: un override DEBERÍA usar solo claves que estén aquí (el [estándar v1](https://jondotsoy.github.io/json-variants/v1/) lo recomienda y los tests de este repositorio lo comprueban). Los valores pueden ser cualquier valor JSON (ver [valores](../README.md#valores)).
 
 ```json
 "defaults": {
@@ -145,7 +145,7 @@ El documento completo:
 
 ```json
 {
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
+  "$schema": "https://jondotsoy.github.io/json-variants/v1/schemas/entity.schema.json",
   "kind": "json-variants/entity",
   "id": "taza-logo",
   "dimensions": "tazas",
@@ -180,6 +180,6 @@ import { override } from "json-variants";
 override(entity, dimensions, { color: ["negro"], tamano: ["grande"] });
 ```
 
-También puedes abrir los dos documentos en el [editor](https://jondotsoy.github.io/override/es/editor/) del sitio de documentación para ver las variaciones en vivo: acepta el JSON o una URL en los query params `dimensions` y `entry`.
+También puedes abrir los dos documentos en el [editor](https://jondotsoy.github.io/json-variants/es/editor/) del sitio de documentación para ver las variaciones en vivo: acepta el JSON o una URL en los query params `dimensions` y `entry`.
 
 Por último, revisa las reglas que relacionan los dos documentos y que JSON Schema no comprueba por sí solo (ver [validación con JSON Schema](../README.md#validación-con-json-schema)): `dimensions` apunta a un documento que existe, cada `when` usa dimensiones y opciones de ese documento, y cada clave de `values` existe en `defaults`.

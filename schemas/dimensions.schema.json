@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
+  "$id": "https://jondotsoy.github.io/json-variants/v1/schemas/dimensions.schema.json",
   "title": "JSON Variants: documento de dimensiones",
   "description": "Define qué se puede elegir (dimensiones con options) y qué propiedades agregan sus valores a una lista en vez de sobrescribirlos (dimensiones con operation). Es reutilizable entre muchas entidades.",
   "type": "object",

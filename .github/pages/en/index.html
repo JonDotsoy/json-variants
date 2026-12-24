@@ -16,7 +16,7 @@
       <a href="editor/">Editor</a>
       <a href="#json-variants">json-variants</a>
       <a href="https://www.npmjs.com/package/json-variants">npm</a>
-      <a href="https://github.com/JonDotsoy/override">GitHub</a>
+      <a href="https://github.com/JonDotsoy/json-variants">GitHub</a>
       <a class="lang" href="../es/" hreflang="es" lang="es">Español</a>
     </nav>
     <button class="menu-toggle" type="button" aria-label="Open index" aria-expanded="false">☰</button>
@@ -64,7 +64,7 @@
         <div class="hero-actions">
           <a class="button primary" href="editor/">Open the editor</a>
           <a class="button" href="https://www.npmjs.com/package/json-variants">Install from npm: <code>npm i json-variants</code></a>
-          <a class="button" href="https://github.com/JonDotsoy/override">View on GitHub</a>
+          <a class="button" href="https://github.com/JonDotsoy/json-variants">View on GitHub</a>
         </div>
         <div class="compare">
           <div>
@@ -225,15 +225,15 @@ price(override(hamburger, dimensions, item.selection).values);</code></pre>
         <h3 id="crear-schema">Step 1 (optional): declare <code>$schema</code></h3>
         <p>Start the document with <code>$schema</code> and, as its value, the <code>$id</code> of the schema for its type. Editors like VS Code download the schema and give you autocompletion, the description of each field and errors as you type.</p>
         <ul>
-          <li>Dimensions: <code class="url">https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json</code></li>
-          <li>Entity: <code class="url">https://jondotsoy.github.io/override/v1/schemas/entity.schema.json</code></li>
+          <li>Dimensions: <code class="url">https://jondotsoy.github.io/json-variants/v1/schemas/dimensions.schema.json</code></li>
+          <li>Entity: <code class="url">https://jondotsoy.github.io/json-variants/v1/schemas/entity.schema.json</code></li>
         </ul>
         <p class="note">The <code>v1</code> in the <code>$id</code> is the version of the standard. <code>$schema</code> does not change how a variation is resolved: a document without it is just as valid.</p>
 
         <h3 id="crear-comportamiento">Step 2: create the dimensions</h3>
         <p>Add <code>kind: "json-variants/dimensions"</code>, an <code>id</code> and the dimensions. Each dimension carries its <code>key</code>, its <code>label</code>, <code>min</code>, <code>max</code>, <code>default</code> and its <code>options</code>. If a property must accumulate values, also add an item with its name and <a href="#operaciones"><code>"operation": "push"</code></a>; this example does not need it.</p>
 <pre><code>{
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
+  "$schema": "https://jondotsoy.github.io/json-variants/v1/schemas/dimensions.schema.json",
   "kind": "json-variants/dimensions",
   "id": "mugs",
   "label": "Mugs with color and size",
@@ -261,7 +261,7 @@ price(override(hamburger, dimensions, item.selection).values);</code></pre>
         <h3 id="crear-entidad">Step 3: create the entity</h3>
         <p>Add <code>kind: "json-variants/entity"</code>, its <code>id</code> and, in <code>dimensions</code>, the <code>id</code> from step 2. <code>defaults</code> is the starting variation and defines which keys exist; each override says when (<code>when</code>) and what changes (<code>values</code>).</p>
 <pre><code>{
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
+  "$schema": "https://jondotsoy.github.io/json-variants/v1/schemas/entity.schema.json",
   "kind": "json-variants/entity",
   "id": "logo-mug",
   "dimensions": "mugs",
@@ -288,7 +288,7 @@ price(override(hamburger, dimensions, item.selection).values);</code></pre>
             <tr><td>black, large</td><td>"Black logo mug", 7,490 and stock 0: sold out.</td></tr>
           </tbody>
         </table>
-        <p>Open the two documents in the <a href="#demo">editor</a> (with the <a href="#editor-query">query params</a> <code>dimensions</code> and <code>entry</code>) to see the variations live, or resolve them with <a href="#api"><code>override(entity, dimensions, picked)</code></a>. The full guide is in <a href="https://github.com/JonDotsoy/override/blob/develop/docs/crear-un-documento.md"><code>docs/crear-un-documento.md</code></a> (in Spanish).</p>
+        <p>Open the two documents in the <a href="#demo">editor</a> (with the <a href="#editor-query">query params</a> <code>dimensions</code> and <code>entry</code>) to see the variations live, or resolve them with <a href="#api"><code>override(entity, dimensions, picked)</code></a>. The full guide is in <a href="https://github.com/JonDotsoy/json-variants/blob/develop/docs/crear-un-documento.md"><code>docs/crear-un-documento.md</code></a> (in Spanish).</p>
       </section>
 
       <section id="casos-de-uso">
@@ -631,13 +631,13 @@ override(entity, { ...doc, dimensions: [{ ...sku, type: prefix }] }, { sku: ["PO
           <li><a href="../examples/dimensions/ropa.json"><code>examples/dimensions/ropa.json</code></a> and <a href="../examples/entities/polera-basica.json"><code>examples/entities/polera-basica.json</code></a>.</li>
           <li><a href="../examples/dimensions/hamburguesa.json"><code>examples/dimensions/hamburguesa.json</code></a> and <a href="../examples/entities/hamburguesa-clasica.json"><code>examples/entities/hamburguesa-clasica.json</code></a>.</li>
           <li><a href="v1/">Standard v1</a>: the normative specification of the format.</li>
-          <li><a href="https://github.com/JonDotsoy/override#readme">Full guide in the README</a> (in Spanish).</li>
+          <li><a href="https://github.com/JonDotsoy/json-variants#readme">Full guide in the README</a> (in Spanish).</li>
         </ul>
       </section>
 
       <footer class="footer">
         <img src="../assets/mark.svg" alt="" width="28" height="28">
-        <span>JSON Variants · MIT License · <a href="https://github.com/JonDotsoy/override">JonDotsoy/override</a></span>
+        <span>JSON Variants · MIT License · <a href="https://github.com/JonDotsoy/json-variants">JonDotsoy/json-variants</a></span>
       </footer>
     </main>
   </div>

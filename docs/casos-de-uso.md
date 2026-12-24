@@ -1,6 +1,6 @@
 # Casos de uso
 
-JSON Variants sirve para cualquier ítem que tenga variaciones. Estos tres casos muestran cómo se modela cada uno. La [página de documentación](https://jondotsoy.github.io/override/#casos-de-uso) tiene una demo interactiva de cada caso, resuelta en vivo con json-variants.
+JSON Variants sirve para cualquier ítem que tenga variaciones. Estos tres casos muestran cómo se modela cada uno. La [página de documentación](https://jondotsoy.github.io/json-variants/#casos-de-uso) tiene una demo interactiva de cada caso, resuelta en vivo con json-variants.
 
 > No todo caso conviene modelarlo con más dimensiones. Si las variantes cambian de ingredientes, calidad o vigencia (por ejemplo, la misma tienda en dos países), suele ser mejor dividir en entidades distintas. Ver [No todo es una dimensión](./consejos.md#no-todo-es-una-dimensión-divide-las-entidades-según-el-negocio).
 
