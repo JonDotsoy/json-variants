@@ -7,12 +7,34 @@ export type PreviewKind = "food" | "apparel" | "page" | "product";
 
 export interface JsonPreviewProps {
   values: Record<string, unknown>;
-  /** Etiquetas de las opciones elegidas, para mostrarlas como chips. */
-  chips?: string[];
-  /** Claves de las dimensiones: ayudan a deducir el tipo (talla → ropa). */
-  dimensionKeys?: string[];
+  /** `values.stock` llegó a cero (lo calcula json-variants). */
+  soldOut?: boolean;
+  /** Dimensiones que se eligen en la misma tarjeta. Sus claves ayudan a deducir el tipo (talla → ropa). */
+  choices?: Choice[];
+  onChoose?: (key: string, value: string) => void;
   lang?: "es" | "en";
   currency?: string;
+}
+
+export interface Choice {
+  key: string;
+  label: string;
+  /** Se elige una sola opción. */
+  single: boolean;
+  /** Se puede dejar sin elegir. */
+  optional: boolean;
+  options: {
+    value: string;
+    label: string;
+    selected: boolean;
+    /** No se puede elegir: la opción está apagada o ya no queda cupo. */
+    disabled: boolean;
+    /** Se puede elegir para verla, pero con el resto de la selección no está disponible. */
+    unavailable: boolean;
+    /** Color y portada de la entrada con esta opción. */
+    color?: unknown;
+    cover?: unknown;
+  }[];
 }
 
 interface Picked {
@@ -41,7 +63,9 @@ function pick(values: Record<string, unknown>, names: string[]): Picked | null {
   return null;
 }
 
-const isHex = (p: Picked | null) => !!p && typeof p.value === "string" && /^#[0-9a-f]{6}$/i.test(p.value);
+const isColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+const isImage = (v: unknown): v is string => typeof v === "string" && /^(https?:|data:|\/|\.)/.test(v);
+const isHex = (p: Picked | null) => isColor(p?.value);
 
 /** Deduce qué se puede mostrar. Devuelve null cuando no hay portada ni título. */
 export function inferPreview(values: Record<string, unknown>, dimensionKeys: string[] = []) {
@@ -70,19 +94,55 @@ export function inferPreview(values: Record<string, unknown>, dimensionKeys: str
 }
 
 const TEXT = {
-  es: { preview: "Vista previa", food: "comida", apparel: "ropa", page: "página", product: "producto", add: "Agregar", cart: "Añadir al carro", noCover: "sin portada", inferred: "Inferida por nombre de clave", cover: "portada", title: "título", description: "descripción", price: "precio", available: "Disponible", unavailable: "No disponible", availability: "disponibilidad" },
-  en: { preview: "Preview", food: "food", apparel: "apparel", page: "page", product: "product", add: "Add", cart: "Add to cart", noCover: "no cover", inferred: "Inferred from key names", cover: "cover", title: "title", description: "description", price: "price", available: "Available", unavailable: "Unavailable", availability: "availability" },
+  es: { preview: "Vista previa", food: "comida", apparel: "ropa", page: "página", product: "producto", add: "Agregar", cart: "Añadir al carro", noCover: "sin portada", inferred: "Inferida por nombre de clave", cover: "portada", title: "título", description: "descripción", price: "precio", available: "Disponible", unavailable: "No disponible", soldOut: "Agotado", choose: "elige una opción", optional: "opcional", notWith: "no disponible con esta selección", availability: "disponibilidad" },
+  en: { preview: "Preview", food: "food", apparel: "apparel", page: "page", product: "product", add: "Add", cart: "Add to cart", noCover: "no cover", inferred: "Inferred from key names", cover: "cover", title: "title", description: "description", price: "price", available: "Available", unavailable: "Unavailable", soldOut: "Sold out", choose: "choose an option", optional: "optional", notWith: "unavailable with this selection", availability: "availability" },
 };
 
-export function JsonPreview({ values, chips = [], dimensionKeys = [], lang = "es", currency = "CLP" }: JsonPreviewProps) {
+/** Una dimensión como en una tienda: botones con el nombre y, si la opción cambia el color o la portada, su muestra. */
+function ChoiceRow({ choice, tx, onChoose }: { choice: Choice; tx: (typeof TEXT)["es"]; onChoose: (value: string) => void }) {
+  const [broken, setBroken] = useState<string[]>([]);
+  const { options, single, optional, label } = choice;
+  const picked = options.filter((o) => o.selected);
+  // La muestra solo sirve si distingue las opciones entre sí.
+  const differs = (values: unknown[]) => single && new Set(values).size > 1;
+  const covers = differs(options.map((o) => o.cover)) && options.every((o) => isImage(o.cover) && !broken.includes(o.cover));
+  const colors = !covers && differs(options.map((o) => o.color)) && options.every((o) => isColor(o.color));
+  return (
+    <div className="pv-choice" role="group" aria-label={label}>
+      <p className="pv-choice-l">
+        {label}: {picked.length ? <b>{picked.map((o) => o.label).join(", ")}</b> : <span>{optional ? tx.optional : tx.choose}</span>}
+      </p>
+      <div className="pv-opts">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            className={`pv-opt${o.unavailable ? " na" : ""}`}
+            aria-pressed={o.selected}
+            disabled={o.disabled}
+            title={o.unavailable ? `${o.label}: ${tx.notWith}` : undefined}
+            onClick={() => onChoose(o.value)}
+          >
+            {covers && <img src={o.cover as string} alt="" onError={() => setBroken((all) => [...all, o.cover as string])} />}
+            {colors && <i className="pv-dot" style={{ background: o.color as string }} />}
+            <span>{o.label}</span>
+            {o.unavailable && <span className="oe-sr"> ({tx.notWith})</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function JsonPreview({ values, soldOut = false, choices = [], onChoose, lang = "es", currency = "CLP" }: JsonPreviewProps) {
   const [broken, setBroken] = useState<string | null>(null);
-  const p = inferPreview(values, dimensionKeys);
+  const p = inferPreview(values, choices.map((c) => c.key));
   if (!p) return null;
   const tx = TEXT[lang];
   const locale = lang === "en" ? "en-US" : "es-CL";
   const accent = isHex(p.accent) ? (p.accent!.value as string) : undefined;
   const bg = isHex(p.background) ? (p.background!.value as string) : accent;
-  const coverUrl = p.cover && typeof p.cover.value === "string" && /^(https?:|data:|\/|\.)/.test(p.cover.value) ? p.cover.value : null;
+  const coverUrl = isImage(p.cover?.value) ? p.cover.value : null;
   const showImage = coverUrl && broken !== coverUrl;
   const priceText =
     p.price && typeof p.price.value === "number"
@@ -91,8 +151,8 @@ export function JsonPreview({ values, chips = [], dimensionKeys = [], lang = "es
         ? String(p.price.value)
         : "";
   const initial = String(p.title?.value ?? tx[p.kind]).trim().charAt(0).toUpperCase() || "?";
-  const action = p.cta ? String(p.cta.value) : p.kind === "food" ? tx.add : p.kind === "apparel" ? tx.cart : "";
-  const unavailable = p.available?.value === false;
+  const action = p.cta ? String(p.cta.value) : p.kind === "food" ? tx.add : p.kind === "apparel" || (p.kind === "product" && p.price) ? tx.cart : "";
+  const unavailable = soldOut || p.available?.value === false;
   const sources = [
     p.cover && `${tx.cover} ← ${p.cover.key}`,
     p.title && `${tx.title} ← ${p.title.key}`,
@@ -106,7 +166,7 @@ export function JsonPreview({ values, chips = [], dimensionKeys = [], lang = "es
       <div className="pv-h">
         {tx.preview} <span className="pv-kind">{tx[p.kind]}</span>
       </div>
-      <article className={`pv-card${unavailable ? " off" : ""}`}>
+      <article className={`pv-card${unavailable ? " off" : ""}${choices.length ? " choose" : ""}`}>
         <div className="pv-cover">
           {showImage ? (
             <img src={coverUrl!} alt="" onError={() => setBroken(coverUrl)} />
@@ -121,16 +181,14 @@ export function JsonPreview({ values, chips = [], dimensionKeys = [], lang = "es
         <div className="pv-body">
           {p.title && <h4 className="pv-title">{String(p.title.value)}</h4>}
           {p.description && <p className="pv-desc">{String(p.description.value)}</p>}
-          {chips.length > 0 && (
-            <div className="pv-chips">
-              {chips.map((c) => (
-                <span className="pv-chip" key={c}>
-                  {c}
-                </span>
-              ))}
-            </div>
+          {choices.map((c) => (
+            <ChoiceRow key={c.key} choice={c} tx={tx} onChoose={(value) => onChoose?.(c.key, value)} />
+          ))}
+          {(p.available || soldOut) && (
+            <p className="pv-avail" role="status">
+              {p.available?.value === false ? tx.unavailable : soldOut ? tx.soldOut : tx.available}
+            </p>
           )}
-          {p.available && <p className="pv-avail">{unavailable ? tx.unavailable : tx.available}</p>}
           <div className="pv-foot">
             {priceText ? <span className="pv-price">{priceText}</span> : <span />}
             {action && (
