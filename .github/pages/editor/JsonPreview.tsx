@@ -9,7 +9,7 @@ export interface JsonPreviewProps {
   values: Record<string, unknown>;
   /** Etiquetas de las opciones elegidas, para mostrarlas como chips. */
   chips?: string[];
-  /** Claves de las dimensiones del behavior: ayudan a deducir el tipo (talla → ropa). */
+  /** Claves de las dimensiones: ayudan a deducir el tipo (talla → ropa). */
   dimensionKeys?: string[];
   lang?: "es" | "en";
   currency?: string;
@@ -24,10 +24,10 @@ const KEYS = {
   cover: ["image", "imagen", "cover", "portada", "foto", "photo", "thumbnail", "img"],
   title: ["title", "titulo", "título", "nombre", "name"],
   description: ["description", "descripcion", "descripción", "subtitle", "subtitulo", "summary", "resumen"],
-  price: ["price", "precio", "planprice", "precioplan", "amount"],
+  price: ["price", "precio", "planprice", "precioplan", "amount", "precio_base", "price_base", "base_price", "preciobase", "baseprice"],
   accent: ["accentcolor", "colorhex", "color", "tono", "accent"],
   background: ["backgroundcolor", "colorfondo", "background", "fondo"],
-  calories: ["calories", "calorias", "calorías", "kcal"],
+  calories: ["calories", "calorias", "calorías", "kcal", "calorias_base", "calories_base", "base_calories"],
   cta: ["cta", "button", "boton", "botón"],
 };
 

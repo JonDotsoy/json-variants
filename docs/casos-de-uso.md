@@ -8,7 +8,7 @@ override.json sirve para cualquier ítem que tenga variaciones. Estos tres casos
 | --- | --- | --- |
 | [Sitio web](#sitio-web-por-región-idioma-y-tema) | región, idioma, tema claro/oscuro | Un solo contenido; cada variante declara solo lo que cambia. |
 | [Galería de productos](#galería-de-productos) | color, talla o tamaño | Precio, stock e imágenes por variación, sin una fila por combinación. |
-| [Restaurante](#restaurante-una-hamburguesa-personalizable) | tamaño, ingredientes que salen, extras que entran | Precio y calorías calculados con multiplicaciones y sumas. |
+| [Restaurante](#restaurante-una-hamburguesa-personalizable) | tamaño, ingredientes que salen, extras que entran | Cada parte del precio por separado; la aplicación calcula el total. |
 
 ## Sitio web por región, idioma y tema
 
@@ -22,7 +22,7 @@ Una portada se guarda **una vez**. Tres dimensiones independientes la personaliz
 {
   "kind": "override/entity",
   "id": "portada",
-  "behavior": "sitio",
+  "dimensions": "sitio",
   "defaults": { "titulo": "Café de especialidad", "precio": 9990, "moneda": "CLP", "fondo": "#ffffff", "texto": "#12141a" },
   "overrides": [
     { "when": { "idioma": "en" }, "values": { "titulo": "Specialty coffee" } },
@@ -37,7 +37,7 @@ Las dimensiones se cruzan: el override con `region` y `idioma` solo aplica a qui
 
 ## Galería de productos
 
-Una camisa, un zapato y una cama son **tres entidades** con **tres comportamientos** (talla de ropa, numeración de calzado, tamaño de cama). Cada una guarda una sola fila en la base de datos.
+Una camisa, un zapato y una cama son **tres entidades** con **tres documentos de dimensiones** (talla de ropa, numeración de calzado, tamaño de cama). Cada una guarda una sola fila en la base de datos.
 
 - El **color** cambia el tono, el `sku` y las imágenes de la galería (`galeria`, una lista que el override reemplaza completa).
 - La **talla** o el **tamaño** cambian precio, stock y medidas: una cama king cuesta más y tiene menos stock que una de una plaza.
@@ -47,7 +47,7 @@ Una camisa, un zapato y una cama son **tres entidades** con **tres comportamient
 {
   "kind": "override/entity",
   "id": "cama-nordica",
-  "behavior": "cama",
+  "dimensions": "cama",
   "defaults": { "titulo": "Cama nórdica 2 plazas", "precio": 289990, "stock": 5, "galeria": ["gris-1.jpg", "gris-2.jpg"] },
   "overrides": [
     { "when": { "tamano": "king" }, "values": { "titulo": "Cama nórdica king", "precio": 389990, "stock": 2 } },
@@ -61,16 +61,57 @@ El ejemplo de [`polera-basica`](../examples/entities/polera-basica.json) tiene e
 
 ## Restaurante: una hamburguesa personalizable
 
-Los ingredientes **entran** y **salen** con dos dimensiones que se comportan distinto:
+Cuatro dimensiones se eligen, y cada una cambia una propiedad distinta:
 
-| Dimensión | Operación | Efecto |
-| --- | --- | --- |
-| `tamano` (simple, doble) | `multiply` | Multiplica precio y calorías (doble = ×1,5 y ×1,7). |
-| `extras` (tocino, queso, huevo…) | `sum` | Los ingredientes que **entran** suman precio y calorías. |
-| `sin` (tomate, lechuga, cebolla) | `customize` | Los ingredientes que **salen** no cambian valores: viajan en el pedido como «Sin: Tomate». |
+| Dimensión | Qué cambia |
+| --- | --- |
+| `tamano` (simple, doble) | Sobrescribe `factor_precio` y `factor_calorias` (doble = 1,5 y 1,7). |
+| `country` (cl, ar) | Sobrescribe `iva`: 0,19 en Chile y 0,21 en Argentina. |
+| `extras` (tocino, queso, huevo…) | Los ingredientes que **entran** agregan su valor a `precio_extras` y `calorias_extras`. |
+| `sin` (tomate, lechuga, cebolla…) | Los ingredientes que **salen** no cambian valores: viajan en la selección. |
 
-Primero se multiplica y después se suma, así que una hamburguesa doble con tocino y queso cuesta 6.990 × 1,5 + 1.290 + 790 = **12.565**. Los extras no se multiplican por el tamaño. Ver [`hamburguesa-clasica`](../examples/entities/hamburguesa-clasica.json) y su [comportamiento](../examples/behaviors/hamburguesa.json).
+Dos extras elegidos a la vez deben aportar cada uno su precio. Por eso el documento de dimensiones declara esas propiedades con `push`:
 
-Como el formulario se genera desde el comportamiento, la cocina y la caja leen el mismo documento: `max: 3` en `extras` limita la selección y `available: false` apaga un ingrediente agotado (la palta) sin borrarlo.
+```json
+[
+  { "key": "precio_extras", "operation": "push" },
+  { "key": "calorias_extras", "operation": "push" }
+]
+```
 
-El precio que entrega override.json es el subtotal de la variación. El IVA (19 % en la demo, la tasa de Chile) no va en la entidad: lo aplica otro componente sobre ese resultado. Ver [Los cálculos de negocio van en otro componente](./consejos.md#los-cálculos-de-negocio-van-en-otro-componente).
+En la entidad los valores van sueltos. override.json los junta en una lista:
+
+```json
+{
+  "kind": "override/entity",
+  "id": "hamburguesa-clasica",
+  "dimensions": "hamburguesa",
+  "defaults": { "precio_base": 6990, "factor_precio": 1, "precio_extras": 0, "iva": 0.19 },
+  "overrides": [
+    { "when": { "tamano": "doble" }, "values": { "factor_precio": 1.5 } },
+    { "when": { "country": "ar" }, "values": { "iva": 0.21 } },
+    { "when": { "extras": "tocino" }, "values": { "precio_extras": 1290 } },
+    { "when": { "extras": "queso" }, "values": { "precio_extras": 790 } }
+  ]
+}
+```
+
+Una hamburguesa doble con tocino y queso, en Argentina, entrega:
+
+```json
+{ "precio_base": 6990, "factor_precio": 1.5, "precio_extras": [0, 1290, 790], "iva": 0.21 }
+```
+
+La aplicación calcula el total. Los extras no se multiplican por el tamaño porque la fórmula lo decide así, no el documento:
+
+```js
+const sumar = (lista) => lista.reduce((a, b) => a + b, 0);
+const neto = v.precio_base * v.factor_precio + sumar(v.precio_extras); // 10485 + 2080 = 12565
+const total = neto * (1 + v.iva); // 15203.65
+```
+
+Ver [`hamburguesa-clasica`](../examples/entities/hamburguesa-clasica.json) y sus [dimensiones](../examples/dimensions/hamburguesa.json).
+
+Como el formulario se genera desde las dimensiones que tienen `options`, la cocina y la caja leen el mismo documento: `max: 3` en `extras` limita la selección y `available: false` apaga un ingrediente agotado (la palta) sin borrarlo.
+
+El IVA va en su propia propiedad y nunca dentro de `precio_base`. Ver [Los cálculos los hace la aplicación](./consejos.md#los-cálculos-los-hace-la-aplicación).

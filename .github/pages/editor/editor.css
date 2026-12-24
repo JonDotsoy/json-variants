@@ -77,7 +77,7 @@
 .oe-panel { view-transition-name: oe-panel; }
 ::view-transition-old(oe-panel), ::view-transition-new(oe-panel) { animation-duration: 180ms; }
 
-/* Pestaña Behavior */
+/* Pestaña Dimensiones */
 .oe-summary { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .oe-summary-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .oe-big { font-size: 22px; }

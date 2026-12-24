@@ -4,7 +4,7 @@ import { readJSON } from "./helpers.js";
 
 const group = readJSON("examples/json-ld/polera-basica.productgroup.json");
 const entity = readJSON("examples/entities/polera-basica.json");
-const behavior = readJSON("examples/behaviors/ropa.json");
+const dimensions = readJSON("examples/dimensions/ropa.json");
 
 test("el ProductGroup corresponde a la entidad", () => {
   assert.equal(group["@type"], "ProductGroup");
@@ -13,7 +13,9 @@ test("el ProductGroup corresponde a la entidad", () => {
 });
 
 test("hay una variante por cada combinación de opciones disponibles", () => {
-  const variantDims = behavior.dimensions.filter((d) => ["override", "replace"].includes(d.behavior));
+  // Solo separan variantes las dimensiones que cambian algún valor: el empaque no lo hace.
+  const used = new Set(entity.overrides.flatMap((o) => Object.keys(o.when)));
+  const variantDims = dimensions.dimensions.filter((d) => used.has(d.key));
   const combos = variantDims
     .map((d) => d.options.filter((o) => o.available !== false).length)
     .reduce((a, b) => a * b, 1);

@@ -42,18 +42,18 @@ test("semver: un prerelease solo coincide con rangos que lo nombran", () => {
 });
 
 test("override(): type semver en option y when", () => {
-  const behavior: any = {
-    kind: "override/behavior", id: "v",
-    dimensions: [{ key: "version", behavior: "override", type: "semver", min: 1, max: 1, options: [{ value: ">=1.0.0" }] }],
+  const doc: any = {
+    kind: "override/dimensions", id: "v",
+    dimensions: [{ key: "version", type: "semver", min: 1, max: 1, options: [{ value: ">=1.0.0" }] }],
   };
   const entity: any = {
-    kind: "override/entity", id: "e", behavior: "v", defaults: { t: "base" },
+    kind: "override/entity", id: "e", dimensions: "v", defaults: { t: "base" },
     overrides: [
       { when: { version: "^1.0.0" }, values: { t: "v1" } },
       { when: { version: ">=2.0.0 <3.0.0 || 4.x" }, values: { t: "v2 o v4" } },
     ],
   };
-  const run = (v: string) => override(entity, behavior, { version: [v] });
+  const run = (v: string) => override(entity, doc, { version: [v] });
   assert.equal(run("1.5.0").values.t, "v1");
   assert.equal(run("v2.1.0").values.t, "v2 o v4");
   assert.equal(run("4.0.1").values.t, "v2 o v4");

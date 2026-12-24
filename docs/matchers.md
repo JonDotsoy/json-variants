@@ -7,17 +7,17 @@ Un **matcher** decide si lo que eligió la persona (`value`) cumple lo que dice 
 Cada dimensión elige su matcher con `type`. Sin `type` se usa `literal`.
 
 ```json
-{ "key": "idioma", "behavior": "override", "type": "locale", "min": 1, "max": 1,
+{ "key": "idioma", "type": "locale", "min": 1, "max": 1,
   "options": [{ "value": "es" }, { "value": "en" }] }
 ```
 
 ```ts
-override(entity, behavior, { idioma: ["es-CL"] }); // aplica el override de when: { idioma: "es" }
+override(entity, dimensions, { idioma: ["es-CL"] }); // aplica el override de when: { idioma: "es" }
 ```
 
 El matcher se usa en dos lugares: para validar lo elegido contra las `options` de la dimensión, y para ver si un `when` coincide con la selección.
 
-> El JSON Schema del formato no declara `type` en las dimensiones (`additionalProperties: false`), así que un documento que lo use no valida contra `schemas/behavior.schema.json`. Es un campo que solo entiende override.js.
+> El JSON Schema del formato no declara `type` en las dimensiones (`additionalProperties: false`), así que un documento que lo use no valida contra `schemas/dimensions.schema.json`. Es un campo que solo entiende override.js.
 
 ## Los tipos
 
@@ -206,7 +206,7 @@ Si `type` es una **función**, es el matcher de la dimensión. Solo se puede des
 ```ts
 const prefijo = (pattern: string, value: string) => value.startsWith(pattern);
 
-override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });
+override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });
 ```
 
 - La función recibe el pattern **tal cual**, sin la lógica `||` ni espacio. Para dársela, envuélvela con `withLogic(matcher)`; con `{ whole: true }` el pattern entero también vale antes de partirlo.
@@ -216,4 +216,4 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku
 
 Se exportan desde `override.js`: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers` (los incluidos, por nombre), `matcherFor(type)`, `withLogic(matcher, { whole? })` y el tipo `Matcher`.
 
-Para operar valores propios (no solo elegir cómo se comparan las opciones), ver [reducers](./reducers.md).
+Los matchers incluidos también cuelgan de la función, en `override.matchers.<nombre>`. Sirven como `type` de una dimensión (`type: override.matchers.locale` equivale a `type: "locale"`) o para llamarlos directo: `override.matchers.literal("a", "a")`.

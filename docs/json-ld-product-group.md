@@ -1,8 +1,8 @@
 # Guía: de override.json a JSON-LD `ProductGroup`
 
-Esta guía explica cómo transformar un documento de entidad override (con su comportamiento) en datos estructurados [schema.org](https://schema.org/ProductGroup) de tipo `ProductGroup`, el formato que usa Google para las [variantes de producto](https://developers.google.com/search/docs/appearance/structured-data/product-variants).
+Esta guía explica cómo transformar un documento de entidad override (con sus dimensiones) en datos estructurados [schema.org](https://schema.org/ProductGroup) de tipo `ProductGroup`, el formato que usa Google para las [variantes de producto](https://developers.google.com/search/docs/appearance/structured-data/product-variants).
 
-Los dos modelos encajan bien y se complementan: un `ProductGroup` es la entidad y cada `Product` de `hasVariant` es una variación resuelta. override.json guarda la definición sin repetir valores y con operaciones; `ProductGroup` es la forma de publicarla. Más detalle en el [README](../README.md#overridejson-o-schemaorg-productgroup).
+Los dos modelos encajan bien y se complementan: un `ProductGroup` es la entidad y cada `Product` de `hasVariant` es una variación resuelta. override.json guarda la definición sin repetir valores; `ProductGroup` es la forma de publicarla. Más detalle en el [README](../README.md#overridejson-o-schemaorg-productgroup).
 
 ## Correspondencia
 
@@ -11,11 +11,12 @@ Los dos modelos encajan bien y se complementan: un `ProductGroup` es la entidad 
 | Documento de entidad | `ProductGroup` |
 | `id` de la entidad | `productGroupID` |
 | Valor por defecto del título o nombre | `name` del `ProductGroup` |
-| Dimensiones `override` o `replace` que definen la variante | `variesBy` |
+| Dimensiones de selección única (`max: 1`) que aparecen en algún `when` | `variesBy` |
 | Cada combinación de opciones disponibles de esas dimensiones | Un `Product` en `hasVariant` |
 | Valores resueltos de esa combinación | Propiedades del `Product` (`sku`, `name`, `image`, `offers`…) |
-| Dimensiones `sum`, `subtract`, `multiply`, `divide` | No generan variantes (son agregados o ajustes del pedido). |
-| Dimensiones `customize` | Se omiten: no cambian datos. |
+| Dimensiones de selección múltiple (`max` mayor que 1), como los extras | No generan variantes: son agregados del pedido. |
+| Dimensiones que ningún `when` usa | Se omiten: no cambian datos. |
+| Dimensiones con `operation` | Se omiten: no se eligen. |
 | Opción con `available: false` | Se omite, o se publica con `availability: OutOfStock` si la página la muestra. |
 
 ### Dimensiones y `variesBy`
@@ -51,8 +52,8 @@ La moneda (`priceCurrency`) no está en la entidad: la entrega la plataforma (la
 
 ## Algoritmo
 
-1. Leer la entidad y su comportamiento (`behavior`).
-2. Elegir las dimensiones que definen variantes: las de operación `override` o `replace`.
+1. Leer la entidad y su documento de dimensiones (`dimensions`).
+2. Elegir las dimensiones que definen variantes: las que tienen `options` y `max: 1`, y aparecen en algún `when`.
 3. Calcular todas las combinaciones de sus opciones disponibles (producto cartesiano).
 4. Para cada combinación, resolver la variación con el [algoritmo del formato](../README.md#cómo-se-resuelve-una-variación). Las dimensiones no elegidas usan su `default`.
 5. Construir un `Product` con los valores resueltos, la propiedad de cada dimensión (`color`, `size`…) con el `label` de la opción, y una `offers` con su URL, precio, moneda y disponibilidad.
@@ -60,9 +61,10 @@ La moneda (`priceCurrency`) no está en la entidad: la entrega la plataforma (la
 
 ```
 grupo = { "@type": "ProductGroup", productGroupID: entidad.id, variesBy: [...], hasVariant: [] }
-dims = comportamiento.dimensions.filter(d => d.behavior in ["override", "replace"])
+usadas = claves de todos los entidad.overrides[].when
+dims = dimensiones.dimensions.filter(d => d.options && d.max == 1 && d.key in usadas)
 para cada combinación en producto(dims.map(d => opcionesDisponibles(d))):
-  vals = resolver(entidad, comportamiento, combinación)
+  vals = resolver(entidad, dimensiones, combinación)
   grupo.hasVariant.push(producto(vals, combinación))
 ```
 
@@ -76,10 +78,10 @@ Cada `offers.url` debe llevar a la página con esa variante seleccionada. Una co
 
 ## Ejemplo
 
-Entrada: [`examples/entities/polera-basica.json`](../examples/entities/polera-basica.json) con el comportamiento [`examples/behaviors/ropa.json`](../examples/behaviors/ropa.json).
+Entrada: [`examples/entities/polera-basica.json`](../examples/entities/polera-basica.json) con las dimensiones [`examples/dimensions/ropa.json`](../examples/dimensions/ropa.json).
 
 - Dimensiones de variante: `color` (3 opciones) y `talla` (4 disponibles; `XXL` está apagada). Son 12 variantes.
-- `empaque` es `customize`: se omite.
+- Ningún `when` usa `empaque`: se omite.
 
 Salida completa: [`examples/json-ld/polera-basica.productgroup.json`](../examples/json-ld/polera-basica.productgroup.json). Un extracto:
 

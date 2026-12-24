@@ -4,21 +4,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { override } from "../src/override.ts";
 
-/** Comportamiento con una dimensión de `type`, y una entidad que cambia `t` según el `when`. */
+/** Documento con una dimensión de `type`, y una entidad que cambia `t` según el `when`. */
 function setup(type: string, option: string, when: string) {
-  const behavior: any = {
-    kind: "override/behavior",
+  const doc: any = {
+    kind: "override/dimensions",
     id: "fechas",
-    dimensions: [{ key: "f", behavior: "override", type, min: 1, max: 1, options: [{ value: option }] }],
+    dimensions: [{ key: "f", type, min: 1, max: 1, options: [{ value: option }] }],
   };
   const entity: any = {
     kind: "override/entity",
     id: "e",
-    behavior: "fechas",
+    dimensions: "fechas",
     defaults: { t: "defecto" },
     overrides: [{ when: { f: when }, values: { t: "coincide" } }],
   };
-  return (picked: string) => override(entity, behavior, { f: [picked] });
+  return (picked: string) => override(entity, doc, { f: [picked] });
 }
 
 type Case = { type: string; option: string; when: string; match: string[]; miss: string[] };

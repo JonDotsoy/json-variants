@@ -1,14 +1,12 @@
 {
-  "$schema": "../../schemas/behavior.schema.json",
-  "kind": "override/behavior",
+  "$schema": "../../schemas/dimensions.schema.json",
+  "kind": "override/dimensions",
   "id": "hamburguesa",
   "label": "Hamburguesas",
   "dimensions": [
     {
       "key": "tamano",
       "label": "Tamaño",
-      "behavior": "multiply",
-      "operations": { "titulo": "replace" },
       "min": 1,
       "max": 1,
       "default": ["simple"],
@@ -18,22 +16,19 @@
       ]
     },
     {
-      "key": "punto",
-      "label": "Punto de la carne",
-      "behavior": "override",
+      "key": "country",
+      "label": "País",
       "min": 1,
       "max": 1,
-      "default": ["tres-cuartos"],
+      "default": ["cl"],
       "options": [
-        { "value": "jugoso", "label": "Jugoso" },
-        { "value": "tres-cuartos", "label": "Tres cuartos" },
-        { "value": "bien-cocido", "label": "Bien cocido" }
+        { "value": "cl", "label": "Chile" },
+        { "value": "ar", "label": "Argentina" }
       ]
     },
     {
       "key": "sin",
       "label": "Sin",
-      "behavior": "customize",
       "min": 0,
       "max": 4,
       "default": [],
@@ -47,7 +42,6 @@
     {
       "key": "extras",
       "label": "Extras",
-      "behavior": "sum",
       "min": 0,
       "max": 3,
       "default": [],
@@ -57,6 +51,8 @@
         { "value": "huevo", "label": "Huevo" },
         { "value": "palta", "label": "Palta", "available": false }
       ]
-    }
+    },
+    { "key": "precio_extras", "operation": "push" },
+    { "key": "calorias_extras", "operation": "push" }
   ]
 }

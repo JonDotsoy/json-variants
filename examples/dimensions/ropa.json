@@ -1,13 +1,12 @@
 {
-  "$schema": "../../schemas/behavior.schema.json",
-  "kind": "override/behavior",
+  "$schema": "../../schemas/dimensions.schema.json",
+  "kind": "override/dimensions",
   "id": "ropa",
   "label": "Prendas con color y talla",
   "dimensions": [
     {
       "key": "color",
       "label": "Color",
-      "behavior": "override",
       "min": 1,
       "max": 1,
       "default": ["blanco"],
@@ -20,7 +19,6 @@
     {
       "key": "talla",
       "label": "Talla",
-      "behavior": "override",
       "min": 1,
       "max": 1,
       "default": ["M"],
@@ -35,7 +33,6 @@
     {
       "key": "empaque",
       "label": "Empaque",
-      "behavior": "customize",
       "min": 0,
       "max": 1,
       "default": [],

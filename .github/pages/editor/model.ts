@@ -1,10 +1,10 @@
-// Modelo del editor: convierte los documentos override/behavior y override/entity en el
+// Modelo del editor: convierte los documentos override/dimensions y override/entity en el
 // estado que edita la interfaz, y vuelve a armarlos. Los cálculos los hace override.js.
-import { override, type Behavior, type Entity, type Operation, type OverrideResult } from "../../../packages/override/src/override.ts";
+import { override, type Dimensions, type Entity, type Operation, type OverrideResult, type PropertyDimension, type SelectionDimension } from "../../../packages/override/src/override.ts";
 
 export type EditorType = "text" | "textarea" | "number" | "boolean" | "date" | "color" | "url" | "json";
 export const EDITOR_TYPES: EditorType[] = ["text", "textarea", "number", "boolean", "date", "color", "url", "json"];
-export const OPERATIONS: Operation[] = ["override", "replace", "sum", "subtract", "multiply", "divide", "customize"];
+export const OPERATIONS: Operation[] = ["override", "push"];
 
 export interface OptionDraft {
   value: string;
@@ -12,7 +12,7 @@ export interface OptionDraft {
   available?: false;
 }
 
-/** Un campo del editor: una propiedad de la entrada o una dimensión del behavior. */
+/** Un campo del editor: una propiedad de la entrada o una dimensión que se elige. */
 export interface Field {
   uid: string;
   key: string;
@@ -22,14 +22,15 @@ export interface Field {
   isDimension: boolean;
   // Propiedad
   defaultValue?: unknown;
+  /** Operación declarada en el documento de dimensiones. Sin ella, la propiedad se sobrescribe. */
+  operation?: Operation;
   // Dimensión
-  behavior?: Operation;
   min?: number;
   max?: number;
   default?: string[];
-  operations?: Record<string, Operation>;
   options?: OptionDraft[];
   type?: string;
+  // Ambas
   description?: string;
 }
 
@@ -42,6 +43,8 @@ export interface EditorState {
   id: string;
   label: string;
   entryId: string;
+  /** La entrada nombra un documento de dimensiones, aunque todavía no declare ninguna. */
+  linked: boolean;
   fields: Field[];
   overrides: Rule[];
   /** Opciones elegidas por dimensión. Un arreglo vacío es «modo default». */
@@ -52,7 +55,7 @@ export type Selection = Record<string, string[]>;
 
 let seq = 0;
 export const uid = () => `f${Date.now().toString(36)}${(seq++).toString(36)}`;
-export const KEY_RE = /^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
+export const KEY_RE = /^[A-Za-z0-9_-]+$/;
 const clone = <T,>(x: T): T => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
 
 /** Deduce el tipo de editor de una propiedad por su nombre y su valor. */
@@ -69,34 +72,48 @@ export function inferEditorType(key: string, value: unknown): EditorType {
   return "text";
 }
 
-export function fromDocuments(behavior: Partial<Behavior> | null, entity: Partial<Entity> | null): EditorState {
+export function fromDocuments(doc: Partial<Dimensions> | null, entity: Partial<Entity> | null): EditorState {
+  const all = doc?.dimensions ?? [];
+  const selection = all.filter((d): d is SelectionDimension => d.options !== undefined);
+  const property = new Map(all.filter((d): d is PropertyDimension => d.options === undefined).map((d) => [d.key, d]));
+  const defaults = new Map(Object.entries(entity?.defaults ?? {}));
   const fields: Field[] = [];
-  for (const [key, value] of Object.entries(entity?.defaults ?? {})) {
-    fields.push({ uid: uid(), key, label: key, editorType: inferEditorType(key, value), isDimension: false, defaultValue: clone(value) });
+  // Una propiedad puede estar en defaults, declarada en las dimensiones, o en ambos.
+  for (const key of new Set([...defaults.keys(), ...property.keys()])) {
+    const value = defaults.get(key), d = property.get(key);
+    fields.push({
+      uid: uid(),
+      key,
+      label: d?.label ?? key,
+      editorType: inferEditorType(key, value),
+      isDimension: false,
+      ...(defaults.has(key) ? { defaultValue: clone(value) } : {}),
+      ...(d ? { operation: d.operation } : {}),
+      ...(d?.description ? { description: d.description } : {}),
+    });
   }
-  for (const d of behavior?.dimensions ?? []) {
+  for (const d of selection) {
     fields.push({
       uid: uid(),
       key: d.key,
       label: d.label ?? d.key,
       editorType: "text",
       isDimension: true,
-      behavior: typeof d.behavior === "string" ? d.behavior : "override",
       min: d.min ?? 0,
       max: d.max ?? 1,
       default: [...(d.default ?? [])],
-      operations: Object.fromEntries(Object.entries(d.operations ?? {}).filter(([, v]) => typeof v === "string")) as Record<string, Operation>,
-      options: (d.options ?? []).map((o) => ({ value: o.value, label: o.label ?? o.value, ...(o.available === false ? { available: false as const } : {}) })),
+      options: d.options.map((o) => ({ value: o.value, label: o.label ?? o.value, ...(o.available === false ? { available: false as const } : {}) })),
       ...(typeof d.type === "string" ? { type: d.type } : {}),
-      ...((d as { description?: string }).description ? { description: (d as { description?: string }).description } : {}),
+      ...(d.description ? { description: d.description } : {}),
     });
   }
   const picked: Selection = {};
-  for (const d of behavior?.dimensions ?? []) picked[d.key] = [];
+  for (const d of selection) picked[d.key] = [];
   return {
-    id: behavior?.id ?? "new",
-    label: behavior?.label ?? "",
+    id: doc?.id ?? entity?.dimensions ?? "new",
+    label: doc?.label ?? "",
     entryId: entity?.id ?? "new-entry",
+    linked: !entity || entity.dimensions !== undefined,
     fields,
     overrides: clone(entity?.overrides ?? []) as Rule[],
     picked,
@@ -106,31 +123,39 @@ export function fromDocuments(behavior: Partial<Behavior> | null, entity: Partia
 export const dims = (s: EditorState) => s.fields.filter((f) => f.isDimension);
 export const props = (s: EditorState) => s.fields.filter((f) => !f.isDimension);
 
-export function toBehavior(s: EditorState): Behavior {
+export function toDimensions(s: EditorState): Dimensions {
   return {
-    kind: "override/behavior",
+    kind: "override/dimensions",
     id: s.id,
     ...(s.label ? { label: s.label } : {}),
-    dimensions: dims(s).map((d) => ({
-      key: d.key,
-      label: d.label,
-      ...((d as { description?: string }).description ? { description: (d as { description?: string }).description } : {}),
-      ...(d.type ? { type: d.type } : {}),
-      behavior: d.behavior ?? "override",
-      ...(d.behavior !== "customize" && d.operations && Object.keys(d.operations).length ? { operations: d.operations } : {}),
-      min: d.min ?? 0,
-      max: d.max ?? 1,
-      ...(d.default && d.default.length ? { default: d.default } : {}),
-      options: (d.options ?? []).map((o) => ({ value: o.value, label: o.label, ...(o.available === false ? { available: false } : {}) })),
-    })),
-  } as Behavior;
+    dimensions: [
+      ...dims(s).map((d) => ({
+        key: d.key,
+        label: d.label,
+        ...(d.description ? { description: d.description } : {}),
+        ...(d.type ? { type: d.type } : {}),
+        min: d.min ?? 0,
+        max: d.max ?? 1,
+        ...(d.default?.length ? { default: d.default } : {}),
+        options: (d.options ?? []).map((o) => ({ value: o.value, label: o.label, ...(o.available === false ? { available: false } : {}) })),
+      })),
+      ...props(s)
+        .filter((p) => p.operation)
+        .map((p) => ({
+          key: p.key,
+          ...(p.label && p.label !== p.key ? { label: p.label } : {}),
+          ...(p.description ? { description: p.description } : {}),
+          operation: p.operation!,
+        })),
+    ],
+  };
 }
 
 export function toEntity(s: EditorState): Entity {
-  const defaults: Record<string, unknown> = {};
-  for (const p of props(s)) defaults[p.key] = p.defaultValue;
+  const defaults = Object.fromEntries(props(s).filter((p) => p.defaultValue !== undefined).map((p) => [p.key, p.defaultValue]));
   const overrides = s.overrides.filter((o) => Object.keys(o.when).length && Object.keys(o.values).length);
-  return { kind: "override/entity", id: s.entryId, behavior: s.id, defaults, ...(overrides.length ? { overrides } : {}) } as Entity;
+  const linked = s.linked || s.fields.some((f) => f.isDimension || f.operation);
+  return { kind: "override/entity", id: s.entryId, ...(linked ? { dimensions: s.id } : {}), defaults, ...(overrides.length ? { overrides } : {}) };
 }
 
 /** `when` de la selección actual: una sola opción por dimensión (el formato no admite más). */
@@ -164,7 +189,7 @@ export interface Computed {
 /** Resuelve la entrada con override.js para una selección. */
 export function compute(s: EditorState, picked = s.picked): Computed {
   try {
-    return { result: override(toEntity(s), toBehavior(s), selectionFor(s, picked)), error: null };
+    return { result: override(toEntity(s), toDimensions(s), selectionFor(s, picked)), error: null };
   } catch (e) {
     return { result: null, error: (e as Error).message };
   }
@@ -228,12 +253,14 @@ export interface Issue {
   message: string;
 }
 
+const jsonType = (v: unknown) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
+
 /** Validación rápida del editor. Un valor fuera de las opciones es una advertencia: las opciones no son estrictas. */
 export function validate(s: EditorState, t: (es: string, en: string) => string): Issue[] {
   const out: Issue[] = [];
   const err = (es: string, en: string) => out.push({ level: "error", message: t(es, en) });
   const warn = (es: string, en: string) => out.push({ level: "warning", message: t(es, en) });
-  if (!KEY_RE.test(s.id)) err(`El id del behavior «${s.id}» no es una clave válida.`, `Behavior id "${s.id}" is not a valid key.`);
+  if (!KEY_RE.test(s.id)) err(`El id de las dimensiones «${s.id}» no es una clave válida.`, `Dimensions id "${s.id}" is not a valid key.`);
   if (!KEY_RE.test(s.entryId)) err(`El id de la entrada «${s.entryId}» no es una clave válida.`, `Entry id "${s.entryId}" is not a valid key.`);
   const seen = new Set<string>();
   for (const f of s.fields) {
@@ -245,18 +272,31 @@ export function validate(s: EditorState, t: (es: string, en: string) => string):
     if (!(d.options ?? []).length) err(`La dimensión «${d.key}» no tiene opciones.`, `Dimension "${d.key}" has no options.`);
     if ((d.min ?? 0) > (d.max ?? 1)) err(`La dimensión «${d.key}» tiene min mayor que max.`, `Dimension "${d.key}" has min greater than max.`);
   }
-  const pk = new Set(props(s).map((p) => p.key));
+  for (const p of props(s))
+    if (p.operation === "push" && p.defaultValue === undefined)
+      warn(`«${p.key}» declara push y no tiene valor por defecto: el resultado parte de una lista vacía.`, `"${p.key}" declares push and has no default value: the result starts from an empty list.`);
+  const byKey = new Map(props(s).map((p) => [p.key, p]));
   s.overrides.forEach((o, i) => {
     for (const k in o.when) {
       const d = dims(s).find((x) => x.key === k);
-      if (!d) err(`Override ${i + 1}: when usa «${k}», que no es una dimensión.`, `Override ${i + 1}: when uses "${k}", which is not a dimension.`);
+      // Sin documento de dimensiones los when son libres: la selección se usa tal como llega.
+      if (!d) (toEntity(s).dimensions === undefined ? warn : err)(`Override ${i + 1}: when usa «${k}», que no es una dimensión.`, `Override ${i + 1}: when uses "${k}", which is not a dimension.`);
       else if (!(d.options ?? []).some((x) => x.value === o.when[k]))
         warn(
           `Override ${i + 1}: «${o.when[k]}» no está entre las opciones de «${k}». Es un valor extra válido, pero override.js lo descarta hasta que lo agregues a options.`,
           `Override ${i + 1}: "${o.when[k]}" is not one of the options of "${k}". It is a valid extra value, but override.js discards it until you add it to options.`,
         );
     }
-    for (const k in o.values) if (!pk.has(k)) err(`Override ${i + 1}: values usa «${k}», que no es una propiedad.`, `Override ${i + 1}: values uses "${k}", which is not a property.`);
+    for (const [k, v] of Object.entries(o.values)) {
+      const p = byKey.get(k);
+      if (!p) {
+        err(`Override ${i + 1}: values usa «${k}», que no es una propiedad.`, `Override ${i + 1}: values uses "${k}", which is not a property.`);
+        continue;
+      }
+      const from = jsonType(p.defaultValue), to = jsonType(v);
+      if (p.operation !== "push" && p.defaultValue !== undefined && from !== to && from !== "null" && to !== "null")
+        err(`Override ${i + 1}: «${k}» cambia de tipo, de ${from} a ${to}.`, `Override ${i + 1}: "${k}" changes type, from ${from} to ${to}.`);
+    }
   });
   return out;
 }

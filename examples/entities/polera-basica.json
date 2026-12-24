@@ -2,7 +2,7 @@
   "$schema": "../../schemas/entity.schema.json",
   "kind": "override/entity",
   "id": "polera-basica",
-  "behavior": "ropa",
+  "dimensions": "ropa",
   "defaults": {
     "titulo": "Polera básica blanca",
     "descripcion": "Algodón peinado, cuello redondo.",

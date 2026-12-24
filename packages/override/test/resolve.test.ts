@@ -1,4 +1,4 @@
-// Verifica que src/override.js produce los resultados documentados en el README.
+// Verifica que src/override.js produce los resultados de los ejemplos del repositorio.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readJSON } from "./helpers.js";
@@ -7,12 +7,12 @@ import { override } from "../src/override.ts";
 
 const resolve = (e: any, b: any, picked?: any) => override(e, b, picked).values;
 
-const ropa = readJSON("examples/behaviors/ropa.json");
-const hamburguesa = readJSON("examples/behaviors/hamburguesa.json");
+const ropa = readJSON("examples/dimensions/ropa.json");
+const hamburguesa = readJSON("examples/dimensions/hamburguesa.json");
 const polera = readJSON("examples/entities/polera-basica.json");
 const clasica = readJSON("examples/entities/hamburguesa-clasica.json");
 
-test("sin elección se usan los defaults del comportamiento", () => {
+test("sin elección se usan los default de las dimensiones", () => {
   const v = resolve(polera, ropa, {});
   assert.equal(v.precio, 9990);
   assert.equal(v.titulo, "Polera básica blanca");
@@ -44,23 +44,26 @@ test("override combina objetos clave a clave", () => {
   assert.deepEqual(v.ficha, { material: "100% algodón", gramaje: "180 g/m²", largo: "76 cm" });
 });
 
-test("multiplicar va antes de sumar y las sumas se acumulan", () => {
-  const v = resolve(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] });
-  assert.equal(v.precio, 12565);
-  assert.equal(v.calorias, 1395);
+test("push agrega los valores de todos los overrides que coinciden y la aplicación calcula", () => {
+  const v = resolve(clasica, hamburguesa, { tamano: ["doble"], extras: ["queso", "tocino"] });
+  assert.deepEqual(v.precio_extras, [0, 1290, 790]);
+  assert.deepEqual(v.calorias_extras, [0, 180, 110]);
   assert.equal(v.titulo, "Hamburguesa clásica doble");
+  const suma = (l: number[]) => l.reduce((a, b) => a + b, 0);
+  assert.equal(v.precio_base * v.factor_precio + suma(v.precio_extras), 12565);
+  assert.equal(v.calorias_base * v.factor_calorias + suma(v.calorias_extras), 1395);
 });
 
 test("una opción no disponible no coincide", () => {
-  assert.equal(resolve(clasica, hamburguesa, { extras: ["palta"] }).precio, 6990);
+  assert.deepEqual(resolve(clasica, hamburguesa, { extras: ["palta"] }).precio_extras, [0]);
 });
 
-test("la API entrega selección, personalización y disponibilidad", () => {
+test("la API entrega selección y disponibilidad", () => {
   const r = override(polera, ropa, { color: ["negro"], talla: ["S"], empaque: ["regalo"] });
   assert.equal(r.values.stock, 0);
   assert.equal(r.soldOut, true);
   assert.equal(r.complete, true);
-  assert.deepEqual(r.customization, { empaque: ["regalo"] });
+  assert.deepEqual(r.selection, { color: ["negro"], talla: ["S"], empaque: ["regalo"] });
 });
 
 test("la variación queda incompleta si faltan opciones y no es inválida", () => {
@@ -73,8 +76,15 @@ test("más opciones que max lanza error", () => {
   assert.throws(() => override(polera, ropa, { color: ["negro", "rojo"] }), RangeError);
 });
 
-test("la entidad debe apuntar al comportamiento recibido", () => {
-  assert.throws(() => override(polera, hamburguesa), /comportamiento/);
+test("si la entidad declara dimensions, el documento es obligatorio y debe ser el suyo", () => {
+  assert.throws(() => override(polera, hamburguesa), /usa el documento de dimensiones ropa, no hamburguesa/);
+  assert.throws(() => override(polera), /necesita el documento de dimensiones ropa/);
+  assert.throws(() => override(polera, null), /necesita el documento de dimensiones ropa/);
+});
+
+test("una entidad de la definición anterior se rechaza con una explicación", () => {
+  const { dimensions, ...e } = structuredClone(polera);
+  assert.throws(() => override({ ...e, behavior: "ropa" } as any), /«behavior», que ya no existe/);
 });
 
 test("no muta los documentos de entrada", () => {
@@ -114,12 +124,12 @@ test("OVERRIDE_TRACE apaga el trace (globalThis y process.env)", () => {
 
 test("dimensión locale: es-CL hace match con es y con es-CL", () => {
   const b: any = {
-    kind: "override/behavior", id: "i18n",
-    dimensions: [{ key: "idioma", behavior: "override", type: "locale", min: 1, max: 1, default: ["es"],
+    kind: "override/dimensions", id: "i18n",
+    dimensions: [{ key: "idioma", type: "locale", min: 1, max: 1, default: ["es"],
       options: [{ value: "es" }, { value: "en" }, { value: "pt-BR", available: false }] }],
   };
   const e: any = {
-    kind: "override/entity", id: "x", behavior: "i18n", defaults: { t: "?" },
+    kind: "override/entity", id: "x", dimensions: "i18n", defaults: { t: "?" },
     overrides: [
       { when: { idioma: "es" }, values: { t: "hola" } },
       { when: { idioma: "en" }, values: { t: "hi" } },
@@ -140,21 +150,21 @@ test("dimensión locale: es-CL hace match con es y con es-CL", () => {
 
 test("un type sin matcher lanza error", () => {
   const b: any = {
-    kind: "override/behavior", id: "m",
-    dimensions: [{ key: "sku", behavior: "override", type: "prefijo", min: 1, max: 1, options: [{ value: "POL" }] }],
+    kind: "override/dimensions", id: "m",
+    dimensions: [{ key: "sku", type: "prefijo", min: 1, max: 1, options: [{ value: "POL" }] }],
   };
-  const e: any = { kind: "override/entity", id: "x", behavior: "m", defaults: {} };
+  const e: any = { kind: "override/entity", id: "x", dimensions: "m", defaults: {} };
   assert.throws(() => override(e, b, { sku: ["POL"] }), /prefijo/);
 });
 
 test("type como función es un matcher propio", () => {
   const b: any = {
-    kind: "override/behavior", id: "m",
-    dimensions: [{ key: "sku", behavior: "override", min: 1, max: 1, options: [{ value: "POL" }],
+    kind: "override/dimensions", id: "m",
+    dimensions: [{ key: "sku", min: 1, max: 1, options: [{ value: "POL" }],
       type: (p: string, v: string) => v.startsWith(p) }],
   };
   const e: any = {
-    kind: "override/entity", id: "x", behavior: "m", defaults: { t: "?" },
+    kind: "override/entity", id: "x", dimensions: "m", defaults: { t: "?" },
     overrides: [{ when: { sku: "POL" }, values: { t: "polera" } }],
   };
   assert.equal(override(e, b, { sku: ["POL-NEG"] }).values.t, "polera");
@@ -187,8 +197,8 @@ test("matchers PlainDate y PlainDateTime", async () => {
     [">2026-12-18", "2026-12-18T23:00"], ["2026-12-18T10:30", "2026-12-18T10:31"],
     ["2026-12-18T10:30", "2026-12-18T10:30:00Z"], ["2026-12-18T25:00", "2026-12-18T10:00"], ["2026-12-18", "2026-12-18T24:00"],
   ]);
-  const b: any = { kind: "override/behavior", id: "f", dimensions: [{ key: "fecha", behavior: "override", type: "PlainDateTime", min: 1, max: 1, options: [{ value: "2026" }] }] };
-  const e: any = { kind: "override/entity", id: "x", behavior: "f", defaults: { t: "?" }, overrides: [{ when: { fecha: "2026-12" }, values: { t: "navidad" } }] };
+  const b: any = { kind: "override/dimensions", id: "f", dimensions: [{ key: "fecha", type: "PlainDateTime", min: 1, max: 1, options: [{ value: "2026" }] }] };
+  const e: any = { kind: "override/entity", id: "x", dimensions: "f", defaults: { t: "?" }, overrides: [{ when: { fecha: "2026-12" }, values: { t: "navidad" } }] };
   assert.equal(override(e, b, { fecha: ["2026-12-18T10:00:00"] }).values.t, "navidad");
 });
 
@@ -282,70 +292,86 @@ test("matcher PlainZoned: extrae la zona del value y la compara", async () => {
   for (const [p, v] of no) assert.equal(z(p, v), false, `${p} · ${v}`);
 });
 
-// Valores con tipo propio de la app y operaciones custom.
-const dinero = (value: number, currency = "CLP") => ({ $type: "currency", currency, value });
-const money: any = {
-  kind: "override/entity", id: "m", behavior: "mb",
-  defaults: { precio: dinero(50000) },
-  overrides: [
-    { when: { talla: "L" }, values: { precio: dinero(5000) } },
-    { when: { color: "rojo" }, values: { precio: 2 } },
-  ],
-};
-const mb: any = {
-  kind: "override/behavior", id: "mb",
-  dimensions: [
-    { key: "talla", behavior: "sum", min: 1, max: 1, options: [{ value: "L" }] },
-    { key: "color", behavior: "multiply", min: 0, max: 1, options: [{ value: "rojo" }] },
-  ],
-};
-test("objeto con sum y sin reducer: se combina como override, no se suma", () => {
-  const r = override(money, mb, { talla: ["L"] });
-  assert.deepEqual(r.values.precio, dinero(5000));
+const propiedad = (key: string, operation = "push") => ({ key, operation });
+const doc = (...dimensions: any[]): any => ({ kind: "override/dimensions", id: "d", dimensions });
+const extras = { key: "extras", label: "Extras", min: 0, max: 3, options: [{ value: "a" }, { value: "b" }, { value: "c" }] };
+const entidad = (defaults: any, overrides: any[] = []): any => ({ kind: "override/entity", id: "e", dimensions: "d", defaults, overrides });
+
+test("push: el resultado siempre es una lista", () => {
+  const D = doc(extras, propiedad("p"));
+  assert.deepEqual(resolve(entidad({ p: 0 }), D), { p: [0] });
+  assert.deepEqual(resolve(entidad({ p: [] }), D), { p: [] });
+  assert.deepEqual(resolve(entidad({ p: null }), D), { p: [null] });
+  assert.deepEqual(resolve(entidad({}), D), { p: [] });
 });
 
-test("behavior como función: reducer propio de la dimensión", () => {
-  const b: any = {
-    kind: "override/behavior", id: "mb",
-    dimensions: [{
-      key: "talla", min: 1, max: 1, options: [{ value: "L" }],
-      behavior: (a: any, b: any) => ({ ...a, value: a.value + b.value }),
-    }],
-  };
-  const e: any = {
-    kind: "override/entity", id: "m", behavior: "mb",
-    defaults: { precio: { currency: { currency: "CLP", value: 50000 } }.currency, titulo: "x" },
-    overrides: [{ when: { talla: "L" }, values: { precio: { value: 5000 } } }],
-  };
-  const r = override(e, b, { talla: ["L"] });
-  assert.deepEqual(r.values.precio, { currency: "CLP", value: 55000 });
-  assert.equal(r.trace.some((t) => t.step === "reducer"), true);
+test("push: una lista agrega sus elementos y un objeto se agrega entero", () => {
+  const D = doc(extras, propiedad("p"));
+  const e = entidad({ p: 0 }, [
+    { when: { extras: "a" }, values: { p: [1, 2] } },
+    { when: { extras: "b" }, values: { p: { monto: 3 } } },
+  ]);
+  assert.deepEqual(resolve(e, D, { extras: ["b", "a"] }).p, [0, 1, 2, { monto: 3 }]);
 });
 
-test("override.behaviors: se comportan como el nombre y se pueden componer", () => {
-  assert.equal(override.behaviors.sum(2, 3), 5);
-  assert.deepEqual(override.behaviors.override({ a: 1 }, { b: 2 }), { a: 1, b: 2 });
-  const b: any = {
-    kind: "override/behavior", id: "mb",
-    dimensions: [{ key: "talla", min: 1, max: 1, options: [{ value: "L" }], behavior: override.behaviors.sum }],
-  };
+test("push: agrega en el orden de la lista, y un override más específico no reemplaza al general", () => {
+  const talla = { key: "talla", label: "Talla", min: 0, max: 1, options: [{ value: "L" }] };
+  const e = entidad({ p: 0 }, [
+    { when: { extras: "a", talla: "L" }, values: { p: 1 } },
+    { when: { extras: "a" }, values: { p: 2 } },
+  ]);
+  assert.deepEqual(resolve(e, doc(extras, talla, propiedad("p")), { extras: ["a"], talla: ["L"] }).p, [0, 1, 2]);
+});
+
+test("operation override es lo mismo que no declarar la propiedad", () => {
+  const e = entidad({ p: 0 }, [{ when: { extras: "a" }, values: { p: 1 } }]);
+  assert.equal(resolve(e, doc(extras, propiedad("p", "override")), { extras: ["a"] }).p, 1);
+  assert.equal(resolve(e, doc(extras), { extras: ["a"] }).p, 1);
+});
+
+test("una dimensión de propiedad no se elige ni aparece en la selección", () => {
+  const r = override(entidad({ p: 0 }), doc(extras, propiedad("p")), { p: ["x"], otra: ["y"] });
+  assert.deepEqual(r.selection, { extras: [] });
+  assert.equal(r.complete, true);
+});
+
+test("sin dimensions, la selección se usa tal cual y todo se sobrescribe", () => {
   const e: any = {
-    kind: "override/entity", id: "m", behavior: "mb",
-    defaults: { precio: 10 }, overrides: [{ when: { talla: "L" }, values: { precio: 5 } }],
+    kind: "override/entity", id: "e", defaults: { p: 0 },
+    overrides: [{ when: { x: "a" }, values: { p: 1 } }, { when: { x: "b" }, values: { p: 2 } }],
   };
-  const r = override(e, b, { talla: ["L"] });
-  assert.equal(r.values.precio, 15);
-  assert.equal(r.trace.some((t) => t.step === "sum"), true);
-  // composición dentro de un reducer propio
-  b.dimensions[0].behavior = (a: any, x: any) => ({ ...a, value: override.behaviors.sum(a.value, x.value) });
-  e.defaults.precio = { value: 10 }; e.overrides[0].values.precio = { value: 5 };
-  assert.deepEqual(override(e, b, { talla: ["L"] }).values.precio, { value: 15 });
+  const r = override(e, undefined, { x: ["a", "b"], libre: ["z"] });
+  assert.equal(r.values.p, 2);
+  assert.deepEqual(r.selection, { x: ["a", "b"], libre: ["z"] });
+  assert.equal(r.complete, true);
+  assert.deepEqual(override(e).values, { p: 0 });
+});
+
+test("el trace muestra la conversión a lista y cada valor agregado", () => {
+  const e = entidad({ p: 0 }, [{ when: { extras: "a" }, values: { p: 5 } }]);
+  const { trace } = override(e, doc(extras, propiedad("p")), { extras: ["a"] });
+  assert.deepEqual(trace.map((t) => t.step), ["selection", "defaults", "list", "push"]);
+  assert.deepEqual(trace.at(-1), { step: "push", key: "p", when: { extras: "a" }, index: 0, operand: 5, from: [0], to: [0, 5] });
+});
+
+test("nombres como constructor o __proto__ son claves comunes", () => {
+  for (const k of ["__proto__", "constructor", "toString"]) {
+    const dim = { key: k, label: k, min: 0, max: 1, options: [{ value: "a" }] };
+    const e = JSON.parse(`{"kind":"override/entity","id":"e","dimensions":"d","defaults":{"${k}":1,"p":0},
+      "overrides":[{"when":{"${k}":"a"},"values":{"${k}":2,"p":9}}]}`);
+    assert.equal(resolve(e, doc(dim)).p, 0, k);
+    const r = override(e, doc(dim), JSON.parse(`{"${k}":["a"]}`));
+    assert.equal(Object.getOwnPropertyDescriptor(r.values, k)?.value, 2, k);
+    assert.equal(r.values.p, 9, k);
+    assert.equal(Object.getPrototypeOf(r.values), Object.prototype, k);
+    assert.deepEqual(Object.getOwnPropertyDescriptor(override(e, doc(propiedad(k))).values, k)?.value, [1], k);
+  }
 });
 
 test("override.matchers: son los matchers por nombre y sirven como type", () => {
   assert.equal(override.matchers.literal("a", "a"), true);
   assert.equal(override.matchers.locale("es", "es-CL"), true);
-  const b: any = { kind: "override/behavior", id: "lb", dimensions: [{ key: "idioma", behavior: "override", type: override.matchers.locale, min: 1, max: 1, options: [{ value: "es" }] }] };
-  const e: any = { kind: "override/entity", id: "l", behavior: "lb", defaults: { t: "hola" }, overrides: [{ when: { idioma: "es" }, values: { t: "ok" } }] };
+  const b: any = { kind: "override/dimensions", id: "lb", dimensions: [{ key: "idioma", type: override.matchers.locale, min: 1, max: 1, options: [{ value: "es" }] }] };
+  const e: any = { kind: "override/entity", id: "l", dimensions: "lb", defaults: { t: "hola" }, overrides: [{ when: { idioma: "es" }, values: { t: "ok" } }] };
   assert.equal(override(e, b, { idioma: ["es-CL"] }).values.t, "ok");
 });

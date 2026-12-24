@@ -1,33 +1,44 @@
-// Pestañas Behavior, Variaciones y JSON, perfiles, enlace copiado y vista móvil.
+// Pestañas Dimensiones, Variaciones y JSON, perfiles, enlace copiado y vista móvil.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { serve, launch, openEditor, tab, pick, behaviorDoc, entityDoc, withDocs } from "./helpers.mjs";
+import { serve, launch, openEditor, tab, pick, dimensionsDoc, entityDoc, withDocs } from "./helpers.mjs";
 
 let srv, b;
 before(async () => ((srv = await serve()), (b = await launch({ permissions: ["clipboard-read", "clipboard-write"] }))));
 after(async () => (await b.browser.close(), await srv.close()));
 
-test("Behavior: el resumen cuenta las variaciones y la clave se valida", async () => {
+test("Dimensiones: el resumen cuenta las variaciones y la clave se valida", async () => {
   await openEditor(b.page, srv.base);
-  assert.equal(await b.page.locator(".oe-big").textContent(), "768");
-  assert.match(await b.page.textContent(".oe-summary"), /2 × 3 × 16 × 8 = 768/);
+  assert.equal(await b.page.locator(".oe-big").textContent(), "512");
+  assert.match(await b.page.textContent(".oe-summary"), /2 × 2 × 16 × 8 = 512/);
   const key = b.page.locator(".oe-card").first().locator("input[type=text]").first();
   await key.fill("1 mala");
   await key.blur();
   assert.equal(await b.page.locator(".oe-card [role=alert]").count() > 0, true);
 });
 
-test("Behavior: agregar una dimensión actualiza el resumen y el JSON", async () => {
-  await openEditor(b.page, srv.base, withDocs(behaviorDoc(), entityDoc()));
+test("Dimensiones: agregar una dimensión actualiza el resumen y el JSON", async () => {
+  await openEditor(b.page, srv.base, withDocs(dimensionsDoc(), entityDoc()));
   assert.equal(await b.page.locator(".oe-big").textContent(), "3");
   await b.page.locator(".oe-card").first().locator(".oe-switch").click(); // title/price no son dimensiones: la primera tarjeta pasa a dimensión
   await tab(b.page, "json");
-  const behavior = JSON.parse(await b.page.locator(".oe-json pre").nth(1).textContent());
-  assert.equal(behavior.dimensions.length, 2);
+  const doc = JSON.parse(await b.page.locator(".oe-json pre").nth(1).textContent());
+  assert.deepEqual(doc.dimensions.map((d) => d.key), ["title", "size", "extra_price"]);
+});
+
+test("Dimensiones: cambiar la operación de una propiedad agrega o quita su dimensión", async () => {
+  await openEditor(b.page, srv.base, withDocs(dimensionsDoc(), entityDoc()));
+  const operation = (i) => b.page.locator(".oe-card").nth(i).locator("select").nth(1);
+  assert.equal(await operation(2).inputValue(), "push");
+  await operation(1).selectOption("push");
+  await operation(2).selectOption("override");
+  await tab(b.page, "json");
+  const doc = JSON.parse(await b.page.locator(".oe-json pre").nth(1).textContent());
+  assert.deepEqual(doc.dimensions.filter((d) => d.operation), [{ key: "price", operation: "push" }]);
 });
 
 test("Variaciones: filtros multi-selección, solo cambios y «Editar» lleva a Entrada", async () => {
-  await openEditor(b.page, srv.base, withDocs(behaviorDoc(), entityDoc()));
+  await openEditor(b.page, srv.base, withDocs(dimensionsDoc(), entityDoc()));
   await tab(b.page, "variations");
   assert.equal(await b.page.locator(".oe-table tbody tr").count(), 3);
   await b.page.locator(".oe-filter").getByRole("button", { name: "L", exact: true }).click();
@@ -50,8 +61,8 @@ test("JSON: muestra «Sin problemas», líneas y tamaño, y copia al portapapele
   assert.equal(copied.kind, "override/entity"); // el primer bloque es Entry JSON
 });
 
-test("JSON: un id de behavior inválido es un error", async () => {
-  await openEditor(b.page, srv.base, withDocs(behaviorDoc({ id: "1 mala" }), entityDoc()));
+test("JSON: un id de dimensiones inválido es un error", async () => {
+  await openEditor(b.page, srv.base, withDocs(dimensionsDoc({ id: "1 mala" }), entityDoc()));
   await tab(b.page, "json");
   assert.equal(await b.page.locator(".oe-errors").count(), 1);
 });
@@ -69,7 +80,7 @@ test("«Copiar enlace» arma una URL que reabre los mismos documentos", async ()
   await pick(b.page, "Doble");
   await b.page.getByRole("button", { name: /Copiar enlace/ }).click();
   const link = await b.page.evaluate(() => navigator.clipboard.readText());
-  assert.match(link, /\?behavior=.*&entry=/);
+  assert.match(link, /\?dimensions=.*&entry=/);
   await b.page.goto(link.replace(/^https?:\/\/[^/]+/, srv.base));
   await b.page.waitForSelector(".oe-tabs");
   assert.match(await b.page.textContent(".editor-source"), /Cargado desde la URL/);
@@ -79,14 +90,14 @@ test("«Copiar enlace» arma una URL que reabre los mismos documentos", async ()
 
 test("teclado: las flechas cambian de pestaña", async () => {
   await openEditor(b.page, srv.base);
-  await b.page.focus("#oe-t-behavior");
+  await b.page.focus("#oe-t-dimensions");
   await b.page.keyboard.press("ArrowRight");
   await b.page.waitForSelector("#oe-t-entry[aria-selected=true]");
 });
 
 test("inglés: la página /en/editor/ está traducida", async () => {
   await openEditor(b.page, srv.base, "/en/editor/");
-  assert.deepEqual(await b.page.$$eval(".oe-tabs [role=tab]", (a) => a.map((x) => x.textContent.replace(/^\d · /, ""))), ["Behavior", "Entry", "Output", "Variations", "JSON"]);
+  assert.deepEqual(await b.page.$$eval(".oe-tabs [role=tab]", (a) => a.map((x) => x.textContent.replace(/^\d · /, ""))), ["Dimensions", "Entry", "Output", "Variations", "JSON"]);
 });
 
 test("móvil: sin desborde horizontal y con selector sticky", async () => {

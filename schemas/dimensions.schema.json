@@ -1,19 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json",
-  "title": "override.json: documento de comportamiento",
-  "description": "Define las dimensiones de variación (qué se elige) y cómo cada elección afecta los valores de una entidad. Es reutilizable entre muchas entidades.",
+  "$id": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
+  "title": "override.json: documento de dimensiones",
+  "description": "Define qué se puede elegir (dimensiones con options) y qué propiedades agregan sus valores a una lista en vez de sobrescribirlos (dimensiones con operation). Es reutilizable entre muchas entidades.",
   "type": "object",
   "required": ["kind", "id", "dimensions"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
-    "kind": { "const": "override/behavior" },
+    "kind": { "const": "override/dimensions" },
     "id": {
       "$ref": "#/$defs/key",
-      "description": "Identificador del comportamiento. Las entidades lo referencian en su campo behavior."
+      "description": "Identificador del documento. Las entidades lo referencian en su campo dimensions."
     },
-    "label": { "type": "string", "description": "Nombre legible del comportamiento." },
+    "label": { "type": "string", "description": "Nombre legible del documento." },
     "description": { "type": "string" },
     "dimensions": {
       "type": "array",
@@ -24,15 +24,8 @@
   "$defs": {
     "key": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
-      "description": "Identificador sin espacios ni tildes: letras ASCII, dígitos y guiones."
-    },
-    "operation": {
-      "enum": ["override", "replace", "sum", "subtract", "multiply", "divide", "customize"],
-      "description": "override: sobrescribe (los objetos se combinan clave a clave, el resto se reemplaza). replace: reemplaza el valor completo. sum, subtract, multiply, divide: operan sobre valores numéricos. customize: no cambia valores, solo registra la elección como personalización."
-    },
-    "valueOperation": {
-      "enum": ["override", "replace", "sum", "subtract", "multiply", "divide"]
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Identificador sin espacios ni tildes: letras ASCII (mayúsculas y minúsculas), dígitos, guion y guion bajo."
     },
     "option": {
       "type": "object",
@@ -48,20 +41,18 @@
       }
     },
     "dimension": {
+      "description": "Con options es una dimensión de selección; con operation es una dimensión de propiedad. No puede tener ambas.",
+      "oneOf": [{ "$ref": "#/$defs/selectionDimension" }, { "$ref": "#/$defs/propertyDimension" }]
+    },
+    "selectionDimension": {
       "type": "object",
-      "required": ["key", "label", "behavior", "min", "max", "options"],
+      "description": "Algo que se elige. Los formularios generan un campo solo para estas dimensiones.",
+      "required": ["key", "label", "min", "max", "options"],
       "additionalProperties": false,
       "properties": {
         "key": { "$ref": "#/$defs/key", "description": "Clave única de la dimensión (talla, color, extras)." },
         "label": { "type": "string" },
         "description": { "type": "string" },
-        "behavior": { "$ref": "#/$defs/operation" },
-        "operations": {
-          "type": "object",
-          "description": "Operación por clave de valor que reemplaza a behavior para esa clave. Ej.: en una dimensión sum, { \"imagen\": \"replace\" }.",
-          "propertyNames": { "$ref": "#/$defs/key" },
-          "additionalProperties": { "$ref": "#/$defs/valueOperation" }
-        },
         "min": { "type": "integer", "minimum": 0, "description": "Mínimo de opciones a elegir. 0 = opcional." },
         "max": { "type": "integer", "minimum": 1, "description": "Máximo de opciones. 1 = una sola." },
         "default": {
@@ -75,13 +66,22 @@
           "minItems": 1,
           "items": { "$ref": "#/$defs/option" }
         }
-      },
-      "allOf": [
-        {
-          "if": { "properties": { "behavior": { "const": "customize" } } },
-          "then": { "properties": { "operations": false } }
+      }
+    },
+    "propertyDimension": {
+      "type": "object",
+      "description": "No se elige: declara cómo se combinan los valores de la propiedad que se llama igual que key.",
+      "required": ["key", "operation"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/key", "description": "Nombre de la propiedad en defaults y values." },
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "operation": {
+          "enum": ["override", "push"],
+          "description": "override: sobrescribe, igual que una propiedad sin declarar. push: agrega cada valor a una lista que parte con el valor de defaults."
         }
-      ]
+      }
     }
   }
 }

@@ -1,14 +1,14 @@
-// Página del editor: monta OverrideEditor y carga el behavior y la entrada desde los query params.
+// Página del editor: monta OverrideEditor y carga las dimensiones y la entrada desde los query params.
 //
-//   ?behavior=<json | url>   documento de comportamiento (kind: override/behavior)
+//   ?dimensions=<json | url> documento de dimensiones (kind: override/dimensions)
 //   ?entry=<json | url>      documento de entidad (kind: override/entity); alias: ?entity=
 //   ?profile=<id>            perfil de ejemplo (hamburguesa, polera, poleron, vacio)
 //
 // Un valor que empieza con «{» se lee como JSON; cualquier otro se descarga como URL o ruta
-// relativa a la página (por ejemplo ../../examples/behaviors/ropa.json).
+// relativa a la página (por ejemplo ../../examples/dimensions/ropa.json).
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { Behavior, Entity } from "../../../packages/override/src/override.ts";
+import type { Dimensions, Entity } from "../../../packages/override/src/override.ts";
 import { OverrideEditor, type Documents, type Profile } from "./OverrideEditor.tsx";
 
 const lang: "es" | "en" = document.documentElement.lang === "en" ? "en" : "es";
@@ -40,14 +40,14 @@ function checkKind(doc: unknown, kind: string, name: string) {
     throw new Error(t(`«${name}» debe ser un documento con kind: ${kind}.`, `"${name}" must be a document with kind: ${kind}.`));
 }
 
-const fromExamples = (behavior: string, entity: string) => async (): Promise<Documents> => ({
-  behavior: (await fetchJson(new URL(`behaviors/${behavior}.json`, examples).href)) as Behavior,
+const fromExamples = (dimensions: string, entity: string) => async (): Promise<Documents> => ({
+  dimensions: (await fetchJson(new URL(`dimensions/${dimensions}.json`, examples).href)) as Dimensions,
   entity: (await fetchJson(new URL(`entities/${entity}.json`, examples).href)) as Entity,
 });
 
 const empty = (): Documents => ({
-  behavior: { kind: "override/behavior", id: "nuevo", label: t("Nuevo", "New"), dimensions: [] } as Behavior,
-  entity: { kind: "override/entity", id: "nuevo-1", behavior: "nuevo", defaults: {}, overrides: [] } as Entity,
+  dimensions: { kind: "override/dimensions", id: "nuevo", label: t("Nuevo", "New"), dimensions: [] },
+  entity: { kind: "override/entity", id: "nuevo-1", dimensions: "nuevo", defaults: {}, overrides: [] },
 });
 
 const PROFILES: Profile[] = [
@@ -58,15 +58,15 @@ const PROFILES: Profile[] = [
 ];
 
 /** Arma un enlace a esta página con los documentos en los query params. */
-function linkFor(docs: { behavior: Behavior; entity: Entity }) {
+function linkFor(docs: { dimensions: Dimensions; entity: Entity }) {
   const url = new URL(location.pathname, location.origin);
-  url.searchParams.set("behavior", JSON.stringify(docs.behavior));
+  url.searchParams.set("dimensions", JSON.stringify(docs.dimensions));
   url.searchParams.set("entry", JSON.stringify(docs.entity));
   return url.href;
 }
 
 function Page({ initial, profile, source, error }: { initial: Documents; profile?: string; source: string | null; error: string | null }) {
-  const [docs, setDocs] = useState<{ behavior: Behavior; entity: Entity } | null>(null);
+  const [docs, setDocs] = useState<{ dimensions: Dimensions; entity: Entity } | null>(null);
   const [msg, setMsg] = useState("");
   const copy = async () => {
     if (!docs) return;
@@ -105,15 +105,21 @@ async function start() {
   let source: string | null = null;
   let error: string | null = null;
   try {
-    const behavior = await readParam("behavior");
+    const old = t(
+      "ya no existe: usa un documento override/dimensions en «dimensions» y nómbralo en la entrada con «dimensions».",
+      'no longer exists: use an override/dimensions document in "dimensions" and name it in the entry with "dimensions".',
+    );
+    if (params.has("behavior")) throw new Error(`«behavior» ${old}`);
+    const dimensions = await readParam("dimensions");
     const entity = await readParam("entry", "entity");
-    checkKind(behavior, "override/behavior", "behavior");
+    checkKind(dimensions, "override/dimensions", "dimensions");
     checkKind(entity, "override/entity", "entry");
-    if (behavior !== undefined || entity !== undefined) {
-      initial = { behavior: (behavior as Behavior) ?? null, entity: (entity as Entity) ?? null };
+    if (entity && "behavior" in (entity as object)) throw new Error(`entry: «behavior» ${old}`);
+    if (dimensions !== undefined || entity !== undefined) {
+      initial = { dimensions: (dimensions as Dimensions) ?? null, entity: (entity as Entity) ?? null };
       source = t(
-        `Cargado desde la URL: ${[behavior !== undefined && "behavior", entity !== undefined && "entry"].filter(Boolean).join(" y ")}.`,
-        `Loaded from the URL: ${[behavior !== undefined && "behavior", entity !== undefined && "entry"].filter(Boolean).join(" and ")}.`,
+        `Cargado desde la URL: ${[dimensions !== undefined && "dimensions", entity !== undefined && "entry"].filter(Boolean).join(" y ")}.`,
+        `Loaded from the URL: ${[dimensions !== undefined && "dimensions", entity !== undefined && "entry"].filter(Boolean).join(" and ")}.`,
       );
     }
   } catch (e) {

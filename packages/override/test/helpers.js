@@ -10,21 +10,24 @@ export const listJSON = (dir) =>
     .map((f) => join(dir, f));
 
 const ajv = new Ajv2020({ allErrors: true, strict: true });
-export const validateBehavior = ajv.compile(readJSON("schemas/behavior.schema.json"));
+export const validateDimensions = ajv.compile(readJSON("schemas/dimensions.schema.json"));
 export const validateEntity = ajv.compile(readJSON("schemas/entity.schema.json"));
 
-const ARITHMETIC = new Set(["sum", "subtract", "multiply", "divide"]);
+const jsonType = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
+const isSelection = (d) => d.options !== undefined;
+const pushKeys = (doc) => new Set((doc?.dimensions ?? []).filter((d) => d.operation === "push").map((d) => d.key));
 
 /**
  * Reglas del formato que JSON Schema no puede expresar (relaciones entre
  * campos y entre documentos). Devuelve la lista de errores encontrados.
  */
-export function behaviorRules(b) {
+export function dimensionsRules(doc) {
   const errors = [];
   const keys = new Set();
-  for (const d of b.dimensions) {
+  for (const d of doc.dimensions) {
     if (keys.has(d.key)) errors.push(`dimensión repetida: ${d.key}`);
     keys.add(d.key);
+    if (!isSelection(d)) continue;
     const values = new Set();
     for (const o of d.options) {
       if (values.has(o.value)) errors.push(`${d.key}: opción repetida ${o.value}`);
@@ -42,31 +45,25 @@ export function behaviorRules(b) {
   return errors;
 }
 
-export function entityRules(e, behaviors) {
+export function entityRules(e, documents) {
   const errors = [];
-  const b = behaviors.find((x) => x.id === e.behavior);
-  if (!b) return [`comportamiento inexistente: ${e.behavior}`];
+  const doc = documents.find((x) => x.id === e.dimensions);
+  if (e.dimensions !== undefined && !doc) return [`documento de dimensiones inexistente: ${e.dimensions}`];
+  const push = pushKeys(doc);
+  for (const k of push) if (!(k in e.defaults)) errors.push(`${k} declara push y no existe en defaults`);
   (e.overrides ?? []).forEach((o, i) => {
-    const arithmetic = new Map();
-    for (const [dk, dv] of Object.entries(o.when)) {
-      const d = b.dimensions.find((x) => x.key === dk);
-      if (!d) { errors.push(`overrides[${i}]: dimensión inexistente ${dk}`); continue; }
-      if (d.behavior === "customize") errors.push(`overrides[${i}]: ${dk} es customize y no puede ir en when`);
-      if (!d.options.some((x) => x.value === dv)) errors.push(`overrides[${i}]: opción inexistente ${dk}=${dv}`);
-      for (const k of Object.keys(o.values)) {
-        const op = d.operations?.[k] ?? d.behavior;
-        if (!ARITHMETIC.has(op)) continue;
-        if (typeof e.defaults[k] !== "number") continue;
-        if (arithmetic.has(k) && arithmetic.get(k) !== op) {
-          errors.push(`overrides[${i}]: operaciones aritméticas distintas para ${k}`);
-        }
-        arithmetic.set(k, op);
-      }
+    for (const [dk, dv] of doc ? Object.entries(o.when) : []) {
+      const d = doc.dimensions.find((x) => x.key === dk);
+      if (!d) errors.push(`overrides[${i}]: dimensión inexistente ${dk}`);
+      else if (!isSelection(d)) errors.push(`overrides[${i}]: ${dk} es una dimensión de propiedad y no puede ir en when`);
+      else if (!d.options.some((x) => x.value === dv)) errors.push(`overrides[${i}]: opción inexistente ${dk}=${dv}`);
     }
     for (const [k, v] of Object.entries(o.values)) {
-      if (!(k in e.defaults)) errors.push(`overrides[${i}]: clave ${k} no existe en defaults`);
-      if (arithmetic.has(k) && typeof v !== "number") errors.push(`overrides[${i}]: ${k} debe ser numérico`);
-      if (arithmetic.get(k) === "divide" && v === 0) errors.push(`overrides[${i}]: división por cero en ${k}`);
+      if (!(k in e.defaults)) { errors.push(`overrides[${i}]: clave ${k} no existe en defaults`); continue; }
+      const [from, to] = [jsonType(e.defaults[k]), jsonType(v)];
+      if (!push.has(k) && from !== to && from !== "null" && to !== "null") {
+        errors.push(`overrides[${i}]: ${k} cambia de tipo ${from} a ${to}`);
+      }
     }
   });
   return errors;

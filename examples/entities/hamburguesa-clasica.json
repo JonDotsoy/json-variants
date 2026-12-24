@@ -2,19 +2,25 @@
   "$schema": "../../schemas/entity.schema.json",
   "kind": "override/entity",
   "id": "hamburguesa-clasica",
-  "behavior": "hamburguesa",
+  "dimensions": "hamburguesa",
   "defaults": {
     "titulo": "Hamburguesa clásica",
     "descripcion": "Carne 180 g, pan brioche, tomate, lechuga y cebolla.",
-    "precio": 6990,
-    "calorias": 650,
+    "precio_base": 6990,
+    "factor_precio": 1,
+    "precio_extras": 0,
+    "iva": 0.19,
+    "calorias_base": 650,
+    "factor_calorias": 1,
+    "calorias_extras": 0,
     "sku": "BUR-CLA"
   },
   "overrides": [
-    { "when": { "tamano": "doble" }, "values": { "titulo": "Hamburguesa clásica doble", "precio": 1.5, "calorias": 1.7 } },
-    { "when": { "extras": "tocino" }, "values": { "precio": 1290, "calorias": 180 } },
-    { "when": { "extras": "queso" }, "values": { "precio": 790, "calorias": 110 } },
-    { "when": { "extras": "huevo" }, "values": { "precio": 690, "calorias": 90 } },
-    { "when": { "extras": "palta" }, "values": { "precio": 990, "calorias": 90 } }
+    { "when": { "tamano": "doble" }, "values": { "titulo": "Hamburguesa clásica doble", "factor_precio": 1.5, "factor_calorias": 1.7 } },
+    { "when": { "country": "ar" }, "values": { "iva": 0.21 } },
+    { "when": { "extras": "tocino" }, "values": { "precio_extras": 1290, "calorias_extras": 180 } },
+    { "when": { "extras": "queso" }, "values": { "precio_extras": 790, "calorias_extras": 110 } },
+    { "when": { "extras": "huevo" }, "values": { "precio_extras": 690, "calorias_extras": 90 } },
+    { "when": { "extras": "palta" }, "values": { "precio_extras": 990, "calorias_extras": 90 } }
   ]
 }

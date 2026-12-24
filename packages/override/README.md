@@ -1,6 +1,6 @@
 # override.js
 
-Implementación de referencia del formato [override.json](https://jondotsoy.github.io/override/): resuelve una entidad con variaciones (talla, color, extras, idioma…) a partir de dos documentos JSON, un comportamiento y una entidad.
+Implementación de referencia del formato [override.json](https://jondotsoy.github.io/override/): resuelve una entidad con variaciones (talla, color, extras, idioma…) a partir de dos documentos JSON: las dimensiones que se eligen y la entidad.
 
 - Sitio y demo en vivo: <https://jondotsoy.github.io/override/>
 - Estándar normativo (v1): <https://jondotsoy.github.io/override/v1/>
@@ -14,22 +14,22 @@ npm install override.js
 
 ## Uso
 
-Un **comportamiento** define las dimensiones y cómo afecta cada una a los valores. Una **entidad** guarda los valores por defecto y los overrides (`when` → `values`).
+Un documento de **dimensiones** define qué se puede elegir. Una **entidad** guarda los valores por defecto y los overrides (`when` → `values`).
 
 ```js
 import { override } from "override.js";
 
-const behavior = {
-  kind: "override/behavior",
+const dimensions = {
+  kind: "override/dimensions",
   id: "ropa",
   dimensions: [
     {
       key: "talla",
-      behavior: "override",
+      label: "Talla",
       min: 1,
       max: 1,
       default: ["M"],
-      options: [{ value: "M" }, { value: "XL" }],
+      options: [{ value: "M", label: "M" }, { value: "XL", label: "XL" }],
     },
   ],
 };
@@ -37,31 +37,70 @@ const behavior = {
 const entity = {
   kind: "override/entity",
   id: "polera-basica",
-  behavior: "ropa",
+  dimensions: "ropa",
   defaults: { precio: 9990, stock: 12 },
   overrides: [{ when: { talla: "XL" }, values: { precio: 10990, stock: 0 } }],
 };
 
-const result = override(entity, behavior, { talla: ["XL"] });
+const result = override(entity, dimensions, { talla: ["XL"] });
 
 result.values; // { precio: 10990, stock: 0 }
 result.soldOut; // true
 ```
 
-## `override(entity, behavior, picked?)`
+### Acumular valores con `push`
 
-```ts
-function override(entity: Entity, behavior: Behavior, picked?: Selection): OverrideResult;
+Un override **sobrescribe**. Para que varias opciones elegidas aporten cada una su valor, declara la propiedad con `operation: "push"`: los valores se agregan a una lista, y tu aplicación hace el cálculo.
+
+```js
+const dimensions = {
+  kind: "override/dimensions",
+  id: "hamburguesa",
+  dimensions: [
+    {
+      key: "extras",
+      label: "Extras",
+      min: 0,
+      max: 2,
+      options: [{ value: "tocino", label: "Tocino" }, { value: "queso", label: "Queso" }],
+    },
+    { key: "precio_extras", operation: "push" },
+  ],
+};
+
+const entity = {
+  kind: "override/entity",
+  id: "clasica",
+  dimensions: "hamburguesa",
+  defaults: { precio_base: 6990, precio_extras: 0 },
+  overrides: [
+    { when: { extras: "tocino" }, values: { precio_extras: 1290 } },
+    { when: { extras: "queso" }, values: { precio_extras: 790 } },
+  ],
+};
+
+const { values } = override(entity, dimensions, { extras: ["tocino", "queso"] });
+values; // { precio_base: 6990, precio_extras: [0, 1290, 790] }
+
+values.precio_base + values.precio_extras.reduce((a, b) => a + b, 0); // 9070
 ```
 
-Resuelve una variación: aplica los pasos 1 a 6 del [algoritmo de resolución](https://jondotsoy.github.io/override/v1/). No muta `entity` ni `behavior`.
+Una propiedad con `push` siempre es una lista en el resultado, también si no se elige nada (`[0]`). Si un valor ya es una lista, se agregan sus elementos.
+
+## `override(entity, dimensions?, picked?)`
+
+```ts
+function override(entity: Entity, dimensions?: Dimensions | null, picked?: Selection): OverrideResult;
+```
+
+Resuelve una variación: aplica el [algoritmo de resolución](https://jondotsoy.github.io/override/v1/#resolucion) del estándar. No muta `entity` ni `dimensions`.
 
 **Parámetros**
 
 | Nombre | Tipo | Descripción |
 | --- | --- | --- |
 | `entity` | `Entity` | Documento `override/entity`. |
-| `behavior` | `Behavior` | Documento `override/behavior`. Su `id` debe ser el `behavior` de la entidad. |
+| `dimensions` | `Dimensions` | Documento `override/dimensions`. Obligatorio si la entidad declara `dimensions`, y su `id` debe ser ese. Si la entidad no lo declara, pasa `undefined` o `null`: la selección se usa tal cual y todo se sobrescribe. |
 | `picked` | `Record<string, string[]>` | Opciones elegidas por clave de dimensión. Opcional. Las dimensiones que no aparecen usan su `default`. |
 
 Las opciones que no existen o tienen `available: false` se descartan, y las repetidas se cuentan una vez.
@@ -71,12 +110,11 @@ Las opciones que no existen o tienen `available: false` se descartan, y las repe
 | Campo | Tipo | Descripción |
 | --- | --- | --- |
 | `values` | `Record<string, any>` | La variación resuelta: `defaults` más los overrides que coinciden. |
-| `selection` | `Record<string, string[]>` | Selección final por dimensión, ya completada con defaults y depurada. |
-| `customization` | `Record<string, string[]>` | Opciones elegidas en dimensiones `customize`, por dimensión. Nunca afectan a `values`. |
+| `selection` | `Record<string, string[]>` | Selección final por dimensión, ya completada con defaults y depurada. Incluye lo elegido que ningún override usa, como «sin tomate». |
 | `complete` | `boolean` | `false` si alguna dimensión quedó con menos opciones que su `min`. |
 | `incomplete` | `string[]` | Claves de las dimensiones incompletas. Una variación incompleta se puede mostrar, pero no pedir. |
 | `soldOut` | `boolean` | `true` si existe `values.stock` numérico y es 0 o menos. |
-| `trace` | `TraceStep[]` | Pasos de la resolución, en orden: `selection` (de dónde salió cada elección y qué se descartó), `defaults`, un paso por cada override aplicado (`override`, `replace`, `sum`, `subtract`, `multiply`, `divide` o `reducer`, con su `when`, su `index` y el valor `from` → `to`) y `customization`. |
+| `trace` | `TraceStep[]` | Pasos de la resolución, en orden: `selection` (de dónde salió cada elección y qué se descartó), `defaults`, `list` (las propiedades con `push` que pasan a lista) y un paso por cada valor aplicado (`override` o `push`, con su `when`, su `index` y el valor `from` → `to`). |
 
 El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) define `OVERRIDE_TRACE=0` (también `false`, `off` o `no`) como variable de ambiente, o en el navegador `globalThis.OVERRIDE_TRACE = false` antes de llamar a `override()`.
 
@@ -85,12 +123,15 @@ El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) defin
 | Error | Cuándo |
 | --- | --- |
 | `RangeError` | Se eligen más opciones que el `max` de una dimensión. |
-| `Error` | `entity.behavior` no coincide con `behavior.id`. |
+| `Error` | La entidad declara `dimensions` y falta el documento o su `id` es otro. |
+| `Error` | La entidad usa `behavior`, de la definición anterior. |
+
+override.js no valida los documentos: para eso están los [JSON Schema](https://github.com/JonDotsoy/override/tree/develop/schemas).
 
 **Ejemplos**
 
 ```ts
-// Sin elección: se usan los defaults del comportamiento (blanco, M).
+// Sin elección: se usan los default de las dimensiones (blanco, M).
 override(polera, ropa).values.precio; // 9990
 
 // Varias claves se deciden por separado: gana el override con más condiciones.
@@ -101,38 +142,26 @@ const r = override(polera, ropa, { talla: ["XXL"] });
 r.complete; // false
 r.incomplete; // ["talla"]
 
-// Personalización: se entrega aparte y no cambia los valores.
-override(polera, ropa, { empaque: ["regalo"] }).customization; // { empaque: ["regalo"] }
+// Una elección que ningún override usa viaja en la selección y no cambia los valores.
+override(polera, ropa, { empaque: ["regalo"] }).selection.empaque; // ["regalo"]
 
-// Aritmética: multiplicar antes de sumar, y las sumas se acumulan.
-override(clasica, hamburguesa, { tamano: ["doble"], extras: ["tocino", "queso"] }).values.precio; // 12565
+// Con push, los valores de todos los overrides que coinciden se agregan en orden.
+override(clasica, hamburguesa, { extras: ["tocino", "queso"] }).values.precio_extras; // [0, 1290, 790]
 ```
 
-## Valores y operaciones propias
+## Migrar desde 0.1.x
 
-> Esto **no es parte del estándar**: es una extensión exclusiva de override.js.
+La definición de v1 cambió: un override solo sobrescribe, y los cálculos pasan a la aplicación.
 
-Las operaciones por nombre (`sum`, `subtract`, `multiply`, `divide`) solo operan números. Para operar valores propios de la app, por ejemplo un objeto `{ "$type": "currency", "currency": "CLP", "value": 50000 }`, `dimensions[].behavior` (y `operations[clave]`) puede ser un **reducer**: una función `(current, operand, { key, when }) => nuevo`. Como las funciones no existen en JSON, solo se usa desde código.
-
-```ts
-const dinero = (value: number) => ({ $type: "currency", currency: "CLP", value });
-
-const behavior = {
-  kind: "override/behavior",
-  id: "ropa",
-  dimensions: [{
-    key: "talla", min: 1, max: 1, options: [{ value: "L" }],
-    behavior: (a, b) => ({ ...a, value: a.value + b.value }),
-  }],
-};
-// defaults.precio = dinero(50000); override talla L: precio = dinero(5000)
-override(entity, behavior, { talla: ["L"] }).values.precio; // { $type: "currency", currency: "CLP", value: 55000 }
-```
-
-- Los reducers corren después de las operaciones estándar, en el orden de la lista de overrides. Si coinciden varias dimensiones y una tiene reducer, manda sobre las operaciones estándar de las otras.
-- El trace los registra como un paso `reducer`.
-- `override.behaviors.<nombre>` expone las operaciones estándar como reducers (`override`, `replace`, `sum`, `subtract`, `multiply`, `divide`). Usadas como `behavior` se tratan igual que su nombre, y se pueden componer dentro de un reducer propio: `(a, b) => ({ ...a, value: override.behaviors.sum(a.value, b.value) })`.
-- `override.matchers.<nombre>` expone los matchers incluidos (`literal`, `locale`, …); también sirven como `type` de una dimensión.
+| Antes | Ahora |
+| --- | --- |
+| `kind: "override/behavior"` | `kind: "override/dimensions"` |
+| `behavior: "ropa"` en la entidad | `dimensions: "ropa"` |
+| `behavior: "override"` o `"replace"` en una dimensión | Se quita: es lo que ocurre siempre. Dos objetos se combinan clave a clave, también donde antes usabas `"replace"`. |
+| `behavior: "sum"` | Una propiedad aparte, por ejemplo `precio_extras`, con `{ "key": "precio_extras", "operation": "push" }` en las dimensiones. La aplicación suma la lista. |
+| `behavior: "multiply"` | Una propiedad aparte, por ejemplo `factor_precio`, que se sobrescribe. La aplicación multiplica. |
+| `behavior: "customize"` y `result.customization` | La dimensión sin nada más. Lo elegido está en `result.selection`. |
+| Reducers y `override.behaviors` | Una función de la aplicación sobre `result.values`. |
 
 ## Matchers: el `type` de una dimensión
 
@@ -161,14 +190,14 @@ Todos los matchers incluidos aceptan lógica en el pattern: `||` es OR y un espa
 ```ts
 // una dimensión con un matcher propio
 const prefijo = (pattern: string, value: string) => value.startsWith(pattern);
-override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });
+override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });
 ```
 
-Los matchers viven en `src/matchers.ts`. Los de fecha y hora usan [Temporal](https://tc39.es/proposal-temporal/) a través de `temporal-polyfill`, y `semver` el paquete del mismo nombre. El JSON Schema del formato no declara `type` en las dimensiones, así que un documento que lo use no valida contra `schemas/behavior.schema.json`.
+Los matchers viven en `src/matchers.ts`. Los de fecha y hora usan [Temporal](https://tc39.es/proposal-temporal/) a través de `temporal-polyfill`, y `semver` el paquete del mismo nombre. El JSON Schema del formato no declara `type` en las dimensiones, así que un documento que lo use no valida contra `schemas/dimensions.schema.json`. También se pueden usar directo, como `override.matchers.locale("es", "es-CL")`, o como `type` de una dimensión.
 
 ## Tipos exportados
 
-Tipos: `Entity`, `Behavior`, `Dimension`, `Option`, `OverrideRule`, `Operation`, `ArithmeticOperation`, `Selection`, `OverrideResult`, `TraceStep`, `Reducer`, `ReducerContext` y `Matcher`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. También `behaviors` (las operaciones estándar como reducers, también disponibles como `override.behaviors`). `override` también se exporta por defecto.
+Tipos: `Entity`, `Dimensions`, `Dimension`, `SelectionDimension`, `PropertyDimension`, `Option`, `OverrideRule`, `Operation`, `Selection`, `OverrideResult`, `TraceStep` y `Matcher`. Además, los matchers: `literal`, `locale`, `PlainDate`, `PlainDateTime`, `ZonedDateTime`, `PlainYearMonth`, `PlainMonthDay`, `PlainTime`, `PlainZoned`, `semver`, `defaultMatchers`, `matcherFor` y `withLogic`. `override` también se exporta por defecto.
 
 ## Con bun
 

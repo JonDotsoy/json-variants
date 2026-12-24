@@ -62,8 +62,8 @@ test("lógica: bordes", () => {
 
 test("un matcher propio recibe el pattern tal cual", () => {
   const seen: string[] = [];
-  const b: any = { kind: "override/behavior", id: "x", dimensions: [{ key: "k", behavior: "override", min: 1, max: 1, options: [{ value: "a || b c" }], type: (p: string, v: string) => (seen.push(p), p === v) }] };
-  const e: any = { kind: "override/entity", id: "e", behavior: "x", defaults: {} };
+  const b: any = { kind: "override/dimensions", id: "x", dimensions: [{ key: "k", min: 1, max: 1, options: [{ value: "a || b c" }], type: (p: string, v: string) => (seen.push(p), p === v) }] };
+  const e: any = { kind: "override/entity", id: "e", dimensions: "x", defaults: {} };
   override(e, b, { k: ["a || b c"] });
   assert.ok(seen.length > 0 && seen.every((p) => p === "a || b c"));
   const withLogic = m.withLogic((p, v) => p === v);
@@ -71,18 +71,18 @@ test("un matcher propio recibe el pattern tal cual", () => {
 });
 
 test("override(): option y when con OR y AND, con picked en varios formatos", () => {
-  const behavior: any = {
-    kind: "override/behavior", id: "f",
-    dimensions: [{ key: "d", behavior: "override", type: "PlainDate", min: 1, max: 1, options: [{ value: "2026 || 2027" }] }],
+  const doc: any = {
+    kind: "override/dimensions", id: "f",
+    dimensions: [{ key: "d", type: "PlainDate", min: 1, max: 1, options: [{ value: "2026 || 2027" }] }],
   };
   const entity: any = {
-    kind: "override/entity", id: "e", behavior: "f", defaults: { t: "defecto" },
+    kind: "override/entity", id: "e", dimensions: "f", defaults: { t: "defecto" },
     overrides: [
       { when: { d: "2026-12-24 || 2026-12-31" }, values: { t: "fiesta" } },
       { when: { d: ">=2026-07-01 <=2026-07-15" }, values: { t: "vacaciones" } },
     ],
   };
-  const run = (d: string) => override(entity, behavior, { d: [d] });
+  const run = (d: string) => override(entity, doc, { d: [d] });
   for (const d of ["2026-12-24", "2026-12-31T20:00:00", "2026-12-31 20:00-03:00[America/Santiago]"]) {
     const r = run(d);
     assert.equal(r.complete, true, d);
@@ -93,8 +93,8 @@ test("override(): option y when con OR y AND, con picked en varios formatos", ()
   assert.equal(run("2026-12-25").values.t, "defecto");
   assert.equal(run("2028-01-01").complete, false, "fuera de las opciones");
 
-  const loc: any = { kind: "override/behavior", id: "l", dimensions: [{ key: "i", behavior: "override", type: "locale", min: 1, max: 1, options: [{ value: "es || en" }] }] };
-  const ent: any = { kind: "override/entity", id: "e", behavior: "l", defaults: { t: "?" }, overrides: [{ when: { i: "es-MX || es-CL" }, values: { t: "latam" } }] };
+  const loc: any = { kind: "override/dimensions", id: "l", dimensions: [{ key: "i", type: "locale", min: 1, max: 1, options: [{ value: "es || en" }] }] };
+  const ent: any = { kind: "override/entity", id: "e", dimensions: "l", defaults: { t: "?" }, overrides: [{ when: { i: "es-MX || es-CL" }, values: { t: "latam" } }] };
   assert.equal(override(ent, loc, { i: ["es-CL"] }).values.t, "latam");
   assert.equal(override(ent, loc, { i: ["es-ES"] }).values.t, "?");
 });

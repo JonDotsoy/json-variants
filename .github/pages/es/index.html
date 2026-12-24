@@ -29,7 +29,7 @@
         <a href="#inicio">Introducción</a>
         <a href="#reglas-claras">Reglas claras</a>
         <a href="#conceptos">Conceptos</a>
-        <a href="#comportamiento">Documento de comportamiento</a>
+        <a href="#comportamiento">Documento de dimensiones</a>
         <a href="#operaciones">Operaciones</a>
         <a href="#entidad">Documento de entidad</a>
         <a href="#resolucion">Cómo se resuelve una variación</a>
@@ -60,7 +60,7 @@
         <p class="eyebrow">Especificación</p>
         <h1>override.json</h1>
         <p class="lead"><strong>override.json es un formato.</strong> Define cómo describir, sobre objetos JSON, una entidad y todas sus variaciones: una polera con colores y tallas, una hamburguesa con tamaños y extras, un artículo en varios idiomas.</p>
-        <p>En vez de guardar una fila por cada variante, guardas <strong>una entidad</strong> con sus valores por defecto y unas reglas que dicen qué cambia en cada variación. La lógica de cómo se combinan esas variaciones vive aparte, en un documento reutilizable.</p>
+        <p>En vez de guardar una fila por cada variante, guardas <strong>una entidad</strong> con sus valores por defecto y unas reglas que dicen qué cambia en cada variación. Lo que se puede elegir se define aparte, en un documento reutilizable.</p>
         <div class="hero-actions">
           <a class="button primary" href="editor/">Abrir el editor</a>
           <a class="button" href="https://www.npmjs.com/package/override.js">Instalar desde npm: <code>npm i override.js</code></a>
@@ -80,14 +80,17 @@
 
       <section id="reglas-claras">
         <h2>Reglas claras, el mismo cálculo en front y back</h2>
-        <p>Resolver una variación es una función pura: recibe la entidad, el comportamiento y la selección, y devuelve los valores. Como las reglas viven en dos documentos JSON y no en código escondido en cada sistema, <strong>el mismo cálculo se ejecuta igual en el front y en el back</strong>.</p>
+        <p>Resolver una variación es una función pura: recibe la entidad, sus dimensiones y la selección, y devuelve los valores. Como las reglas viven en dos documentos JSON y no en código escondido en cada sistema, <strong>el mismo cálculo se ejecuta igual en el front y en el back</strong>.</p>
         <p>En un carrito de compra, el cliente puede validar un ítem al instante (precio, título de la variación elegida) sin llamar al servidor, y el back repite exactamente el mismo cálculo al confirmar la compra, en vez de ser el único lugar donde se puede recalcular.</p>
-<pre><code>// Front: muestra el precio al elegir y valida el ítem del carrito
-const { values } = override(hamburguesa, comportamiento, { tamano: "doble", extras: ["queso"] });
+<pre><code>// La fórmula es de tu aplicación, compartida por los dos lados
+const precio = (v) =&gt; v.precio_base * v.factor_precio + v.precio_extras.reduce((a, b) =&gt; a + b, 0);
+
+// Front: calcula el precio al elegir y valida el ítem del carrito
+precio(override(hamburguesa, dimensiones, { tamano: ["doble"], extras: ["queso"] }).values);
 
 // Back: al confirmar, el mismo código con los mismos documentos
-const { values: confirmado } = override(hamburguesa, comportamiento, item.seleccion);</code></pre>
-        <p>La lógica es simple y transparente: cualquiera puede leer los <code>when</code> y las operaciones y saber por qué un ítem cuesta lo que cuesta. El back sigue siendo la fuente de verdad (nunca confíes en un precio enviado por el cliente), pero ya no es el único que sabe calcularlo. Los impuestos y descuentos siguen <a href="#recomendaciones">en otro componente</a>.</p>
+precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
+        <p>Es simple y transparente: cualquiera puede leer los <code>when</code> y saber de dónde sale cada valor. El back sigue siendo la fuente de verdad (nunca confíes en un precio enviado por el cliente), pero ya no es el único que sabe calcularlo. Ver <a href="#calculos">Los cálculos los hace la aplicación</a>.</p>
       </section>
 
       <section id="conceptos">
@@ -95,9 +98,9 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
         <p>El formato separa dos responsabilidades en dos documentos JSON:</p>
         <div class="cards two">
           <div class="card">
-            <p class="tag">kind: override/behavior</p>
-            <h3>Comportamiento</h3>
-            <p>Las dimensiones, sus opciones y cómo afecta cada una a los valores. Es la lógica de negocio y define el formulario. <strong>Se reutiliza</strong> en muchas entidades.</p>
+            <p class="tag">kind: override/dimensions</p>
+            <h3>Dimensiones</h3>
+            <p>Qué se puede elegir: dimensiones, opciones, mínimos y máximos. Define el formulario. <strong>Se reutiliza</strong> en muchas entidades.</p>
           </div>
           <div class="card">
             <p class="tag">kind: override/entity</p>
@@ -118,67 +121,62 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
       </section>
 
       <section id="comportamiento">
-        <h2>Documento de comportamiento</h2>
-        <p>Define las dimensiones en el orden en que se presentan. Un formulario se dibuja leyendo este documento: <code>max: 1</code> es un selector único, <code>max &gt; 1</code> una selección múltiple y <code>min &gt;= 1</code> la hace obligatoria.</p>
+        <h2>Documento de dimensiones</h2>
+        <p>Cada elemento de <code>dimensions</code> es de uno de dos tipos: con <code>options</code> es algo que <strong>se elige</strong>; con <code>operation</code> declara <strong>cómo se combina una propiedad</strong>.</p>
 <pre><code>{
-  "kind": "override/behavior",
-  "id": "ropa",
-  "label": "Prendas con color y talla",
+  "kind": "override/dimensions",
+  "id": "hamburguesa",
+  "label": "Hamburguesas",
   "dimensions": [
     {
-      "key": "talla",
-      "label": "Talla",
-      "behavior": "override",
-      "min": 1,
-      "max": 1,
-      "default": ["M"],
+      "key": "extras",
+      "label": "Extras",
+      "min": 0,
+      "max": 2,
       "options": [
-        { "value": "S", "label": "S" },
-        { "value": "M", "label": "M" },
-        { "value": "XXL", "label": "XXL", "available": false }
+        { "value": "tocino", "label": "Tocino" },
+        { "value": "queso", "label": "Queso" },
+        { "value": "palta", "label": "Palta", "available": false }
       ]
-    }
+    },
+    { "key": "precio_extras", "operation": "push" }
   ]
 }</code></pre>
         <table>
           <thead><tr><th>Campo</th><th>Descripción</th></tr></thead>
           <tbody>
-            <tr><td><code>id</code></td><td>Identificador. Las entidades lo referencian en <code>behavior</code>.</td></tr>
-            <tr><td><code>dimensions[].key</code></td><td>Clave única de la dimensión. La usan los overrides en <code>when</code>.</td></tr>
-            <tr><td><code>dimensions[].behavior</code></td><td>La <a href="#operaciones">operación</a> que aplica la dimensión.</td></tr>
-            <tr><td><code>dimensions[].operations</code></td><td>Opcional. Operación por clave de valor que reemplaza a <code>behavior</code> para esa clave.</td></tr>
-            <tr><td><code>dimensions[].min</code> / <code>max</code></td><td>Mínimo y máximo de opciones a elegir.</td></tr>
-            <tr><td><code>dimensions[].default</code></td><td>Opciones preelegidas.</td></tr>
-            <tr><td><code>dimensions[].options[]</code></td><td><code>value</code>, <code>label</code> y, para apagarla sin borrarla, <code>available: false</code>.</td></tr>
+            <tr><td><code>id</code></td><td>Identificador. Las entidades lo nombran en <code>dimensions</code>.</td></tr>
+            <tr><td><code>dimensions[].key</code></td><td>Clave única. Si la dimensión se elige, la usan los <code>when</code>. Si tiene <code>operation</code>, es el nombre de la propiedad.</td></tr>
+            <tr><td><code>dimensions[].options[]</code></td><td>Lo que se elige: <code>value</code>, <code>label</code> y, para apagar una opción sin borrarla, <code>available: false</code>.</td></tr>
+            <tr><td><code>dimensions[].min</code> / <code>max</code></td><td>Mínimo y máximo de opciones a elegir. Solo con <code>options</code>.</td></tr>
+            <tr><td><code>dimensions[].default</code></td><td>Opcional. Opciones preelegidas. Solo con <code>options</code>.</td></tr>
+            <tr><td><code>dimensions[].operation</code></td><td>La <a href="#operaciones">operación</a> de la propiedad: <code>override</code> o <code>push</code>. No va junto con <code>options</code>, <code>min</code> ni <code>max</code>.</td></tr>
           </tbody>
         </table>
+        <p>Un formulario se dibuja con las dimensiones que tienen <code>options</code>: <code>max: 1</code> es un selector único, <code>max &gt; 1</code> una selección múltiple y <code>min &gt;= 1</code> la hace obligatoria. Las que solo tienen <code>operation</code> se ignoran, así que agregarlas no altera los formularios existentes.</p>
       </section>
 
       <section id="operaciones">
         <h2>Operaciones</h2>
-        <p>La propiedad <code>behavior</code> de una dimensión dice qué hace un override con los valores cuando esa dimensión está en su <code>when</code>.</p>
+        <p>Un override <strong>sobrescribe</strong>. Solo una propiedad que declara <code>push</code> en el documento de dimensiones se comporta distinto.</p>
         <table>
           <thead><tr><th>Operación</th><th>Efecto</th></tr></thead>
           <tbody>
-            <tr><td><code>override</code></td><td><strong>Sobrescribe.</strong> Si ambos valores son objetos, se combinan clave a clave.</td></tr>
-            <tr><td><code>replace</code></td><td><strong>Reemplaza</strong> el valor completo, también si es un objeto.</td></tr>
-            <tr><td><code>sum</code></td><td><strong>Suma</strong> al valor actual. Para extras con costo.</td></tr>
-            <tr><td><code>subtract</code></td><td><strong>Resta</strong> al valor actual. Para descuentos.</td></tr>
-            <tr><td><code>multiply</code></td><td><strong>Multiplica</strong> el valor actual. Para tamaños o recargos.</td></tr>
-            <tr><td><code>divide</code></td><td><strong>Divide</strong> el valor actual.</td></tr>
-            <tr><td><code>customize</code></td><td><strong>No cambia valores.</strong> Lo elegido viaja como personalización («Sin: tomate»).</td></tr>
+            <tr><td><code>override</code></td><td><strong>Sobrescribe.</strong> El valor del override reemplaza al anterior. Si ambos son objetos, se combinan clave a clave. Es lo que ocurre si no declaras nada.</td></tr>
+            <tr><td><code>push</code></td><td><strong>Agrega a una lista.</strong> Cada override que coincide suma su valor al final. El resultado siempre es una lista.</td></tr>
           </tbody>
         </table>
-        <p class="note">Las operaciones aritméticas solo operan números: aplican cuando el valor por defecto de la clave y el del override son números. Con cualquier otro valor (texto, objetos…) la clave se reemplaza o combina.</p>
+        <p>Los documentos llevan valores sueltos y el resultado los junta. Con <code>"precio_extras": 0</code> en <code>defaults</code> y dos extras de 1290 y 790, el resultado es <code>[0, 1290, 790]</code>. Con <code>override</code>, un extra taparía al otro.</p>
+        <p class="note">No hay operaciones aritméticas. Sumar la lista, multiplicar por un factor o aplicar un impuesto es <a href="#calculos">trabajo de la aplicación</a>.</p>
       </section>
 
       <section id="entidad">
         <h2>Documento de entidad</h2>
-        <p>Guarda los valores por defecto y solo lo que cambia en cada variación. Apunta a su comportamiento con <code>behavior</code>.</p>
+        <p>Guarda los valores por defecto y solo lo que cambia en cada variación. Nombra su documento de dimensiones con <code>dimensions</code>.</p>
 <pre><code>{
   "kind": "override/entity",
   "id": "polera-basica",
-  "behavior": "ropa",
+  "dimensions": "ropa",
   "defaults": { "titulo": "Polera básica blanca", "precio": 9990, "stock": 12 },
   "overrides": [
     { "when": { "talla": "XL" }, "values": { "precio": 10990, "stock": 4 } },
@@ -189,7 +187,8 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
         <table>
           <thead><tr><th>Campo</th><th>Descripción</th></tr></thead>
           <tbody>
-            <tr><td><code>defaults</code></td><td>Valor de partida de cada clave. Define qué claves existen. Puede ser cualquier valor JSON.</td></tr>
+            <tr><td><code>defaults</code></td><td>Valor de partida de cada clave. Define qué claves existen. Puede ser cualquier valor JSON, y un override no cambia su tipo.</td></tr>
+            <tr><td><code>dimensions</code></td><td>Opcional. El <code>id</code> del documento de dimensiones. Sin él, todo se sobrescribe.</td></tr>
             <tr><td><code>overrides[].when</code></td><td>Dimensión → opción. Se cumple si todas las opciones indicadas están elegidas.</td></tr>
             <tr><td><code>overrides[].values</code></td><td>Solo las claves que cambian.</td></tr>
           </tbody>
@@ -198,15 +197,15 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
 
       <section id="resolucion">
         <h2>Cómo se resuelve una variación</h2>
-        <p>Las entradas son tres: la entidad, su comportamiento y la selección (por ejemplo <code>{ "color": ["negro"], "talla": ["S"] }</code>).</p>
+        <p>Las entradas son tres: la entidad, sus dimensiones y la selección (por ejemplo <code>{ "color": ["negro"], "talla": ["S"] }</code>).</p>
         <ol class="steps">
           <li><strong>Completar la selección.</strong> Lo no elegido usa su <code>default</code>; se descartan opciones inexistentes o con <code>available: false</code>. Menos de <code>min</code> deja la variación incompleta; más de <code>max</code> es inválida.</li>
           <li><strong>Partir de <code>defaults</code>.</strong> Toda clave que ningún override toque conserva ese valor.</li>
           <li><strong>Encontrar los overrides que coinciden.</strong> Todas las parejas del <code>when</code> deben estar en la selección.</li>
-          <li><strong>Decidir la operación de cada valor</strong> según las dimensiones del <code>when</code>: <code>operations[clave]</code> o el <code>behavior</code> de la dimensión.</li>
-          <li><strong>Aplicar por fases:</strong> primero <code>override</code>/<code>replace</code>, luego <code>multiply</code>/<code>divide</code> y al final <code>sum</code>/<code>subtract</code>.</li>
-          <li><strong>Personalización y disponibilidad.</strong> Lo elegido en dimensiones <code>customize</code> se entrega aparte; si <code>stock</code> queda en 0 o menos, está agotada.</li>
+          <li><strong>Sobrescribir.</strong> Se aplican de menos a más condiciones, así que queda el valor del más específico.</li>
+          <li><strong>Agregar.</strong> Cada propiedad con <code>push</code> pasa a ser una lista y recibe los valores de todos los overrides que coinciden, en el orden del documento.</li>
         </ol>
+        <p>El resultado son los valores y la selección completada. Una elección que ningún override usa, como «sin tomate», viaja en la selección. Si <code>stock</code> queda en 0 o menos, la variación está agotada.</p>
       </section>
 
       <section id="prioridad">
@@ -215,7 +214,7 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
         <ul>
           <li>Más condiciones en <code>when</code> gana. Con empate, gana el que está más abajo en la lista.</li>
           <li>Cada clave se decide por separado: un override general puede aportar el título y uno específico el stock.</li>
-          <li>Las sumas y multiplicaciones no compiten: se acumulan. Dos extras elegidos suman los dos.</li>
+          <li>Las propiedades con <code>push</code> no compiten: se acumulan. Dos extras elegidos agregan los dos.</li>
         </ul>
       </section>
 
@@ -226,21 +225,21 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
         <h3 id="crear-schema">Paso 1 (opcional): declarar <code>$schema</code></h3>
         <p>Empieza el documento con <code>$schema</code> y, como valor, el <code>$id</code> del schema de su tipo. Editores como VS Code descargan el schema y te dan autocompletado, la descripción de cada campo y errores mientras escribes.</p>
         <ul>
-          <li>Comportamiento: <code class="url">https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json</code></li>
+          <li>Dimensiones: <code class="url">https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json</code></li>
           <li>Entidad: <code class="url">https://jondotsoy.github.io/override/v1/schemas/entity.schema.json</code></li>
         </ul>
         <p class="note">El <code>v1</code> del <code>$id</code> es la versión del estándar. <code>$schema</code> no cambia cómo se resuelve una variación: un documento sin él es igual de válido.</p>
 
-        <h3 id="crear-comportamiento">Paso 2: crear el comportamiento</h3>
-        <p>Agrega <code>kind: "override/behavior"</code>, un <code>id</code> y las dimensiones. Cada dimensión lleva su <code>key</code>, su <a href="#operaciones">operación</a> en <code>behavior</code>, <code>min</code>, <code>max</code>, <code>default</code> y sus <code>options</code>.</p>
+        <h3 id="crear-comportamiento">Paso 2: crear las dimensiones</h3>
+        <p>Agrega <code>kind: "override/dimensions"</code>, un <code>id</code> y las dimensiones. Cada dimensión lleva su <code>key</code>, su <code>label</code>, <code>min</code>, <code>max</code>, <code>default</code> y sus <code>options</code>. Si alguna propiedad debe acumular valores, agrega además un elemento con su nombre y <a href="#operaciones"><code>"operation": "push"</code></a>; este ejemplo no lo necesita.</p>
 <pre><code>{
-  "$schema": "https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json",
-  "kind": "override/behavior",
+  "$schema": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
+  "kind": "override/dimensions",
   "id": "tazas",
   "label": "Tazas con color y tamaño",
   "dimensions": [
     {
-      "key": "color", "label": "Color", "behavior": "override",
+      "key": "color", "label": "Color",
       "min": 1, "max": 1, "default": ["blanco"],
       "options": [
         { "value": "blanco", "label": "Blanco" },
@@ -248,7 +247,7 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
       ]
     },
     {
-      "key": "tamano", "label": "Tamaño", "behavior": "override",
+      "key": "tamano", "label": "Tamaño",
       "min": 1, "max": 1, "default": ["chica"],
       "options": [
         { "value": "chica", "label": "Chica (250 ml)" },
@@ -260,12 +259,12 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
         <p>Revisa lo que el schema no alcanza a comprobar: <code>min</code> ≤ <code>max</code>, <code>default</code> solo usa opciones que existen, y ni las <code>key</code> ni los <code>value</code> se repiten.</p>
 
         <h3 id="crear-entidad">Paso 3: crear la entidad</h3>
-        <p>Agrega <code>kind: "override/entity"</code>, su <code>id</code> y, en <code>behavior</code>, el <code>id</code> del paso 2. <code>defaults</code> es la variación de partida y define qué claves existen; cada override dice cuándo (<code>when</code>) y qué cambia (<code>values</code>).</p>
+        <p>Agrega <code>kind: "override/entity"</code>, su <code>id</code> y, en <code>dimensions</code>, el <code>id</code> del paso 2. <code>defaults</code> es la variación de partida y define qué claves existen; cada override dice cuándo (<code>when</code>) y qué cambia (<code>values</code>).</p>
 <pre><code>{
   "$schema": "https://jondotsoy.github.io/override/v1/schemas/entity.schema.json",
   "kind": "override/entity",
   "id": "taza-logo",
-  "behavior": "tazas",
+  "dimensions": "tazas",
   "defaults": {
     "titulo": "Taza con logo blanca",
     "precio": 5990,
@@ -289,7 +288,7 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
             <tr><td>negro, grande</td><td>«Taza con logo negra», 7.490 y stock 0: agotada.</td></tr>
           </tbody>
         </table>
-        <p>Abre los dos documentos en el <a href="#demo">editor</a> (con los <a href="#editor-query">query params</a> <code>behavior</code> y <code>entry</code>) para ver las variaciones en vivo, o resuélvelas con <a href="#api"><code>override(entity, behavior, picked)</code></a>. La guía completa está en <a href="https://github.com/JonDotsoy/override/blob/develop/docs/crear-un-documento.md"><code>docs/crear-un-documento.md</code></a>.</p>
+        <p>Abre los dos documentos en el <a href="#demo">editor</a> (con los <a href="#editor-query">query params</a> <code>dimensions</code> y <code>entry</code>) para ver las variaciones en vivo, o resuélvelas con <a href="#api"><code>override(entity, dimensions, picked)</code></a>. La guía completa está en <a href="https://github.com/JonDotsoy/override/blob/develop/docs/crear-un-documento.md"><code>docs/crear-un-documento.md</code></a>.</p>
       </section>
 
       <section id="casos-de-uso">
@@ -300,7 +299,7 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
           <tbody>
             <tr><td><a href="#caso-sitio">Sitio web</a></td><td>región, idioma, tema claro/oscuro</td><td>Un solo contenido; cada variante declara solo lo que cambia.</td></tr>
             <tr><td><a href="#caso-galeria">Galería de productos</a></td><td>color, talla o tamaño</td><td>Precio, stock e imágenes por variación, sin una fila por combinación.</td></tr>
-            <tr><td><a href="#caso-restaurante">Restaurante</a></td><td>tamaño, ingredientes que salen y extras que entran</td><td>Precio y calorías calculados con multiplicaciones y sumas.</td></tr>
+            <tr><td><a href="#caso-restaurante">Restaurante</a></td><td>tamaño, ingredientes que salen y extras que entran</td><td>Cada parte del precio por separado; la aplicación calcula el total.</td></tr>
           </tbody>
         </table>
       </section>
@@ -313,13 +312,13 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
 
       <section id="caso-galeria">
         <h3>Galería de productos</h3>
-        <p>Una camisa, un zapato y una cama son tres entidades con comportamientos distintos (talla de ropa, numeración de calzado, tamaño de cama). El color cambia el tono y las imágenes de la galería; la talla o el tamaño cambian precio, stock y medidas. Prueba la camisa azul marino en talla S: el override con dos condiciones deja el stock en 0, y las opciones que quedarían agotadas aparecen tachadas. Bajo cada demo se marcan los overrides que coinciden.</p>
+        <p>Una camisa, un zapato y una cama son tres entidades con dimensiones distintas (talla de ropa, numeración de calzado, tamaño de cama). El color cambia el tono y las imágenes de la galería; la talla o el tamaño cambian precio, stock y medidas. Prueba la camisa azul marino en talla S: el override con dos condiciones deja el stock en 0, y las opciones que quedarían agotadas aparecen tachadas. Bajo cada demo se marcan los overrides que coinciden.</p>
         <div class="uc" id="uc-gallery"></div>
       </section>
 
       <section id="caso-restaurante">
         <h3>Restaurante con una hamburguesa personalizable</h3>
-        <p>Los ingredientes <strong>entran</strong> con la dimensión <code>extras</code> (<code>sum</code>: suma precio y calorías) y <strong>salen</strong> con <code>sin</code> (<code>customize</code>: viaja en el pedido, no cambia valores). El tamaño <code>doble</code> multiplica antes de sumar los extras: 6.990 × 1,5 + extras. El IVA (19 % en el ejemplo) no está en la entidad: lo aplica un <a href="#recomendaciones">componente aparte</a> sobre el subtotal.</p>
+        <p>Los ingredientes <strong>entran</strong> con la dimensión <code>extras</code>: cada uno agrega su valor a <code>precio_extras</code>, que declara <code>push</code>. <strong>Salen</strong> con <code>sin</code>, que no cambia valores y viaja en la selección. El tamaño <code>doble</code> sobrescribe <code>factor_precio</code> y el país sobrescribe <code>iva</code> (19 % en Chile, 21 % en Argentina). override.json entrega las partes y <a href="#calculos">la aplicación calcula</a>: base × factor + extras, y sobre eso el IVA.</p>
         <div class="uc" id="uc-burger"></div>
       </section>
 
@@ -351,21 +350,26 @@ const { values: confirmado } = override(hamburguesa, comportamiento, item.selecc
           <li><strong>No uses propiedades como interruptores de personalización.</strong> Un booleano como <code>mostrarBannerPromo</code> para que la app muestre un banner de promoción parece inofensivo, pero cada campaña o experimento suma otro, y una misma entrada puede terminar con cientos de propiedades. La entidad describe <em>qué es</em> el ítem; <em>cuándo y a quién</em> mostrarle algo es mejor resolverlo con un servicio de <strong>feature flags</strong>, un motor de campañas u otro componente que maneje ese contexto.</li>
           <li><strong>Personaliza en el extremo, no en el origen.</strong> En una página web, una entidad puede personalizar sus textos, imágenes, fotos y galerías, pero no debería decidir <em>qué contenido</em> se muestra en el home. Esa composición es tarea de otra herramienta (el CMS que arma la página, un motor de recomendaciones o feature flags). override.json responde «¿cómo se ve este contenido?», no «¿qué contenido va aquí?».</li>
         </ul>
-        <h3>Los cálculos de negocio van en otro componente</h3>
-        <p>Un ejemplo con la hamburguesa: la entidad resuelve el precio de la variación elegida, pero <strong>no aplica impuestos</strong>. El IVA lo aplica otro componente que recibe el valor final y le suma la tasa que corresponda al país (en el ejemplo, 19 %, la de Chile). Si la tasa cambia, o el plato se vende en otro país, la entidad no se toca.</p>
+        <h3 id="calculos">Los cálculos los hace la aplicación</h3>
+        <p>override.json entrega los valores de la variación, no el precio final de una boleta. Guarda <strong>cada parte del cálculo en su propia propiedad</strong> y deja la fórmula en la aplicación, en una función que compartan el front y el back.</p>
         <div class="flow">
           <div><p class="tag">override/entity</p>Hamburguesa + elecciones</div>
           <span>→</span>
-          <div><p class="tag">override()</p>Precio de la variación<strong>100</strong></div>
+          <div><p class="tag">override()</p>Partes del precio<strong>6990 · 1.5 · [0, 1290, 790] · 0.21</strong></div>
           <span>→</span>
-          <div class="ext"><p class="tag">componente de impuestos</p>+ IVA 19 %<strong>119</strong></div>
+          <div class="ext"><p class="tag">tu aplicación</p>Total con IVA<strong>15203.65</strong></div>
         </div>
-<pre><code>const { values } = override(hamburguesa, comportamiento, seleccion); // values.precio = 100
+<pre><code>const { values: v } = override(hamburguesa, dimensiones, seleccion);
+// { precio_base: 6990, factor_precio: 1.5, precio_extras: [0, 1290, 790], iva: 0.21 }
 
-// Otro componente, fuera de override.json:
-const conIva = (precio, tasa = 0.19) =&gt; precio * (1 + tasa);
-conIva(values.precio); // 119</code></pre>
-        <p>No guardes el IVA como un override con <code>multiply</code> ni como una dimensión <code>pais</code>: mezclaría una regla fiscal con los datos del producto. La <a href="#caso-restaurante">demo del restaurante</a> muestra el subtotal que entrega override.json y, aparte, el componente que aplica el IVA.</p>
+const sumar = (lista) =&gt; lista.reduce((a, b) =&gt; a + b, 0);
+const neto = v.precio_base * v.factor_precio + sumar(v.precio_extras); // 12565
+const total = neto * (1 + v.iva); // 15203.65</code></pre>
+        <ul>
+          <li><strong>No metas el impuesto en el precio.</strong> Si <code>precio_base</code> ya incluye el IVA, no se puede saber cuánto es impuesto ni cambiar la tasa sin recalcular cada valor.</li>
+          <li><strong>La tasa puede variar por país</strong> con una dimensión <code>country</code> que sobrescribe <code>iva</code>. Si la misma tasa vale para todo el catálogo, es mejor que la aplique un componente de impuestos y no repetirla en cada entidad.</li>
+          <li><strong>Usa <code>push</code> para lo que se acumula.</strong> Si se pueden elegir varias opciones a la vez y dos escriben la misma propiedad, la última tapa a la anterior. Con <code>push</code> quedan todas, y la aplicación siempre recibe una lista, también cuando no se elige nada (<code>[0]</code>).</li>
+        </ul>
         <p class="note">No todo vale la pena tenerlo en una misma entidad dividida por dimensiones: revisa cada caso según la necesidad del negocio.</p>
       </section>
 
@@ -375,8 +379,8 @@ conIva(values.precio); // 119</code></pre>
         <h3>Del formato</h3>
         <ul>
           <li><strong>Las condiciones son solo «y».</strong> No hay «o», negación ni comparaciones en <code>when</code>; se escribe un override por caso. Los <a href="#matchers">matchers</a> de override.js agregan patterns, pero son una extensión de la librería.</li>
-          <li><strong>Los valores no dependen de otros valores.</strong> Un override no puede calcular «costo + 30 %» ni leer otra clave. La aritmética solo actúa sobre el mismo valor y con números.</li>
-          <li><strong>Las listas se reemplazan completas.</strong> No se puede agregar o quitar una sola foto de la galería: se escribe la lista entera.</li>
+          <li><strong>Los valores no dependen de otros valores.</strong> Un override no puede calcular «costo + 30 %», ni sumar, ni leer otra clave. Entrega valores, y la aplicación hace las cuentas.</li>
+          <li><strong>Las listas se reemplazan completas o solo crecen.</strong> Sin declarar nada se escribe la lista entera. Con <code>push</code> se agrega al final. No se puede quitar un elemento ni ponerlo en otra posición.</li>
           <li><strong>Las combinaciones específicas siguen costando.</strong> Cada excepción para un cruce concreto es un override más; con muchas dimensiones la entidad se vuelve difícil de revisar.</li>
           <li><strong>No valida el significado de los valores.</strong> Tipos y reglas de negocio quedan en la plataforma que consume el documento.</li>
         </ul>
@@ -397,7 +401,7 @@ conIva(values.precio); // 119</code></pre>
         <p><a class="button primary" href="https://www.npmjs.com/package/override.js">Descargar override.js desde npm</a></p>
 <pre><code>import { override } from "override.js";
 
-const result = override(entity, behavior, {
+const result = override(entity, dimensions, {
   color: ["negro"],
   talla: ["S"],
 });
@@ -408,54 +412,32 @@ result.soldOut;       // true (stock 0)</code></pre>
 
       <section id="api">
         <h2>API</h2>
-        <h3><code>override(entity, behavior, picked?)</code></h3>
-        <p>Resuelve una variación aplicando los seis pasos del algoritmo. No muta <code>entity</code> ni <code>behavior</code>.</p>
+        <h3><code>override(entity, dimensions?, picked?)</code></h3>
+        <p>Resuelve una variación aplicando el <a href="#resolucion">algoritmo</a>. No muta <code>entity</code> ni <code>dimensions</code>.</p>
         <table>
           <thead><tr><th>Retorno</th><th>Descripción</th></tr></thead>
           <tbody>
             <tr><td><code>values</code></td><td>La variación resuelta.</td></tr>
-            <tr><td><code>selection</code></td><td>Selección final, completada con defaults y depurada.</td></tr>
-            <tr><td><code>customization</code></td><td>Opciones elegidas en dimensiones <code>customize</code>.</td></tr>
+            <tr><td><code>selection</code></td><td>Selección final, completada con defaults y depurada. Incluye lo elegido que ningún override usa.</td></tr>
             <tr><td><code>complete</code> / <code>incomplete</code></td><td>Si alguna dimensión quedó bajo su <code>min</code>, y cuáles.</td></tr>
             <tr><td><code>soldOut</code></td><td><code>true</code> si <code>values.stock</code> es 0 o menos.</td></tr>
-            <tr><td><code>trace</code></td><td>Pasos de la resolución, en orden: <code>selection</code> (de dónde salió cada elección y qué se descartó), <code>defaults</code>, <code>override</code>/<code>replace</code>/<code>sum</code>/<code>subtract</code>/<code>multiply</code>/<code>divide</code>/<code>reducer</code> (qué override, con qué <code>when</code> e <code>index</code>, valor <code>from</code> → <code>to</code>) y <code>customization</code>.</td></tr>
+            <tr><td><code>trace</code></td><td>Pasos de la resolución, en orden: <code>selection</code> (de dónde salió cada elección y qué se descartó), <code>defaults</code>, <code>list</code> (las propiedades con <code>push</code> que pasan a lista) y un paso <code>override</code> o <code>push</code> por cada valor aplicado (qué override, con qué <code>when</code> e <code>index</code>, valor <code>from</code> → <code>to</code>).</td></tr>
           </tbody>
         </table>
         <p>El trace está activo por defecto. Para apagarlo (<code>trace</code> queda como <code>[]</code>) define <code>OVERRIDE_TRACE=0</code> (también <code>false</code>, <code>off</code> o <code>no</code>) como variable de ambiente, o en el navegador <code>globalThis.OVERRIDE_TRACE = false</code> antes de llamar a <code>override()</code>.</p>
-        <p>Lanza <code>RangeError</code> si se eligen más opciones que el <code>max</code> de una dimensión, y <code>Error</code> si <code>entity.behavior</code> no coincide con <code>behavior.id</code>.</p>
+        <p>Lanza <code>RangeError</code> si se eligen más opciones que el <code>max</code> de una dimensión, y <code>Error</code> si la entidad declara <code>dimensions</code> y falta ese documento o su <code>id</code> es otro. Si la entidad no lo declara, pasa <code>undefined</code> como segundo argumento.</p>
 
-        <h3 id="reducers">Valores y operaciones propias</h3>
-        <p>Un valor puede ser cualquier JSON, incluso un objeto de un tipo propio de la app, por ejemplo <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. Las operaciones por nombre (<code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>) solo operan números: aplican cuando el valor por defecto de la clave y el del override son números. Con cualquier otro valor la clave se reemplaza o combina.</p>
-        <p>Para operar valores propios, <code>dimensions[].behavior</code> (y <code>operations[clave]</code>) puede ser un <strong>reducer</strong> <code>(current, operand, { key, when }) =&gt; nuevo</code>. Como las funciones no existen en JSON, es una extensión de override.js que solo se usa desde código.</p>
-<pre><code>const dinero = (value) =&gt; ({ $type: "currency", currency: "CLP", value });
-
-const behavior = {
-  kind: "override/behavior", id: "ropa",
-  dimensions: [{
-    key: "talla", min: 1, max: 1, options: [{ value: "L" }],
-    behavior: (a, b) =&gt; ({ ...a, value: a.value + b.value }),
-  }],
-};
-
-// defaults.precio = dinero(50000); override talla L: precio = dinero(5000)
-override(entity, behavior, { talla: ["L"] }).values.precio; // { $type: "currency", currency: "CLP", value: 55000 }</code></pre>
-        <ul>
-          <li>Los reducers corren después de las operaciones estándar, en el orden de la lista de overrides. Si coinciden varias dimensiones y una tiene reducer, manda sobre las operaciones estándar de las otras.</li>
-          <li>El trace los registra como un paso <code>reducer</code>.</li>
-          <li><code>override.behaviors.&lt;name&gt;</code> expone las operaciones por defecto como reducers (<code>override</code>, <code>replace</code>, <code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>). Como <code>behavior</code> se tratan igual que su nombre, y se pueden componer: <code>(a, b) =&gt; ({ ...a, value: override.behaviors.sum(a.value, b.value) })</code>.</li>
-          <li><code>override.matchers.&lt;name&gt;</code> expone los <a href="#matchers">matchers</a> incluidos (<code>override.matchers.literal</code>, <code>override.matchers.locale</code>…); también sirven como <code>type</code> de una dimensión.</li>
-        </ul>
-        <p class="note">Declarar el tipo o la operación de un valor en el propio documento, sin tener el behavior, está abierto en el <a href="https://github.com/JonDotsoy/override/issues/13">issue 13</a>.</p>
+        <p>Un valor puede ser cualquier JSON, incluso un objeto de un tipo propio de la app, por ejemplo <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. override.js lo entrega tal cual; con <code>push</code> se agrega entero a la lista.</p>
       </section>
 
       <section id="matchers">
         <h2>Tipos de dimensión (matchers)</h2>
         <p>Un <strong>matcher</strong> decide si lo que eligió la persona (<code>value</code>) cumple lo que dice el documento (<code>pattern</code>: el valor de una opción o de un <code>when</code>). Cada dimensión elige el suyo con <code>type</code>; sin <code>type</code> la comparación es exacta.</p>
-        <p class="note"><strong>Es una extensión exclusiva de override.js, no parte del estándar.</strong> El formato solo define la comparación exacta. Además, el JSON Schema no declara <code>type</code> (<code>additionalProperties: false</code>), así que un documento que lo use no valida contra <code>schema/behavior.schema.json</code>.</p>
-<pre><code>{ "key": "idioma", "behavior": "override", "type": "locale", "min": 1, "max": 1,
+        <p class="note"><strong>Es una extensión exclusiva de override.js, no parte del estándar.</strong> El formato solo define la comparación exacta. Además, el JSON Schema no declara <code>type</code> (<code>additionalProperties: false</code>), así que un documento que lo use no valida contra <code>schemas/dimensions.schema.json</code>.</p>
+<pre><code>{ "key": "idioma", "type": "locale", "min": 1, "max": 1,
   "options": [{ "value": "es" }, { "value": "en" }] }
 
-override(entity, behavior, { idioma: ["es-CL"] }); // aplica el when: { idioma: "es" }</code></pre>
+override(entity, dimensions, { idioma: ["es-CL"] }); // aplica el when: { idioma: "es" }</code></pre>
         <p>El matcher se usa en dos lugares: para validar lo elegido contra las <code>options</code> y para ver si un <code>when</code> coincide con la selección.</p>
 
         <h3>Los tipos</h3>
@@ -604,7 +586,7 @@ override(entity, behavior, { idioma: ["es-CL"] }); // aplica el when: { idioma: 
         <p>Si <code>type</code> es una <strong>función</strong> <code>(pattern, value) =&gt; boolean</code>, es el matcher de la dimensión. Solo se puede desde código, porque un documento JSON no contiene funciones.</p>
 <pre><code>const prefijo = (pattern, value) =&gt; value.startsWith(pattern);
 
-override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });</code></pre>
+override(entity, { ...doc, dimensions: [{ ...sku, type: prefijo }] }, { sku: ["POL-NEG"] });</code></pre>
         <p>La función recibe el pattern tal cual, sin la lógica <code>||</code> ni espacio. Para dársela, envuélvela con <code>withLogic(matcher)</code>; con <code>{ whole: true }</code> el pattern entero también vale antes de partirlo. Se exportan además <code>defaultMatchers</code>, <code>matcherFor(type)</code> y el tipo <code>Matcher</code>.</p>
       </section>
 
@@ -623,20 +605,20 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku
 
       <section id="demo">
         <h2>Editor</h2>
-        <p>El <a href="editor/">editor de override.json</a> tiene su propia página. Define el comportamiento (propiedades y dimensiones), edita la entrada en modo override eligiendo valores de las dimensiones, mira el resultado que calcula <code>override()</code> de <strong>override.js</strong> con una preview inferida del JSON, recorre la tabla de todas las variaciones y copia los dos documentos.</p>
+        <p>El <a href="editor/">editor de override.json</a> tiene su propia página. Define las propiedades y las dimensiones, edita la entrada en modo override eligiendo valores de las dimensiones, mira el resultado que calcula <code>override()</code> de <strong>override.js</strong> con una preview inferida del JSON, recorre la tabla de todas las variaciones y copia los dos documentos.</p>
         <p><a class="button primary" href="editor/">Abrir el editor</a></p>
         <p>Ejemplos: <a href="editor/?profile=hamburguesa">hamburguesa</a> · <a href="editor/?profile=polera">polera</a> · <a href="editor/?profile=poleron">polerón</a> · <a href="editor/?profile=vacio">documento vacío</a>.</p>
         <h3 id="editor-query">Abrir tus documentos con query params</h3>
-        <p>La página lee el comportamiento y la entrada desde la URL. Cada parámetro acepta el JSON en línea (si empieza con <code>{</code>) o una URL o ruta para descargarlo. El botón «Copiar enlace» del editor arma el enlace con los documentos que estás editando.</p>
+        <p>La página lee las dimensiones y la entrada desde la URL. Cada parámetro acepta el JSON en línea (si empieza con <code>{</code>) o una URL o ruta para descargarlo. El botón «Copiar enlace» del editor arma el enlace con los documentos que estás editando.</p>
         <table>
           <thead><tr><th>Parámetro</th><th>Contenido</th></tr></thead>
           <tbody>
-            <tr><td><code>behavior</code></td><td>Documento de comportamiento (<code>kind: override/behavior</code>).</td></tr>
+            <tr><td><code>dimensions</code></td><td>Documento de dimensiones (<code>kind: override/dimensions</code>).</td></tr>
             <tr><td><code>entry</code> (o <code>entity</code>)</td><td>Documento de entidad (<code>kind: override/entity</code>).</td></tr>
             <tr><td><code>profile</code></td><td>Ejemplo que se carga si no hay documentos: <code>hamburguesa</code>, <code>polera</code>, <code>poleron</code> o <code>vacio</code>.</td></tr>
           </tbody>
         </table>
-<pre><code>editor/?behavior=../../examples/behaviors/ropa.json&amp;entry=../../examples/entities/polera-basica.json</code></pre>
+<pre><code>editor/?dimensions=../../examples/dimensions/ropa.json&amp;entry=../../examples/entities/polera-basica.json</code></pre>
         <p class="muted">Codifica el valor con <code>encodeURIComponent</code> cuando pases el JSON en línea.</p>
       </section>
 
@@ -644,10 +626,10 @@ override(entity, { ...behavior, dimensions: [{ ...sku, type: prefijo }] }, { sku
         <h2>Schemas y ejemplos</h2>
         <p>Los dos documentos tienen JSON Schema (draft 2020-12). Declara <code>$schema</code> en tus documentos para tener autocompletado y validación en el editor (ver <a href="#crear-schema">Crear un documento</a>).</p>
         <ul>
-          <li><a href="../v1/schemas/behavior.schema.json"><code>schemas/behavior.schema.json</code></a>: documentos <code>override/behavior</code>.</li>
+          <li><a href="../v1/schemas/dimensions.schema.json"><code>schemas/dimensions.schema.json</code></a>: documentos <code>override/dimensions</code>.</li>
           <li><a href="../v1/schemas/entity.schema.json"><code>schemas/entity.schema.json</code></a>: documentos <code>override/entity</code>.</li>
-          <li><a href="../examples/behaviors/ropa.json"><code>examples/behaviors/ropa.json</code></a> y <a href="../examples/entities/polera-basica.json"><code>examples/entities/polera-basica.json</code></a>.</li>
-          <li><a href="../examples/behaviors/hamburguesa.json"><code>examples/behaviors/hamburguesa.json</code></a> y <a href="../examples/entities/hamburguesa-clasica.json"><code>examples/entities/hamburguesa-clasica.json</code></a>.</li>
+          <li><a href="../examples/dimensions/ropa.json"><code>examples/dimensions/ropa.json</code></a> y <a href="../examples/entities/polera-basica.json"><code>examples/entities/polera-basica.json</code></a>.</li>
+          <li><a href="../examples/dimensions/hamburguesa.json"><code>examples/dimensions/hamburguesa.json</code></a> y <a href="../examples/entities/hamburguesa-clasica.json"><code>examples/entities/hamburguesa-clasica.json</code></a>.</li>
           <li><a href="v1/">Estándar v1</a>: la especificación normativa del formato.</li>
           <li><a href="https://github.com/JonDotsoy/override#readme">Guía completa en el README</a>.</li>
         </ul>
