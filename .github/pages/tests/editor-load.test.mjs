@@ -20,6 +20,16 @@ test("?profile= carga un ejemplo", async () => {
   assert.deepEqual(await b.page.$$eval(".oe-profiles .oe-chip[aria-pressed=true]", (a) => a.map((x) => x.textContent)), ["Polera"]);
 });
 
+test("el perfil de Shopify muestra las 6 variantes sin errores", async () => {
+  await openEditor(b.page, srv.base);
+  await b.page.getByRole("button", { name: "Botas de Shopify" }).click();
+  await tab(b.page, "variations");
+  await b.page.waitForFunction(() => document.querySelectorAll(".oe-table tbody tr").length === 6);
+  assert.match(await b.page.textContent(".oe-table tbody"), /white \/ 44/);
+  await tab(b.page, "json");
+  assert.equal(await b.page.locator(".oe-errors, .oe-warnings").count(), 0);
+});
+
 test("?dimensions= y ?entry= aceptan URLs", async () => {
   await openEditor(b.page, srv.base, "/en/editor/?dimensions=../../examples/dimensions/ropa.json&entry=../../examples/entities/polera-basica.json");
   assert.match(await b.page.textContent(".editor-source"), /Loaded from the URL: dimensions and entry/);

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schemas/entity.schema.json",
+  "kind": "json-variants/entity",
+  "id": "burton-boots",
+  "dimensions": "burton-boots",
+  "defaults": {
+    "option3": null,
+    "id": 9,
+    "title": "black / 42",
+    "price": 11900,
+    "compare_at_price": 22900,
+    "weight": 500,
+    "available": true,
+    "inventory_quantity": 1
+  },
+  "overrides": [
+    { "when": { "option1": "white" }, "values": { "price": 13900, "compare_at_price": 24900 } },
+    { "when": { "option2": "44" }, "values": { "inventory_quantity": 0 } },
+    { "when": { "option1": "beige", "option2": "42" }, "values": { "id": 10, "title": "beige / 42", "inventory_quantity": 3 } },
+    { "when": { "option1": "white", "option2": "42" }, "values": { "id": 11, "title": "white / 42" } },
+    { "when": { "option1": "black", "option2": "44" }, "values": { "id": 12, "title": "black / 44", "inventory_quantity": 2 } },
+    { "when": { "option1": "beige", "option2": "44" }, "values": { "id": 13, "title": "beige / 44", "available": false } },
+    { "when": { "option1": "white", "option2": "44" }, "values": { "id": 14, "title": "white / 44", "available": false } }
+  ]
+}

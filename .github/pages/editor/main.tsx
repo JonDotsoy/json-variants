@@ -2,7 +2,7 @@
 //
 //   ?dimensions=<json | url> documento de dimensiones (kind: json-variants/dimensions)
 //   ?entry=<json | url>      documento de entidad (kind: json-variants/entity); alias: ?entity=
-//   ?profile=<id>            perfil de ejemplo (hamburguesa, polera, poleron, vacio)
+//   ?profile=<id>            perfil de ejemplo (hamburguesa, polera, poleron, shopify, vacio)
 //
 // Un valor que empieza con «{» se lee como JSON; cualquier otro se descarga como URL o ruta
 // relativa a la página (por ejemplo ../../examples/dimensions/ropa.json).
@@ -54,6 +54,7 @@ const PROFILES: Profile[] = [
   { id: "hamburguesa", label: t("Hamburguesa", "Burger"), load: fromExamples("hamburguesa", "hamburguesa-clasica") },
   { id: "polera", label: t("Polera", "T-shirt"), load: fromExamples("ropa", "polera-basica") },
   { id: "poleron", label: t("Polerón", "Sweatshirt"), load: fromExamples("ropa", "poleron") },
+  { id: "shopify", label: t("Botas de Shopify", "Shopify boots"), load: fromExamples("burton-boots", "burton-boots") },
   { id: "vacio", label: t("Vacío", "Empty"), load: async () => empty() },
 ];
 

@@ -113,4 +113,26 @@ test("móvil: sin desborde horizontal y con selector sticky", async () => {
   }
 });
 
+test("móvil: la barra de pestañas no se mueve en vertical y muestra la pestaña activa", async () => {
+  const m = await launch({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  const visible = (id) =>
+    m.page.waitForFunction((i) => {
+      const [bar, el] = [".oe-tabs", `#oe-t-${i}`].map((s) => document.querySelector(s).getBoundingClientRect());
+      return el.left >= bar.left - 1 && el.right <= bar.right + 1;
+    }, id);
+  try {
+    await openEditor(m.page, srv.base);
+    assert.equal(await m.page.locator(".oe-tabs").evaluate((el) => ((el.scrollTop = 50), el.scrollTop + el.scrollHeight - el.clientHeight)), 0);
+    // Un clic desde código no desplaza la barra por sí solo, a diferencia del de Playwright.
+    for (const id of ["variations", "json", "dimensions"]) {
+      await m.page.locator(`#oe-t-${id}`).evaluate((el) => el.click());
+      await visible(id);
+    }
+    assert.equal(await m.page.evaluate(() => scrollY), 0);
+    assert.deepEqual(m.errors, []);
+  } finally {
+    await m.browser.close();
+  }
+});
+
 test("sin errores de JavaScript", () => assert.deepEqual(b.errors, []));

@@ -323,6 +323,7 @@ Los ejemplos completos están en [`examples/`](./examples) y se validan en cada 
 | [`entities/polera-basica.json`](./examples/entities/polera-basica.json) | Título, descripción, imagen, galería y ficha técnica que cambian por variación. |
 | [`entities/poleron.json`](./examples/entities/poleron.json) | Otra entidad que reutiliza las dimensiones `ropa`. |
 | [`entities/hamburguesa-clasica.json`](./examples/entities/hamburguesa-clasica.json) | Precio en partes: base, factor, extras e IVA. |
+| [`dimensions/burton-boots.json`](./examples/dimensions/burton-boots.json) y [`entities/burton-boots.json`](./examples/entities/burton-boots.json) | Un producto de Shopify: el resultado de compilar la tabla siguiente. |
 | [`tables/burton-boots.csv`](./examples/tables/burton-boots.csv) | Tabla para `compile`: las 6 variantes de un producto de los [datos de prueba de Shopify](https://github.com/Shopify/liquid/blob/main/performance/shopify/vision.database.yml) (licencia MIT). Las dimensiones son `option1` (color) y `option2` (talla). |
 
 Resultados de `polera-basica`:

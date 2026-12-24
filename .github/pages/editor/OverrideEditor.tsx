@@ -112,6 +112,17 @@ export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "
     else go();
   };
 
+  // Si las pestañas no caben, la activa queda centrada a la vista (sin mover la página).
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = tabs.current;
+    const active = list?.querySelector("[aria-selected=true]");
+    if (!list || !active) return;
+    const [outer, inner] = [list.getBoundingClientRect(), active.getBoundingClientRect()];
+    const left = list.scrollLeft + inner.left - outer.left - (outer.width - inner.width) / 2;
+    list.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [tab]);
+
   const loadProfile = async (p: Profile) => {
     try {
       const docs = await p.load();
@@ -141,7 +152,7 @@ export function OverrideEditor({ initial, profiles = [], activeProfile, lang = "
           {loadError && <span className="oe-err">{loadError}</span>}
         </div>
       )}
-      <div className="oe-tabs" role="tablist" aria-label={t("Secciones del editor", "Editor sections")}>
+      <div className="oe-tabs" ref={tabs} role="tablist" aria-label={t("Secciones del editor", "Editor sections")}>
         {TABS.map(([id, es, en], i) => (
           <button
             key={id}
