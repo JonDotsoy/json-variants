@@ -2,7 +2,7 @@
   "$schema": "../../schemas/entity.schema.json",
   "kind": "override/entity",
   "id": "poleron",
-  "behavior": "ropa",
+  "dimensions": "ropa",
   "defaults": { "titulo": "Polerón con capucha blanco", "precio": 19990, "stock": 6, "tono": "#f2f2f0" },
   "overrides": [
     { "when": { "color": "negro" }, "values": { "titulo": "Polerón con capucha negro", "tono": "#1c1c1f" } },

@@ -57,7 +57,7 @@ Una camisa, un zapato y una cama son **tres entidades** con **tres comportamient
 }
 ```
 
-El ejemplo de [`polera-basica`](../examples/entities/polera-basica.json) tiene este mismo patrón con imagen, galería y ficha técnica.
+El ejemplo de [`polera-basica`](../examples/legacy/entities/polera-basica.json) tiene este mismo patrón con imagen, galería y ficha técnica.
 
 ## Restaurante: una hamburguesa personalizable
 
@@ -69,7 +69,7 @@ Los ingredientes **entran** y **salen** con dos dimensiones que se comportan dis
 | `extras` (tocino, queso, huevo…) | `sum` | Los ingredientes que **entran** suman precio y calorías. |
 | `sin` (tomate, lechuga, cebolla) | `customize` | Los ingredientes que **salen** no cambian valores: viajan en el pedido como «Sin: Tomate». |
 
-Primero se multiplica y después se suma, así que una hamburguesa doble con tocino y queso cuesta 6.990 × 1,5 + 1.290 + 790 = **12.565**. Los extras no se multiplican por el tamaño. Ver [`hamburguesa-clasica`](../examples/entities/hamburguesa-clasica.json) y su [comportamiento](../examples/behaviors/hamburguesa.json).
+Primero se multiplica y después se suma, así que una hamburguesa doble con tocino y queso cuesta 6.990 × 1,5 + 1.290 + 790 = **12.565**. Los extras no se multiplican por el tamaño. Ver [`hamburguesa-clasica`](../examples/legacy/entities/hamburguesa-clasica.json) y su [comportamiento](../examples/legacy/behaviors/hamburguesa.json).
 
 Como el formulario se genera desde el comportamiento, la cocina y la caja leen el mismo documento: `max: 3` en `extras` limita la selección y `available: false` apaga un ingrediente agotado (la palta) sin borrarlo.
 

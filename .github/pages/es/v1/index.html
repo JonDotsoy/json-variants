@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>override.json v1 · Estándar</title>
-  <meta name="description" content="Especificación normativa de override.json, versión 1: documentos de comportamiento y de entidad, operaciones, algoritmo de resolución y conformidad.">
+  <meta name="description" content="Especificación normativa de override.json, versión 1: documentos de dimensiones y de entidad, operaciones, algoritmo de resolución y conformidad.">
   <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../style.css">
   <style>
@@ -36,7 +36,7 @@
         <a href="#convenciones">1. Convenciones</a>
         <a href="#terminos">2. Términos</a>
         <a href="#claves">3. Claves</a>
-        <a href="#comportamiento">4. Documento de comportamiento</a>
+        <a href="#comportamiento">4. Documento de dimensiones</a>
         <a href="#operaciones">5. Operaciones</a>
         <a href="#entidad">6. Documento de entidad</a>
         <a href="#valores">7. Valores</a>
@@ -57,13 +57,13 @@
       <section id="estado" class="hero">
         <p class="eyebrow">Estándar · versión 1</p>
         <h1>override.json v1</h1>
-        <p class="lead">Esta página es la especificación normativa de override.json, un formato sobre JSON para describir una entidad y todas sus variaciones con dos documentos: uno de <strong>comportamiento</strong> y uno de <strong>entidad</strong>.</p>
+        <p class="lead">Esta página es la especificación normativa de override.json, un formato sobre JSON para describir una entidad y todas sus variaciones con dos documentos: uno de <strong>dimensiones</strong> y uno de <strong>entidad</strong>.</p>
         <dl class="spec-meta">
           <dt>Versión</dt><dd>1</dd>
           <dt>Estado</dt><dd>Borrador en uso</dd>
-          <dt>Tipos de documento</dt><dd><code>override/behavior</code>, <code>override/entity</code></dd>
-          <dt>Schemas</dt><dd><a href="../../v1/schemas/behavior.schema.json"><code>behavior.schema.json</code></a>, <a href="../../v1/schemas/entity.schema.json"><code>entity.schema.json</code></a></dd>
-          <dt>Implementación de referencia</dt><dd><a href="../#overridejs">override.js</a></dd>
+          <dt>Tipos de documento</dt><dd><code>override/dimensions</code>, <code>override/entity</code></dd>
+          <dt>Schemas</dt><dd><a href="../../v1/schemas/dimensions.schema.json"><code>dimensions.schema.json</code></a>, <a href="../../v1/schemas/entity.schema.json"><code>entity.schema.json</code></a></dd>
+          <dt>Implementación de referencia</dt><dd><a href="../#overridejs">override.js</a> (hasta 0.1.x implementa la definición anterior, con <code>override/behavior</code>)</dd>
         </dl>
         <p class="note">La <a href="../">documentación</a> explica el formato con ejemplos, casos de uso y una demo. Esta página fija las reglas: qué es un documento válido y qué resultado debe entregar cualquier implementación al resolver una variación.</p>
       </section>
@@ -80,52 +80,63 @@
           <thead><tr><th>Término</th><th>Definición</th></tr></thead>
           <tbody>
             <tr><td><strong>Entidad</strong></td><td>El objeto real que se describe (una polera, una hamburguesa, un artículo). Se representa con un documento de entidad.</td></tr>
-            <tr><td><strong>Dimensión</strong></td><td>Un eje de variación (talla, color, extras), definido en el documento de comportamiento.</td></tr>
+            <tr><td><strong>Dimensión</strong></td><td>Un eje de variación (talla, color, extras), definido en el documento de dimensiones.</td></tr>
+            <tr><td><strong>Propiedad</strong></td><td>Una clave de <code>defaults</code> y <code>values</code>, con su valor (<code>titulo</code>, <code>precio_base</code>).</td></tr>
             <tr><td><strong>Opción</strong></td><td>Un valor posible de una dimensión (<code>S</code>, <code>M</code>, <code>tocino</code>).</td></tr>
-            <tr><td><strong>Selección</strong></td><td>Las opciones elegidas: un objeto que asocia la <code>key</code> de cada dimensión a una lista de <code>value</code> de opciones.</td></tr>
+            <tr><td><strong>Selección</strong></td><td>Las opciones elegidas: un objeto que asocia la <code>key</code> de cada dimensión de selección a una lista de <code>value</code> de opciones.</td></tr>
             <tr><td><strong>Variación</strong></td><td>El resultado de resolver una entidad para una selección.</td></tr>
             <tr><td><strong>Override</strong></td><td>Una regla de la entidad: cuando la selección cumple <code>when</code>, se aplican <code>values</code>.</td></tr>
-            <tr><td><strong>Operación</strong></td><td>Cómo un override modifica un valor: <code>override</code>, <code>replace</code>, <code>sum</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code> o <code>customize</code>.</td></tr>
-            <tr><td><strong>Resolutor</strong></td><td>El software que calcula una variación a partir de una entidad, su comportamiento y una selección.</td></tr>
+            <tr><td><strong>Operación</strong></td><td>Cómo un override modifica una propiedad: <code>override</code> (sobrescribir) o <code>push</code> (agregar a una lista).</td></tr>
+            <tr><td><strong>Resolutor</strong></td><td>El software que calcula una variación a partir de una entidad, sus dimensiones y una selección.</td></tr>
           </tbody>
         </table>
       </section>
 
       <section id="claves">
         <h2><span class="num">3.</span>Claves</h2>
-        <p>Son claves: <code>id</code> y <code>behavior</code> de los documentos, <code>key</code> de cada dimensión, <code>value</code> de cada opción, los nombres de campo de <code>defaults</code>, <code>values</code>, <code>operations</code> y <code>when</code>, y los valores de <code>when</code> y <code>default</code>.</p>
-        <p>Toda clave <span class="req">DEBE</span> cumplir la expresión <code>^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$</code>: letras ASCII, dígitos y guiones simples, sin espacios, tildes, guiones al inicio o al final ni guiones dobles. Ejemplos válidos: <code>polera-basica</code>, <code>XL</code>, <code>tres-cuartos</code>.</p>
+        <p>Son claves: <code>id</code> de los documentos, <code>dimensions</code> de la entidad, <code>key</code> de cada dimensión, <code>value</code> de cada opción, los nombres de campo de <code>defaults</code>, <code>values</code> y <code>when</code>, y los valores de <code>when</code> y <code>default</code>.</p>
+        <p>Toda clave <span class="req">DEBE</span> cumplir la expresión <code>^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$</code>: letras ASCII, dígitos, guiones y guiones bajos simples, sin espacios ni tildes, y sin guiones al inicio, al final ni seguidos. Ejemplos válidos: <code>polera-basica</code>, <code>XL</code>, <code>tres-cuartos</code>, <code>precio_extras</code>.</p>
       </section>
 
       <section id="comportamiento">
-        <h2><span class="num">4.</span>Documento de comportamiento</h2>
-        <p>Define las dimensiones, sus opciones y la operación de cada una. Es independiente de cualquier entidad y <span class="req">PUEDE</span> ser usado por muchas.</p>
+        <h2><span class="num">4.</span>Documento de dimensiones</h2>
+        <p>Define qué se puede elegir y qué propiedades agregan sus valores a una lista en vez de sobrescribirlos. Es independiente de cualquier entidad y <span class="req">PUEDE</span> ser usado por muchas.</p>
         <table>
           <thead><tr><th>Campo</th><th>Requerido</th><th>Regla</th></tr></thead>
           <tbody>
-            <tr><td><code>kind</code></td><td>Sí</td><td><span class="req">DEBE</span> ser <code>"override/behavior"</code>.</td></tr>
-            <tr><td><code>id</code></td><td>Sí</td><td>Clave del comportamiento.</td></tr>
+            <tr><td><code>kind</code></td><td>Sí</td><td><span class="req">DEBE</span> ser <code>"override/dimensions"</code>.</td></tr>
+            <tr><td><code>id</code></td><td>Sí</td><td>Clave del documento.</td></tr>
             <tr><td><code>label</code>, <code>description</code></td><td>No</td><td>Texto para personas. No afectan la resolución.</td></tr>
             <tr><td><code>$schema</code></td><td>No</td><td>Texto. No afecta la resolución.</td></tr>
             <tr><td><code>dimensions</code></td><td>Sí</td><td>Lista de dimensiones, en el orden en que se presentan.</td></tr>
           </tbody>
         </table>
-        <h3 id="dimension">4.1 Dimensión</h3>
+        <p>Cada dimensión es de uno de dos tipos: con <code>options</code> es una dimensión de <strong>selección</strong>, y con <code>operation</code> es una dimensión de <strong>propiedad</strong>. <span class="req">NO DEBE</span> tener ambos campos. La <code>key</code> de toda dimensión <span class="req">DEBE</span> ser única dentro del documento.</p>
+        <h3 id="dimension">4.1 Dimensión de selección</h3>
+        <p>Algo que se elige, como la talla o los extras.</p>
         <table>
           <thead><tr><th>Campo</th><th>Requerido</th><th>Regla</th></tr></thead>
           <tbody>
-            <tr><td><code>key</code></td><td>Sí</td><td>Clave. <span class="req">DEBE</span> ser única dentro del comportamiento.</td></tr>
+            <tr><td><code>key</code></td><td>Sí</td><td>Clave de la dimensión. La usan los <code>when</code>.</td></tr>
             <tr><td><code>label</code></td><td>Sí</td><td>Texto visible.</td></tr>
             <tr><td><code>description</code></td><td>No</td><td>Texto.</td></tr>
-            <tr><td><code>behavior</code></td><td>Sí</td><td>Una de las <a href="#operaciones">operaciones</a>.</td></tr>
-            <tr><td><code>operations</code></td><td>No</td><td>Objeto: clave de valor → operación (sin <code>customize</code>). Para esa clave reemplaza a <code>behavior</code>. <span class="req">NO DEBE</span> aparecer si <code>behavior</code> es <code>customize</code>.</td></tr>
             <tr><td><code>min</code></td><td>Sí</td><td>Entero ≥ 0. Mínimo de opciones elegidas para que la variación esté completa.</td></tr>
             <tr><td><code>max</code></td><td>Sí</td><td>Entero ≥ 1. Máximo de opciones elegidas. <span class="req">DEBERÍA</span> ser ≥ <code>min</code>.</td></tr>
             <tr><td><code>default</code></td><td>No</td><td>Lista sin repetidos de <code>value</code> de opciones de esta dimensión. Se usa cuando la selección no nombra la dimensión.</td></tr>
             <tr><td><code>options</code></td><td>Sí</td><td>Lista con al menos una opción.</td></tr>
           </tbody>
         </table>
-        <h3 id="opcion">4.2 Opción</h3>
+        <h3 id="dimension-propiedad">4.2 Dimensión de propiedad</h3>
+        <p>No se elige. Declara la operación de la propiedad que se llama igual que su <code>key</code>.</p>
+        <table>
+          <thead><tr><th>Campo</th><th>Requerido</th><th>Regla</th></tr></thead>
+          <tbody>
+            <tr><td><code>key</code></td><td>Sí</td><td>Nombre de la propiedad. <span class="req">DEBERÍA</span> existir en <code>defaults</code> de las entidades que la usan.</td></tr>
+            <tr><td><code>operation</code></td><td>Sí</td><td>Una de las <a href="#operaciones">operaciones</a>: <code>"override"</code> o <code>"push"</code>.</td></tr>
+            <tr><td><code>label</code>, <code>description</code></td><td>No</td><td>Texto para personas.</td></tr>
+          </tbody>
+        </table>
+        <h3 id="opcion">4.3 Opción</h3>
         <table>
           <thead><tr><th>Campo</th><th>Requerido</th><th>Regla</th></tr></thead>
           <tbody>
@@ -134,37 +145,33 @@
             <tr><td><code>available</code></td><td>No</td><td>Si está presente, <span class="req">DEBE</span> ser <code>false</code>. Apaga la opción sin borrarla.</td></tr>
           </tbody>
         </table>
-        <p>Un documento de comportamiento <span class="req">NO DEBE</span> tener campos distintos de los listados en esta sección.</p>
+        <p>Un documento de dimensiones <span class="req">NO DEBE</span> tener campos distintos de los listados en esta sección.</p>
       </section>
 
       <section id="operaciones">
         <h2><span class="num">5.</span>Operaciones</h2>
-        <p>Sea <em>a</em> el valor actual de una clave y <em>b</em> el valor que trae un override:</p>
+        <p>Una propiedad se <strong>sobrescribe</strong>, salvo que una <a href="#dimension-propiedad">dimensión de propiedad</a> con su mismo nombre declare otra operación. La operación es de la propiedad: vale para todos los overrides que la escriben. Sea <em>a</em> el valor actual y <em>b</em> el que trae un override:</p>
         <table>
           <thead><tr><th>Operación</th><th>Fase</th><th>Resultado</th></tr></thead>
           <tbody>
             <tr><td><code>override</code></td><td>1</td><td>Si <em>a</em> y <em>b</em> son objetos, la <a href="#combinar">combinación</a> de <em>a</em> con <em>b</em>. En otro caso, <em>b</em>.</td></tr>
-            <tr><td><code>replace</code></td><td>1</td><td><em>b</em>, también si es un objeto.</td></tr>
-            <tr><td><code>multiply</code></td><td>2</td><td><em>a</em> × <em>b</em>.</td></tr>
-            <tr><td><code>divide</code></td><td>2</td><td><em>a</em> ÷ <em>b</em>.</td></tr>
-            <tr><td><code>sum</code></td><td>3</td><td><em>a</em> + <em>b</em>.</td></tr>
-            <tr><td><code>subtract</code></td><td>3</td><td><em>a</em> − <em>b</em>.</td></tr>
-            <tr><td><code>customize</code></td><td>—</td><td>No cambia valores. Las opciones elegidas se entregan como personalización.</td></tr>
+            <tr><td><code>push</code></td><td>2</td><td>La lista <em>a</em> con <em>b</em> agregado al final. Si <em>b</em> es una lista, se agregan sus elementos.</td></tr>
           </tbody>
         </table>
-        <p>Las operaciones <code>multiply</code>, <code>divide</code>, <code>sum</code> y <code>subtract</code> son <strong>aritméticas</strong>. Solo aplican a una clave cuando su valor en <code>defaults</code> y el valor del override son números. En otro caso, la clave se trata como si la operación fuera <code>override</code>.</p>
         <p id="combinar"><strong>Combinar</strong> dos objetos <em>a</em> y <em>b</em> produce un objeto con todas las claves de <em>a</em> y de <em>b</em>; si una clave está en los dos, gana la de <em>b</em>. La combinación es de un solo nivel: un objeto anidado en <em>b</em> reemplaza al de <em>a</em>. Las listas no se combinan: se reemplazan.</p>
+        <p id="lista"><strong>Convertir a lista.</strong> Una propiedad con <code>push</code> siempre es una lista en el resultado, aunque ningún override la escriba. Los documentos llevan el valor suelto y el resolutor lo convierte: un valor que no es lista pasa a ser una lista con ese único elemento, y una lista queda igual. Con <code>0</code> en <code>defaults</code> y los valores <code>1290</code> y <code>790</code>, el resultado es <code>[0, 1290, 790]</code>.</p>
+        <p>El estándar no define operaciones aritméticas. Sumar, multiplicar o aplicar un impuesto es responsabilidad de la aplicación que consume el resultado.</p>
       </section>
 
       <section id="entidad">
         <h2><span class="num">6.</span>Documento de entidad</h2>
-        <p>Contiene los datos de una entidad. <span class="req">NO DEBE</span> contener lógica de negocio: las operaciones vienen del comportamiento.</p>
+        <p>Contiene los datos de una entidad. <span class="req">NO DEBE</span> contener lógica de negocio: solo lleva valores. Cómo se combinan lo dice el documento de dimensiones, y los cálculos los hace la aplicación.</p>
         <table>
           <thead><tr><th>Campo</th><th>Requerido</th><th>Regla</th></tr></thead>
           <tbody>
             <tr><td><code>kind</code></td><td>Sí</td><td><span class="req">DEBE</span> ser <code>"override/entity"</code>.</td></tr>
             <tr><td><code>id</code></td><td>Sí</td><td>Clave de la entidad.</td></tr>
-            <tr><td><code>behavior</code></td><td>Sí</td><td>El <code>id</code> del documento de comportamiento que define sus dimensiones.</td></tr>
+            <tr><td><code>dimensions</code></td><td>No</td><td>El <code>id</code> del documento de dimensiones. Sin este campo, todas las propiedades se sobrescriben y la selección se usa tal como llega.</td></tr>
             <tr><td><code>$schema</code></td><td>No</td><td>Texto. No afecta la resolución.</td></tr>
             <tr><td><code>defaults</code></td><td>Sí</td><td>Objeto. Valor de partida de cada clave. Define qué claves existen.</td></tr>
             <tr><td><code>overrides</code></td><td>No</td><td>Lista de overrides. Su orden es significativo (ver <a href="#prioridad">prioridad</a>).</td></tr>
@@ -178,14 +185,14 @@
             <tr><td><code>values</code></td><td>Sí</td><td>Objeto no vacío con solo las claves que cambian.</td></tr>
           </tbody>
         </table>
-        <p>Cada dimensión nombrada en <code>when</code> <span class="req">DEBE</span> existir en el comportamiento y <span class="req">NO DEBE</span> ser una dimensión <code>customize</code>. Cada clave de <code>values</code> <span class="req">DEBERÍA</span> existir en <code>defaults</code>.</p>
+        <p>Si la entidad declara <code>dimensions</code>, cada dimensión nombrada en <code>when</code> <span class="req">DEBE</span> ser una <a href="#dimension">dimensión de selección</a> de ese documento. Cada clave de <code>values</code> <span class="req">DEBERÍA</span> existir en <code>defaults</code>.</p>
         <p>Un documento de entidad <span class="req">NO DEBE</span> tener campos distintos de los listados en esta sección.</p>
       </section>
 
       <section id="valores">
         <h2><span class="num">7.</span>Valores</h2>
         <p>El estándar no define el significado de los valores de <code>defaults</code> ni de <code>values</code>. Cada uno <span class="req">PUEDE</span> ser cualquier valor JSON: número, texto, booleano, <code>null</code>, lista u objeto. Su significado lo decide quien consume el documento.</p>
-        <p>Las únicas restricciones vienen de las operaciones (sección 5). Además, dos claves tienen un significado convencional y opcional:</p>
+        <p>La única restricción es de tipo: el valor de un override <span class="req">NO DEBE</span> cambiar el tipo JSON que la propiedad tiene en <code>defaults</code>. <code>null</code> es compatible con cualquier tipo. La regla no aplica a las propiedades con <code>push</code>. Además, dos claves tienen un significado convencional y opcional:</p>
         <ul>
           <li><code>stock</code>: si su valor final es un número ≤ 0, la variación está <strong>agotada</strong>.</li>
           <li><code>precio</code> o <code>price</code>: el precio que se muestra.</li>
@@ -194,50 +201,39 @@
 
       <section id="resolucion">
         <h2><span class="num">8.</span>Resolución de una variación</h2>
-        <p>Entradas: un documento de entidad <em>E</em>, el documento de comportamiento <em>B</em> cuyo <code>id</code> es <em>E</em>.<code>behavior</code>, y una selección <em>S</em>. Un resolutor <span class="req">DEBE</span> producir el mismo resultado que este algoritmo:</p>
+        <p>Entradas: un documento de entidad <em>E</em>, el documento de dimensiones <em>D</em> cuyo <code>id</code> es <em>E</em>.<code>dimensions</code>, y una selección <em>S</em>. Un resolutor <span class="req">DEBE</span> producir el mismo resultado que este algoritmo:</p>
         <ol class="algo">
-          <li><strong>Completar la selección.</strong> Para cada dimensión <em>d</em> de <em>B</em>:
+          <li><strong>Completar la selección.</strong> Para cada dimensión de selección <em>d</em> de <em>D</em>:
             <ul>
               <li>Si <em>S</em> no nombra <em>d</em>, <em>S[d]</em> es <em>d</em>.<code>default</code>, o una lista vacía si no hay <code>default</code>.</li>
               <li>Se quitan de <em>S[d]</em> los valores que no son opciones de <em>d</em> y las opciones con <code>available: false</code>.</li>
               <li>Si <em>S[d]</em> tiene más de <em>d</em>.<code>max</code> opciones, la selección es <strong>inválida</strong>.</li>
               <li>Si tiene menos de <em>d</em>.<code>min</code>, la variación es <strong>incompleta</strong>: se resuelve igual, pero no se puede pedir.</li>
             </ul>
+            Lo que <em>S</em> nombre y no sea una dimensión de selección se descarta.
           </li>
           <li><strong>Partir de los valores por defecto.</strong> <em>V</em> es una copia profunda de <em>E</em>.<code>defaults</code>.</li>
           <li><strong>Encontrar los overrides que coinciden.</strong> Un override coincide si, para cada par (<em>d</em>, <em>o</em>) de su <code>when</code>, <em>o</em> está en <em>S[d]</em>. <em>M</em> es la lista de overrides que coinciden, con su posición original en <em>E</em>.<code>overrides</code>.</li>
-          <li><strong>Decidir la operación de cada valor.</strong> Para cada override de <em>M</em> y cada clave <em>k</em> de sus <code>values</code>, se reúnen las operaciones que piden las dimensiones de su <code>when</code>: <em>d</em>.<code>operations[k]</code> si existe, si no <em>d</em>.<code>behavior</code>.
-            <ul>
-              <li>Si alguna es aritmética y la clave es numérica (sección 5), la operación es esa aritmética.</li>
-              <li>Si no, es <code>replace</code> si alguna dimensión lo pide.</li>
-              <li>Si no, es <code>override</code>.</li>
-            </ul>
-          </li>
-          <li><strong>Fase 1.</strong> Se ordena <em>M</em> por cantidad de pares en <code>when</code>, de menor a mayor, y con empate por posición original. En ese orden, se aplican a <em>V</em> los valores con operación <code>override</code> o <code>replace</code>.</li>
-          <li><strong>Fase 2.</strong> En el orden original de <em>M</em>, se aplican los valores con <code>multiply</code> o <code>divide</code>.</li>
-          <li><strong>Fase 3.</strong> En el orden original de <em>M</em>, se aplican los valores con <code>sum</code> o <code>subtract</code>.</li>
-          <li><strong>Personalización.</strong> Las opciones de <em>S</em> en dimensiones <code>customize</code> se entregan aparte, sin cambiar <em>V</em>.</li>
+          <li><strong>Fase 1: sobrescribir.</strong> Se ordena <em>M</em> por cantidad de pares en <code>when</code>, de menor a mayor, y con empate por posición original. En ese orden, se aplican a <em>V</em> los valores de las propiedades sin <code>push</code>.</li>
+          <li><strong>Fase 2: agregar.</strong> Cada propiedad con <code>push</code> se <a href="#lista">convierte a lista</a>, o es una lista vacía si no está en <em>V</em>. Luego, en el orden original de <em>M</em>, se agregan sus valores.</li>
         </ol>
-        <p>El resultado de la resolución <span class="req">DEBE</span> incluir los valores finales <em>V</em> y la selección completada. <span class="req">DEBERÍA</span> incluir la personalización y si la variación está completa y disponible.</p>
-        <pre><code>S = completar(S, B)
+        <p>Si <em>E</em> no declara <code>dimensions</code>, no hay <em>D</em>: se omiten los pasos 1 y 5, y todas las propiedades se sobrescriben.</p>
+        <p>El resultado de la resolución <span class="req">DEBE</span> incluir los valores finales <em>V</em> y la selección completada. <span class="req">DEBERÍA</span> incluir si la variación está completa y disponible. Una elección que ningún override usa, como quitar un ingrediente, viaja en la selección.</p>
+        <pre><code>S = completar(S, D)
 V = copia(E.defaults)
 M = E.overrides
-  .map((o, i) => { o, i })
-  .filter(({ o }) => every(o.when, (d, op) => S[d].includes(op)))
+  .map((o, i) =&gt; { o, i })
+  .filter(({ o }) =&gt; every(o.when, (d, op) =&gt; S[d].includes(op)))
+push = [d.key for d in D.dimensions if d.operation == "push"]
 
-for { o } in M.sortBy(({ o, i }) => [size(o.when), i]):
-  for (k, b) in o.values where op(o, k) in [override, replace]:
-    V[k] = op(o, k) == override ? combinar(V[k], b) : b
+for { o } in M.sortBy(({ o, i }) =&gt; [size(o.when), i]):
+  for (k, b) in o.values where k not in push:
+    V[k] = combinar(V[k], b)
 
-for { o } in M:
-  for (k, b) in o.values where op(o, k) in [multiply, divide]:
-    V[k] = op(o, k) == multiply ? V[k] * b : V[k] / b
-
-for { o } in M:
-  for (k, b) in o.values where op(o, k) in [sum, subtract]:
-    V[k] = op(o, k) == sum ? V[k] + b : V[k] - b
-
-personalizacion = { d: S[d] for d in B.dimensions if d.behavior == customize }</code></pre>
+for k in push:
+  V[k] = k in V ? lista(V[k]) : []
+  for { o } in M where k in o.values:
+    V[k] = V[k] + lista(o.values[k])</code></pre>
       </section>
 
       <section id="prioridad">
@@ -247,8 +243,7 @@ personalizacion = { d: S[d] for d in B.dimensions if d.behavior == customize }</
           <li><strong>Gana el más específico.</strong> En la fase 1, el override con más pares en <code>when</code> se aplica al final y su valor queda.</li>
           <li><strong>Con empate, gana el posterior</strong> en la lista <code>overrides</code>.</li>
           <li><strong>Cada clave se decide por separado.</strong> Dos overrides solo compiten por las claves que ambos escriben.</li>
-          <li><strong>Las operaciones aritméticas se acumulan.</strong> En las fases 2 y 3 se aplican todos los overrides que coinciden, sin competir.</li>
-          <li><strong>Primero la base, luego la escala, al final los agregados.</strong> Una multiplicación no afecta a lo que se suma en la fase 3.</li>
+          <li><strong>Los valores con <code>push</code> no compiten.</strong> Se agregan los de todos los overrides que coinciden, en el orden de la lista <code>overrides</code>, después del valor de <code>defaults</code>. Un override más específico también agrega: no reemplaza al general.</li>
         </ol>
       </section>
 
@@ -258,10 +253,10 @@ personalizacion = { d: S[d] for d in B.dimensions if d.behavior == customize }</
         <ul>
           <li>No cumple su JSON Schema (sección 13).</li>
           <li>Tiene <code>key</code> de dimensión o <code>value</code> de opción repetidos.</li>
-          <li>Un <code>when</code> nombra una dimensión que no existe, una opción que no existe en esa dimensión o una dimensión <code>customize</code>.</li>
-          <li>Un mismo override pide dos operaciones aritméticas distintas para la misma clave.</li>
+          <li>Un <code>when</code> nombra una dimensión que no existe, una opción que no existe en esa dimensión o una dimensión de propiedad.</li>
+          <li>Un override cambia el tipo de una propiedad sin <code>push</code> (sección 7).</li>
         </ul>
-        <p>Un resolutor <span class="req">DEBE</span> rechazar la resolución, sin entregar valores, cuando <em>E</em>.<code>behavior</code> no es el <code>id</code> de <em>B</em> o cuando la selección tiene más opciones que <code>max</code> en alguna dimensión. <span class="req">DEBERÍA</span> rechazar también los documentos inválidos; si no los valida, el resultado con un documento inválido no está definido.</p>
+        <p>Un resolutor <span class="req">DEBE</span> rechazar la resolución, sin entregar valores, cuando <em>E</em> declara <code>dimensions</code> y falta ese documento o su <code>id</code> es otro, o cuando la selección tiene más opciones que <code>max</code> en alguna dimensión. Sin el documento de dimensiones, una propiedad con <code>push</code> se sobrescribiría y el resultado sería incorrecto. <span class="req">DEBERÍA</span> rechazar también los documentos inválidos; si no los valida, el resultado con un documento inválido no está definido.</p>
         <p>Una variación incompleta (menos opciones que <code>min</code>) no es un error.</p>
       </section>
 
@@ -270,16 +265,15 @@ personalizacion = { d: S[d] for d in B.dimensions if d.behavior == customize }</
         <ul>
           <li>Un <strong>documento conforme</strong> cumple las secciones 3, 4 y 6, y su JSON Schema.</li>
           <li>Un <strong>resolutor conforme</strong> acepta todo documento conforme, rechaza las resoluciones que la sección 10 obliga a rechazar y entrega, para cada selección, los mismos valores finales que el algoritmo de la sección 8.</li>
-          <li>Un <strong>editor conforme</strong> (por ejemplo un formulario generado desde el comportamiento) <span class="req">DEBERÍA</span> presentar una dimensión con <code>max: 1</code> como selección única, con <code>max &gt; 1</code> como selección múltiple, y marcar como obligatoria la que tiene <code>min ≥ 1</code>. <span class="req">NO DEBERÍA</span> ofrecer opciones con <code>available: false</code>.</li>
+          <li>Un <strong>editor conforme</strong> (por ejemplo un formulario generado desde las dimensiones) <span class="req">DEBERÍA</span> generar campos solo para las dimensiones que tienen <code>options</code> e ignorar las demás. Así se pueden declarar propiedades con <code>push</code> sin alterar los formularios existentes. <span class="req">DEBERÍA</span> presentar una dimensión con <code>max: 1</code> como selección única, con <code>max &gt; 1</code> como selección múltiple, y marcar como obligatoria la que tiene <code>min ≥ 1</code>. <span class="req">NO DEBERÍA</span> ofrecer opciones con <code>available: false</code>.</li>
         </ul>
       </section>
 
       <section id="extensiones">
         <h2><span class="num">12.</span>Extensiones</h2>
         <p>Una implementación <span class="req">PUEDE</span> ofrecer capacidades fuera de este estándar, siempre que no cambie el resultado de documentos conformes. Un documento que dependa de una extensión no es conforme a v1.</p>
-        <p>override.js ofrece estas extensiones, que no forman parte de v1:</p>
+        <p>override.js ofrece esta extensión, que no forma parte de v1:</p>
         <ul>
-          <li><code>behavior</code> como función reducer, para operar valores propios.</li>
           <li><code>type</code> en una dimensión (por ejemplo <code>"locale"</code>, que hace coincidir <code>es-CL</code> con <code>when: { "idioma": "es" }</code>). Ver <a href="../#matchers">tipos de dimensión</a>.</li>
         </ul>
       </section>
@@ -288,7 +282,7 @@ personalizacion = { d: S[d] for d in B.dimensions if d.behavior == customize }</
         <h2><span class="num">13.</span>JSON Schema</h2>
         <p>Los schemas (JSON Schema draft 2020-12) son parte normativa de v1:</p>
         <ul>
-          <li><a href="../../v1/schemas/behavior.schema.json"><code>https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json</code></a></li>
+          <li><a href="../../v1/schemas/dimensions.schema.json"><code>https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json</code></a></li>
           <li><a href="../../v1/schemas/entity.schema.json"><code>https://jondotsoy.github.io/override/v1/schemas/entity.schema.json</code></a></li>
         </ul>
         <p>Un documento <span class="req">PUEDE</span> declarar su schema en <code>$schema</code>. Las reglas que cruzan los dos documentos (sección 10) no se pueden expresar en JSON Schema y <span class="req">DEBEN</span> comprobarse aparte.</p>
@@ -296,32 +290,39 @@ personalizacion = { d: S[d] for d in B.dimensions if d.behavior == customize }</
 
       <section id="ejemplo">
         <h2>Anexo A. Ejemplo (informativo)</h2>
-        <p>Comportamiento:</p>
+        <p>Dimensiones. <code>tamano</code>, <code>country</code> y <code>extras</code> se eligen; <code>precio_extras</code> solo declara su operación:</p>
         <pre><code>{
-  "kind": "override/behavior",
-  "id": "ropa",
+  "kind": "override/dimensions",
+  "id": "hamburguesa",
   "dimensions": [
-    { "key": "color", "label": "Color", "behavior": "override", "min": 1, "max": 1, "default": ["blanco"],
-      "options": [{ "value": "blanco", "label": "Blanco" }, { "value": "negro", "label": "Negro" }] },
-    { "key": "talla", "label": "Talla", "behavior": "override", "min": 1, "max": 1, "default": ["M"],
-      "options": [{ "value": "S", "label": "S" }, { "value": "M", "label": "M" }, { "value": "XL", "label": "XL" }] }
+    { "key": "tamano", "label": "Tamaño", "min": 1, "max": 1, "default": ["simple"],
+      "options": [{ "value": "simple", "label": "Simple" }, { "value": "doble", "label": "Doble" }] },
+    { "key": "country", "label": "País", "min": 1, "max": 1, "default": ["cl"],
+      "options": [{ "value": "cl", "label": "Chile" }, { "value": "ar", "label": "Argentina" }] },
+    { "key": "extras", "label": "Extras", "min": 0, "max": 2,
+      "options": [{ "value": "tocino", "label": "Tocino" }, { "value": "queso", "label": "Queso" }] },
+    { "key": "precio_extras", "operation": "push" }
   ]
 }</code></pre>
-        <p>Entidad:</p>
+        <p>Entidad. Cada parte del precio es una propiedad, y el impuesto va fuera del precio base:</p>
         <pre><code>{
   "kind": "override/entity",
-  "id": "polera-basica",
-  "behavior": "ropa",
-  "defaults": { "titulo": "Polera básica blanca", "precio": 9990, "stock": 12, "imagen": "blanco.jpg" },
+  "id": "hamburguesa-clasica",
+  "dimensions": "hamburguesa",
+  "defaults": { "precio_base": 6990, "factor_precio": 1, "precio_extras": 0, "iva": 0.19 },
   "overrides": [
-    { "when": { "talla": "XL" }, "values": { "precio": 10990, "stock": 4 } },
-    { "when": { "color": "negro" }, "values": { "titulo": "Polera básica negra", "imagen": "negro.jpg" } },
-    { "when": { "color": "negro", "talla": "S" }, "values": { "stock": 0 } }
+    { "when": { "tamano": "doble" }, "values": { "factor_precio": 1.5 } },
+    { "when": { "country": "ar" }, "values": { "iva": 0.21 } },
+    { "when": { "extras": "tocino" }, "values": { "precio_extras": 1290 } },
+    { "when": { "extras": "queso" }, "values": { "precio_extras": 790 } }
   ]
 }</code></pre>
-        <p>Con la selección <code>{ "color": ["negro"], "talla": ["S"] }</code> coinciden el segundo y el tercer override. El resultado es:</p>
-        <pre><code>{ "titulo": "Polera básica negra", "precio": 9990, "stock": 0, "imagen": "negro.jpg" }</code></pre>
-        <p>La variación está completa y agotada (<code>stock</code> es 0).</p>
+        <p>Con la selección <code>{ "tamano": ["doble"], "country": ["ar"], "extras": ["tocino", "queso"] }</code> coinciden los cuatro overrides. El resultado es:</p>
+        <pre><code>{ "precio_base": 6990, "factor_precio": 1.5, "precio_extras": [0, 1290, 790], "iva": 0.21 }</code></pre>
+        <p>El cálculo del total queda en la aplicación:</p>
+        <pre><code>extras = 0 + 1290 + 790 = 2080
+neto = 6990 × 1.5 + 2080 = 12565
+total = 12565 × 1.21 = 15203.65</code></pre>
       </section>
 
       <footer class="footer">

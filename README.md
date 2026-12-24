@@ -13,6 +13,8 @@ Este repositorio contiene la introducción al formato (este documento), su [JSON
 
 > **La especificación normativa es el [estándar v1](https://jondotsoy.github.io/override/v1/).** Si este README y el estándar difieren, manda el estándar. Este documento lo presenta con ejemplos y consejos, y la [página de documentación](https://jondotsoy.github.io/override/) suma demos interactivas.
 
+> **La definición de v1 cambió.** `override/behavior` pasa a ser [`override/dimensions`](./examples/dimensions/hamburguesa.json), y `behavior`, `operations` y las operaciones aritméticas se eliminan: los valores sobrescriben, y una propiedad puede declarar `"operation": "push"` para agregarse a una lista. override.js (hasta 0.1.x), el editor, este documento y las guías todavía describen la definición anterior; sus ejemplos están en [`examples/legacy/`](./examples/legacy).
+
 ## Inicio rápido
 
 Dos documentos JSON y una llamada. El **comportamiento** dice qué dimensiones existen y cómo afectan los valores; la **entidad** guarda los valores por defecto y lo que cambia con cada opción.
@@ -299,11 +301,11 @@ Los ejemplos completos están en [`examples/`](./examples) y se validan en cada 
 
 | Archivo | Qué muestra |
 | --- | --- |
-| [`behaviors/ropa.json`](./examples/behaviors/ropa.json) | Color y talla que sobrescriben, empaque que solo personaliza. |
-| [`behaviors/hamburguesa.json`](./examples/behaviors/hamburguesa.json) | Tamaño que multiplica, extras que suman, ingredientes que se quitan. |
-| [`entities/polera-basica.json`](./examples/entities/polera-basica.json) | Título, descripción, imagen, galería y ficha técnica que cambian por variación. |
-| [`entities/poleron.json`](./examples/entities/poleron.json) | Otra entidad que reutiliza el comportamiento `ropa`. |
-| [`entities/hamburguesa-clasica.json`](./examples/entities/hamburguesa-clasica.json) | Precio y calorías calculados con multiplicaciones y sumas. |
+| [`legacy/behaviors/ropa.json`](./examples/legacy/behaviors/ropa.json) | Color y talla que sobrescriben, empaque que solo personaliza. |
+| [`legacy/behaviors/hamburguesa.json`](./examples/legacy/behaviors/hamburguesa.json) | Tamaño que multiplica, extras que suman, ingredientes que se quitan. |
+| [`legacy/entities/polera-basica.json`](./examples/legacy/entities/polera-basica.json) | Título, descripción, imagen, galería y ficha técnica que cambian por variación. |
+| [`legacy/entities/poleron.json`](./examples/legacy/entities/poleron.json) | Otra entidad que reutiliza el comportamiento `ropa`. |
+| [`legacy/entities/hamburguesa-clasica.json`](./examples/legacy/entities/hamburguesa-clasica.json) | Precio y calorías calculados con multiplicaciones y sumas. |
 
 Resultados de `polera-basica`:
 

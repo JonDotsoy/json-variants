@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jondotsoy.github.io/override/v1/schemas/behavior.schema.json",
-  "title": "override.json: documento de comportamiento",
-  "description": "Define las dimensiones de variación (qué se elige) y cómo cada elección afecta los valores de una entidad. Es reutilizable entre muchas entidades.",
+  "title": "override.json: documento de comportamiento (obsoleto)",
+  "deprecated": true,
+  "description": "Obsoleto: lo reemplaza dimensions.schema.json. Se conserva mientras override.js y el editor migran. Define las dimensiones de variación (qué se elige) y cómo cada elección afecta los valores de una entidad. Es reutilizable entre muchas entidades.",
   "type": "object",
   "required": ["kind", "id", "dimensions"],
   "additionalProperties": false,

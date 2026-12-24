@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readJSON } from "./helpers.js";
 
 const group = readJSON("examples/json-ld/polera-basica.productgroup.json");
-const entity = readJSON("examples/entities/polera-basica.json");
-const behavior = readJSON("examples/behaviors/ropa.json");
+const entity = readJSON("examples/legacy/entities/polera-basica.json");
+const behavior = readJSON("examples/legacy/behaviors/ropa.json");
 
 test("el ProductGroup corresponde a la entidad", () => {
   assert.equal(group["@type"], "ProductGroup");

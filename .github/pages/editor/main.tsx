@@ -5,7 +5,7 @@
 //   ?profile=<id>            perfil de ejemplo (hamburguesa, polera, poleron, vacio)
 //
 // Un valor que empieza con «{» se lee como JSON; cualquier otro se descarga como URL o ruta
-// relativa a la página (por ejemplo ../../examples/behaviors/ropa.json).
+// relativa a la página (por ejemplo ../../examples/legacy/behaviors/ropa.json).
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Behavior, Entity } from "../../../packages/override/src/override.ts";
@@ -13,7 +13,7 @@ import { OverrideEditor, type Documents, type Profile } from "./OverrideEditor.t
 
 const lang: "es" | "en" = document.documentElement.lang === "en" ? "en" : "es";
 const t = (es: string, en: string) => (lang === "en" ? en : es);
-const examples = new URL("../../examples/", location.href);
+const examples = new URL("../../examples/legacy/", location.href);
 
 async function fetchJson(src: string): Promise<unknown> {
   const res = await fetch(new URL(src, location.href));

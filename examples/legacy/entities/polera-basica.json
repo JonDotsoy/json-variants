@@ -1,0 +1,31 @@
+{
+  "kind": "override/entity",
+  "id": "polera-basica",
+  "behavior": "ropa",
+  "defaults": {
+    "titulo": "Polera básica blanca",
+    "descripcion": "Algodón peinado, cuello redondo.",
+    "precio": 9990,
+    "stock": 12,
+    "sku": "POL-BAS-BLA",
+    "tono": "#f2f2f0",
+    "imagen": "polera-basica/blanco.jpg",
+    "galeria": ["polera-basica/blanco-frente.jpg", "polera-basica/blanco-espalda.jpg"],
+    "ficha": { "material": "100% algodón", "gramaje": "180 g/m²", "largo": "70 cm" }
+  },
+  "overrides": [
+    { "when": { "talla": "XL" }, "values": { "precio": 10990, "stock": 4, "ficha": { "largo": "76 cm" } } },
+    {
+      "when": { "color": "negro" },
+      "values": {
+        "titulo": "Polera básica negra",
+        "tono": "#1c1c1f",
+        "sku": "POL-BAS-NEG",
+        "imagen": "polera-basica/negro.jpg",
+        "galeria": ["polera-basica/negro-frente.jpg", "polera-basica/negro-espalda.jpg"]
+      }
+    },
+    { "when": { "color": "rojo" }, "values": { "titulo": "Polera básica roja", "tono": "#c8102e", "sku": "POL-BAS-ROJ", "imagen": "polera-basica/rojo.jpg" } },
+    { "when": { "color": "negro", "talla": "S" }, "values": { "stock": 0 } }
+  ]
+}

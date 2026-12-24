@@ -7,10 +7,10 @@ import { override } from "../src/override.ts";
 
 const resolve = (e: any, b: any, picked?: any) => override(e, b, picked).values;
 
-const ropa = readJSON("examples/behaviors/ropa.json");
-const hamburguesa = readJSON("examples/behaviors/hamburguesa.json");
-const polera = readJSON("examples/entities/polera-basica.json");
-const clasica = readJSON("examples/entities/hamburguesa-clasica.json");
+const ropa = readJSON("examples/legacy/behaviors/ropa.json");
+const hamburguesa = readJSON("examples/legacy/behaviors/hamburguesa.json");
+const polera = readJSON("examples/legacy/entities/polera-basica.json");
+const clasica = readJSON("examples/legacy/entities/hamburguesa-clasica.json");
 
 test("sin elección se usan los defaults del comportamiento", () => {
   const v = resolve(polera, ropa, {});

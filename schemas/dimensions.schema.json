@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jondotsoy.github.io/override/v1/schemas/dimensions.schema.json",
+  "title": "override.json: documento de dimensiones",
+  "description": "Define qué se puede elegir (dimensiones con options) y qué propiedades agregan sus valores a una lista en vez de sobrescribirlos (dimensiones con operation). Es reutilizable entre muchas entidades.",
+  "type": "object",
+  "required": ["kind", "id", "dimensions"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "kind": { "const": "override/dimensions" },
+    "id": {
+      "$ref": "#/$defs/key",
+      "description": "Identificador del documento. Las entidades lo referencian en su campo dimensions."
+    },
+    "label": { "type": "string", "description": "Nombre legible del documento." },
+    "description": { "type": "string" },
+    "dimensions": {
+      "type": "array",
+      "description": "Dimensiones en el orden en que se presentan (por ejemplo en un formulario).",
+      "items": { "$ref": "#/$defs/dimension" }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$",
+      "description": "Identificador sin espacios ni tildes: letras ASCII, dígitos, guiones y guiones bajos."
+    },
+    "option": {
+      "type": "object",
+      "required": ["value", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "$ref": "#/$defs/key", "description": "Clave de la opción. La usan los overrides en when." },
+        "label": { "type": "string", "description": "Nombre visible de la opción." },
+        "available": {
+          "const": false,
+          "description": "Solo se escribe para apagar la opción sin borrarla."
+        }
+      }
+    },
+    "dimension": {
+      "description": "Con options es una dimensión de selección; con operation es una dimensión de propiedad. No puede tener ambas.",
+      "oneOf": [{ "$ref": "#/$defs/selectionDimension" }, { "$ref": "#/$defs/propertyDimension" }]
+    },
+    "selectionDimension": {
+      "type": "object",
+      "description": "Algo que se elige. Los formularios generan un campo solo para estas dimensiones.",
+      "required": ["key", "label", "min", "max", "options"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/key", "description": "Clave única de la dimensión (talla, color, extras)." },
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "min": { "type": "integer", "minimum": 0, "description": "Mínimo de opciones a elegir. 0 = opcional." },
+        "max": { "type": "integer", "minimum": 1, "description": "Máximo de opciones. 1 = una sola." },
+        "default": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/key" },
+          "description": "Opciones preelegidas (sus value)."
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/option" }
+        }
+      }
+    },
+    "propertyDimension": {
+      "type": "object",
+      "description": "No se elige: declara cómo se combinan los valores de la propiedad que se llama igual que key.",
+      "required": ["key", "operation"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/key", "description": "Nombre de la propiedad en defaults y values." },
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "operation": {
+          "enum": ["override", "push"],
+          "description": "override: sobrescribe, igual que una propiedad sin declarar. push: agrega cada valor a una lista que parte con el valor de defaults."
+        }
+      }
+    }
+  }
+}

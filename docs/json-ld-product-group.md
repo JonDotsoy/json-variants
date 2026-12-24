@@ -76,7 +76,7 @@ Cada `offers.url` debe llevar a la página con esa variante seleccionada. Una co
 
 ## Ejemplo
 
-Entrada: [`examples/entities/polera-basica.json`](../examples/entities/polera-basica.json) con el comportamiento [`examples/behaviors/ropa.json`](../examples/behaviors/ropa.json).
+Entrada: [`examples/legacy/entities/polera-basica.json`](../examples/legacy/entities/polera-basica.json) con el comportamiento [`examples/legacy/behaviors/ropa.json`](../examples/legacy/behaviors/ropa.json).
 
 - Dimensiones de variante: `color` (3 opciones) y `talla` (4 disponibles; `XXL` está apagada). Son 12 variantes.
 - `empaque` es `customize`: se omite.

@@ -21,7 +21,7 @@ test("?profile= carga un ejemplo", async () => {
 });
 
 test("?behavior= y ?entry= aceptan URLs", async () => {
-  await openEditor(b.page, srv.base, "/en/editor/?behavior=../../examples/behaviors/ropa.json&entry=../../examples/entities/polera-basica.json");
+  await openEditor(b.page, srv.base, "/en/editor/?behavior=../../examples/legacy/behaviors/ropa.json&entry=../../examples/legacy/entities/polera-basica.json");
   assert.match(await b.page.textContent(".editor-source"), /Loaded from the URL: behavior and entry/);
   await tab(b.page, "json");
   const json = await b.page.locator(".oe-json pre").nth(1).textContent();
