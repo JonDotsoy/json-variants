@@ -120,8 +120,8 @@
             <tr><td><code>key</code></td><td>Yes</td><td>Key of the dimension. Used by <code>when</code>.</td></tr>
             <tr><td><code>label</code></td><td>Yes</td><td>Visible text.</td></tr>
             <tr><td><code>description</code></td><td>No</td><td>Text.</td></tr>
-            <tr><td><code>min</code></td><td>Yes</td><td>Integer ≥ 0. Minimum number of chosen options for the variation to be complete.</td></tr>
-            <tr><td><code>max</code></td><td>Yes</td><td>Integer ≥ 1. Maximum number of chosen options. <span class="req">SHOULD</span> be ≥ <code>min</code>.</td></tr>
+            <tr><td><code>min</code></td><td>No</td><td>Integer ≥ 0. Minimum number of chosen options for the variation to be complete. If omitted, it is <code>1</code>.</td></tr>
+            <tr><td><code>max</code></td><td>No</td><td>Integer ≥ 1. Maximum number of chosen options. If omitted, it is <code>1</code>. <span class="req">SHOULD</span> be ≥ <code>min</code>.</td></tr>
             <tr><td><code>default</code></td><td>No</td><td>List, without repeats, of option <code>value</code>s of this dimension. Used when the selection does not name the dimension.</td></tr>
             <tr><td><code>options</code></td><td>Yes</td><td>List with at least one option.</td></tr>
           </tbody>

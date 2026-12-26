@@ -99,7 +99,7 @@ export function fromDocuments(doc: Partial<Dimensions> | null, entity: Partial<E
       label: d.label ?? d.key,
       editorType: "text",
       isDimension: true,
-      min: d.min ?? 0,
+      min: d.min ?? 1,
       max: d.max ?? 1,
       default: [...(d.default ?? [])],
       options: d.options.map((o) => ({ value: o.value, label: o.label ?? o.value, ...(o.available === false ? { available: false as const } : {}) })),
@@ -134,7 +134,7 @@ export function toDimensions(s: EditorState): Dimensions {
         label: d.label,
         ...(d.description ? { description: d.description } : {}),
         ...(d.type ? { type: d.type } : {}),
-        min: d.min ?? 0,
+        min: d.min ?? 1,
         max: d.max ?? 1,
         ...(d.default?.length ? { default: d.default } : {}),
         options: (d.options ?? []).map((o) => ({ value: o.value, label: o.label, ...(o.available === false ? { available: false } : {}) })),
@@ -247,7 +247,7 @@ export function dimensionValues(s: EditorState, d: Field): { value: string; labe
 /** Selecciones válidas de una dimensión: subconjuntos con tamaño entre min y max (vacío si min es 0). */
 export function dimensionChoices(s: EditorState, d: Field): string[][] {
   const values = dimensionValues(s, d).map((v) => v.value);
-  const lo = Math.max(0, d.min ?? 0), hi = Math.min(values.length, Math.max(1, d.max ?? 1));
+  const lo = Math.max(0, d.min ?? 1), hi = Math.min(values.length, Math.max(1, d.max ?? 1));
   const out: string[][] = [];
   const rec = (start: number, acc: string[]) => {
     if (acc.length >= lo && acc.length <= hi) out.push([...acc]);
@@ -304,7 +304,7 @@ export function validate(s: EditorState, t: (es: string, en: string) => string):
   }
   for (const d of dims(s)) {
     if (!(d.options ?? []).length) err(`La dimensión «${d.key}» no tiene opciones.`, `Dimension "${d.key}" has no options.`);
-    if ((d.min ?? 0) > (d.max ?? 1)) err(`La dimensión «${d.key}» tiene min mayor que max.`, `Dimension "${d.key}" has min greater than max.`);
+    if ((d.min ?? 1) > (d.max ?? 1)) err(`La dimensión «${d.key}» tiene min mayor que max.`, `Dimension "${d.key}" has min greater than max.`);
   }
   for (const p of props(s))
     if (p.operation === "push" && p.defaultValue === undefined)

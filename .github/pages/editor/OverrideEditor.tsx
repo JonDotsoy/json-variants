@@ -336,7 +336,7 @@ function VariationSummary({ state, t, locale, goTo }: Ctx) {
               <small>
                 {d.min}–{d.max} {t("de", "of")} {vals.length} {t("opciones", "options")}
                 {extra ? ` (${extra} extra)` : ""}
-                {(d.min ?? 0) === 0 ? t(" · incluye default", " · includes default") : ""}
+                {(d.min ?? 1) === 0 ? t(" · incluye default", " · includes default") : ""}
               </small>
             </li>
           );
@@ -461,7 +461,7 @@ function FieldCard({ f, index, state, update, t }: Ctx & { f: Field; index: numb
                     onChange={(e) =>
                       mutate((x) => {
                         x.max = Math.max(1, parseInt(e.target.value, 10) || 1);
-                        if ((x.min ?? 0) > x.max) x.min = x.max;
+                        if ((x.min ?? 1) > x.max) x.min = x.max;
                       })
                     }
                   />

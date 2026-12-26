@@ -151,7 +151,7 @@ price(override(hamburger, dimensions, item.selection).values);</code></pre>
             <tr><td><code>id</code></td><td>Identifier. Entities name it in <code>dimensions</code>.</td></tr>
             <tr><td><code>dimensions[].key</code></td><td>Unique key. If the dimension is chosen, the <code>when</code> clauses use it. If it has an <code>operation</code>, it is the name of the property.</td></tr>
             <tr><td><code>dimensions[].options[]</code></td><td>What is chosen: <code>value</code>, <code>label</code> and, to turn an option off without deleting it, <code>available: false</code>.</td></tr>
-            <tr><td><code>dimensions[].min</code> / <code>max</code></td><td>Minimum and maximum number of options to choose. Only with <code>options</code>.</td></tr>
+            <tr><td><code>dimensions[].min</code> / <code>max</code></td><td>Minimum and maximum number of options to choose (optional; both default to 1). Only with <code>options</code>.</td></tr>
             <tr><td><code>dimensions[].default</code></td><td>Optional. Preselected options. Only with <code>options</code>.</td></tr>
             <tr><td><code>dimensions[].operation</code></td><td>The <a href="#operaciones">operation</a> of the property: <code>override</code>, <code>push</code> or <code>merge</code>. It does not go together with <code>options</code>, <code>min</code> or <code>max</code>.</td></tr>
           </tbody>

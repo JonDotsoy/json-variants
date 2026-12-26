@@ -28,8 +28,10 @@ export interface SelectionDimension {
    * Sin `type`, la comparación es literal.
    */
   type?: string | Matcher;
-  min: number;
-  max: number;
+  /** Mínimo de opciones a elegir. Por defecto 1. */
+  min?: number;
+  /** Máximo de opciones a elegir. Por defecto 1. */
+  max?: number;
   default?: string[];
   options: Option[];
   operation?: undefined;
@@ -171,10 +173,11 @@ function completeSelection(dimensions: SelectionDimension[], picked: Selection, 
           reason: d.options.some((o) => isOpt(o, value)) ? ("unavailable" as const) : ("unknown" as const),
         })),
     });
-    if (chosen.length > d.max) {
-      throw new RangeError(`${d.key}: se eligieron ${chosen.length} opciones y el máximo es ${d.max}`);
+    const max = d.max ?? 1;
+    if (chosen.length > max) {
+      throw new RangeError(`${d.key}: se eligieron ${chosen.length} opciones y el máximo es ${max}`);
     }
-    if (chosen.length < d.min) incomplete.push(d.key);
+    if (chosen.length < (d.min ?? 1)) incomplete.push(d.key);
     put(selection, d.key, chosen);
   }
   return { selection, incomplete };
