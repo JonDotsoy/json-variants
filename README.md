@@ -323,6 +323,7 @@ Los ejemplos completos están en [`examples/`](./examples) y se validan en cada 
 | [`entities/polera-basica.json`](./examples/entities/polera-basica.json) | Título, descripción, imagen, galería y ficha técnica que cambian por variación. |
 | [`entities/poleron.json`](./examples/entities/poleron.json) | Otra entidad que reutiliza las dimensiones `ropa`. |
 | [`entities/hamburguesa-clasica.json`](./examples/entities/hamburguesa-clasica.json) | Precio en partes: base, factor, extras e IVA. |
+| [`entities/aviso-bienvenida.json`](./examples/entities/aviso-bienvenida.json) | Una entidad sin documento de dimensiones: cambia por idioma y región. |
 | [`dimensions/burton-boots.json`](./examples/dimensions/burton-boots.json) y [`entities/burton-boots.json`](./examples/entities/burton-boots.json) | Un producto de Shopify: el resultado de compilar la tabla siguiente. |
 | [`tables/burton-boots.csv`](./examples/tables/burton-boots.csv) | Tabla para `compile`: las 6 variantes de un producto de los [datos de prueba de Shopify](https://github.com/Shopify/liquid/blob/main/performance/shopify/vision.database.yml) (licencia MIT). Las dimensiones son `option1` (color) y `option2` (talla). |
 
@@ -391,7 +392,7 @@ JSON Variants resuelve bien un problema concreto: un ítem con variaciones. Ante
 
 - [Cómo crear un documento JSON Variants](./docs/crear-un-documento.md): paso a paso para escribir las dimensiones y una entidad, empezando (opcionalmente) por declarar `$schema` con el `$id` del schema para tener autocompletado y validación.
 - [De JSON Variants a JSON-LD `ProductGroup`](./docs/json-ld-product-group.md): cómo publicar una entidad y sus variaciones como datos estructurados de schema.org para buscadores ([ejemplo de salida](./examples/json-ld/polera-basica.productgroup.json)).
-- [Casos de uso](./docs/casos-de-uso.md): sitio web por región, idioma y tema; galería de productos; restaurante con una hamburguesa personalizable.
+- [Casos de uso](./docs/casos-de-uso.md): sitio web por región, idioma y tema; galería de productos; restaurante con una hamburguesa personalizable; aviso sin documento de dimensiones.
 - [Matchers](./docs/matchers.md): el `type` de una dimensión de json-variants, con la sintaxis y los formatos de valor de cada tipo (idiomas, fechas y horas, zonas, versiones y matchers propios).
 
 ## json-variants

@@ -1,6 +1,6 @@
 # Casos de uso
 
-JSON Variants sirve para cualquier ítem que tenga variaciones. Estos tres casos muestran cómo se modela cada uno. La [página de documentación](https://jondotsoy.github.io/json-variants/#casos-de-uso) tiene una demo interactiva de cada caso, resuelta en vivo con json-variants.
+JSON Variants sirve para cualquier ítem que tenga variaciones. Estos cuatro casos muestran cómo se modela cada uno. La [página de documentación](https://jondotsoy.github.io/json-variants/#casos-de-uso) tiene una demo interactiva de los tres primeros, resuelta en vivo con json-variants.
 
 > No todo caso conviene modelarlo con más dimensiones. Si las variantes cambian de ingredientes, calidad o vigencia (por ejemplo, la misma tienda en dos países), suele ser mejor dividir en entidades distintas. Ver [No todo es una dimensión](./consejos.md#no-todo-es-una-dimensión-divide-las-entidades-según-el-negocio).
 
@@ -9,6 +9,7 @@ JSON Variants sirve para cualquier ítem que tenga variaciones. Estos tres casos
 | [Sitio web](#sitio-web-por-región-idioma-y-tema) | región, idioma, tema claro/oscuro | Un solo contenido; cada variante declara solo lo que cambia. |
 | [Galería de productos](#galería-de-productos) | color, talla o tamaño | Precio, stock e imágenes por variación, sin una fila por combinación. |
 | [Restaurante](#restaurante-una-hamburguesa-personalizable) | tamaño, ingredientes que salen, extras que entran | Cada parte del precio por separado; la aplicación calcula el total. |
+| [Aviso sin documento de dimensiones](#aviso-una-entidad-sin-documento-de-dimensiones) | idioma y región, tal como se eligen | Variaciones simples con un solo documento. |
 
 ## Sitio web por región, idioma y tema
 
@@ -115,3 +116,39 @@ Ver [`hamburguesa-clasica`](../examples/entities/hamburguesa-clasica.json) y sus
 Como el formulario se genera desde las dimensiones que tienen `options`, la cocina y la caja leen el mismo documento: `max: 3` en `extras` limita la selección y `available: false` apaga un ingrediente agotado (la palta) sin borrarlo.
 
 El IVA va en su propia propiedad y nunca dentro de `precio_base`. Ver [Los cálculos los hace la aplicación](./consejos.md#los-cálculos-los-hace-la-aplicación).
+
+## Aviso: una entidad sin documento de dimensiones
+
+Un aviso de bienvenida solo cambia sus textos y un umbral según `idioma` y `region`. No necesita un formulario ni límites de selección, así que la entidad no declara `dimensions` y se resuelve sola:
+
+```json
+{
+  "kind": "json-variants/entity",
+  "id": "aviso-bienvenida",
+  "defaults": { "titulo": "Bienvenido", "cuerpo": "Gracias por visitarnos.", "umbral-envio": 30000 },
+  "overrides": [
+    { "when": { "idioma": "en" }, "values": { "titulo": "Welcome", "cuerpo": "Thanks for visiting." } },
+    { "when": { "region": "us" }, "values": { "umbral-envio": 50 } },
+    { "when": { "region": "us", "idioma": "en" }, "values": { "cuerpo": "Free shipping over US$ 50." } }
+  ]
+}
+```
+
+```js
+import { override } from "json-variants";
+
+override(aviso).values; // los defaults
+
+override(aviso, null, { idioma: ["en"], region: ["us"] }).values;
+// { titulo: "Welcome", cuerpo: "Free shipping over US$ 50.", "umbral-envio": 50 }
+```
+
+Sin documento de dimensiones:
+
+- La selección se usa tal como llega, sin validar. Lo que ningún `when` usa no cambia los valores.
+- Todas las propiedades se sobrescriben. Si varios overrides coinciden, en cada clave queda el último de la lista.
+- La comparación es exacta: `es-CL` no coincide con `es`.
+
+Para validar opciones, generar un formulario, usar `push` o `merge`, o comparar con un [matcher](./matchers.md), crea el documento de dimensiones y nómbralo en `dimensions`. Desde ese momento es obligatorio para resolver la entidad.
+
+Ver [`aviso-bienvenida`](../examples/entities/aviso-bienvenida.json).

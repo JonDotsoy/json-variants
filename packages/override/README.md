@@ -125,7 +125,7 @@ Resuelve una variación: aplica el [algoritmo de resolución](https://jondotsoy.
 | Nombre | Tipo | Descripción |
 | --- | --- | --- |
 | `entity` | `Entity` | Documento `json-variants/entity`. |
-| `dimensions` | `Dimensions` | Documento `json-variants/dimensions`. Obligatorio si la entidad declara `dimensions`, y su `id` debe ser ese. Si la entidad no lo declara, pasa `undefined` o `null`: la selección se usa tal cual y todo se sobrescribe. |
+| `dimensions` | `Dimensions` | Documento `json-variants/dimensions`. Obligatorio si la entidad declara `dimensions`, y su `id` debe ser ese. Si la entidad no lo declara, pasa `undefined` o `null`: la selección se usa tal cual y todo se sobrescribe ([caso de uso](https://github.com/JonDotsoy/json-variants/blob/develop/docs/casos-de-uso.md#aviso-una-entidad-sin-documento-de-dimensiones)). |
 | `picked` | `Record<string, string[]>` | Opciones elegidas por clave de dimensión. Opcional. Las dimensiones que no aparecen usan su `default`. |
 
 Las opciones que no existen o tienen `available: false` se descartan, y las repetidas se cuentan una vez.
