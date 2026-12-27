@@ -203,7 +203,7 @@ price(override(hamburger, dimensions, item.selection).values);</code></pre>
         <h2>How a variation is resolved</h2>
         <p>There are three inputs: the entity, its dimensions and the selection (for example <code>{ "color": ["black"], "size": ["S"] }</code>).</p>
         <ol class="steps">
-          <li><strong>Complete the selection.</strong> What was not chosen uses its <code>default</code>; nonexistent options or options with <code>available: false</code> are discarded. Fewer than <code>min</code> leaves the variation incomplete; more than <code>max</code> is invalid.</li>
+          <li><strong>Complete the selection.</strong> What was not chosen uses its <code>default</code>; nonexistent options or options with <code>available: false</code> are discarded. Fewer than <code>min</code> leaves the variation incomplete; more than <code>max</code> gives a warning.</li>
           <li><strong>Start from <code>defaults</code>.</strong> Every key that no override touches keeps that value.</li>
           <li><strong>Find the matching overrides.</strong> All the pairs in <code>when</code> must be in the selection.</li>
           <li><strong>Apply in order.</strong> They are applied from first to last: each one overwrites what came before, so the value of the last match remains. Each property with <code>push</code> becomes a list and receives the values of all of them. In a property with <code>merge</code>, each value is applied as a patch to the previous one.</li>

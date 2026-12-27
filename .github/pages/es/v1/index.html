@@ -210,7 +210,7 @@
             <ul>
               <li>Si <em>S</em> no nombra <em>d</em>, <em>S[d]</em> es <em>d</em>.<code>default</code>, o una lista vacía si no hay <code>default</code>.</li>
               <li>Se quitan de <em>S[d]</em> los valores que no son opciones de <em>d</em> y las opciones con <code>available: false</code>.</li>
-              <li>Si <em>S[d]</em> tiene más de <em>d</em>.<code>max</code> opciones, la selección es <strong>inválida</strong>.</li>
+              <li>Si <em>S[d]</em> tiene más de <em>d</em>.<code>max</code> opciones, la selección está <strong>excedida</strong>: no se recorta, y la sección 10 define si se resuelve.</li>
               <li>Si tiene menos de <em>d</em>.<code>min</code>, la variación es <strong>incompleta</strong>: se resuelve igual, pero no se puede pedir.</li>
             </ul>
             Lo que <em>S</em> nombre y no sea una dimensión de selección se descarta.
@@ -265,15 +265,16 @@ for { o } in M:
           <li>Un <code>when</code> nombra una dimensión que no existe, una opción que no existe en esa dimensión o una dimensión de propiedad.</li>
           <li>Un override cambia el tipo de una propiedad sin <code>push</code> (sección 7).</li>
         </ul>
-        <p>Un resolutor <span class="req">DEBE</span> rechazar la resolución, sin entregar valores, cuando <em>E</em> declara <code>dimensions</code> y falta ese documento o su <code>id</code> es otro, o cuando la selección tiene más opciones que <code>max</code> en alguna dimensión. Sin el documento de dimensiones, una propiedad con <code>push</code> o <code>merge</code> se sobrescribiría y el resultado sería incorrecto. <span class="req">DEBERÍA</span> rechazar también los documentos inválidos; si no los valida, el resultado con un documento inválido no está definido.</p>
+        <p>Un resolutor <span class="req">DEBE</span> rechazar la resolución, sin entregar valores, cuando <em>E</em> declara <code>dimensions</code> y falta ese documento o su <code>id</code> es otro. Sin el documento de dimensiones, una propiedad con <code>push</code> o <code>merge</code> se sobrescribiría y el resultado sería incorrecto. <span class="req">DEBERÍA</span> rechazar también los documentos inválidos; si no los valida, el resultado con un documento inválido no está definido.</p>
         <p>Una variación incompleta (menos opciones que <code>min</code>) no es un error.</p>
+        <p>Ante una selección excedida (más opciones que <code>max</code> en alguna dimensión), un resolutor <span class="req">PUEDE</span> rechazar la resolución o entregar el resultado. Si lo entrega, <span class="req">DEBE</span> conservar todas las opciones elegidas y <span class="req">DEBE</span> avisar qué dimensión superó su <code>max</code>, para que la aplicación decida si acepta la variación.</p>
       </section>
 
       <section id="conformidad">
         <h2><span class="num">11.</span>Conformidad</h2>
         <ul>
           <li>Un <strong>documento conforme</strong> cumple las secciones 3, 4 y 6, y su JSON Schema.</li>
-          <li>Un <strong>resolutor conforme</strong> acepta todo documento conforme, rechaza las resoluciones que la sección 10 obliga a rechazar y entrega, para cada selección, los mismos valores finales que el algoritmo de la sección 8.</li>
+          <li>Un <strong>resolutor conforme</strong> acepta todo documento conforme, rechaza las resoluciones que la sección 10 obliga a rechazar y entrega, para cada selección que no rechace, los mismos valores finales que el algoritmo de la sección 8.</li>
           <li>Un <strong>editor conforme</strong> (por ejemplo un formulario generado desde las dimensiones) <span class="req">DEBERÍA</span> generar campos solo para las dimensiones que tienen <code>options</code> e ignorar las demás. Así se pueden declarar operaciones sin alterar los formularios existentes. <span class="req">DEBERÍA</span> presentar una dimensión con <code>max: 1</code> como selección única, con <code>max &gt; 1</code> como selección múltiple, y marcar como obligatoria la que tiene <code>min ≥ 1</code>. <span class="req">NO DEBERÍA</span> ofrecer opciones con <code>available: false</code>.</li>
         </ul>
       </section>

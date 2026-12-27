@@ -210,7 +210,7 @@
             <ul>
               <li>If <em>S</em> does not name <em>d</em>, <em>S[d]</em> is <em>d</em>.<code>default</code>, or an empty list if there is no <code>default</code>.</li>
               <li>Remove from <em>S[d]</em> the values that are not options of <em>d</em> and the options with <code>available: false</code>.</li>
-              <li>If <em>S[d]</em> has more than <em>d</em>.<code>max</code> options, the selection is <strong>invalid</strong>.</li>
+              <li>If <em>S[d]</em> has more than <em>d</em>.<code>max</code> options, the selection is <strong>exceeded</strong>: it is not trimmed, and section 10 defines whether it is resolved.</li>
               <li>If it has fewer than <em>d</em>.<code>min</code>, the variation is <strong>incomplete</strong>: it is still resolved, but it cannot be ordered.</li>
             </ul>
             Anything <em>S</em> names that is not a selection dimension is discarded.
@@ -265,15 +265,16 @@ for { o } in M:
           <li>A <code>when</code> names a dimension that does not exist, an option that does not exist in that dimension, or a property dimension.</li>
           <li>An override changes the type of a property without <code>push</code> (section 7).</li>
         </ul>
-        <p>A resolver <span class="req">MUST</span> reject the resolution, delivering no values, when <em>E</em> declares <code>dimensions</code> and that document is missing or has another <code>id</code>, or when the selection has more options than <code>max</code> in any dimension. Without the dimensions document, a property with <code>push</code> or <code>merge</code> would be overwritten and the result would be wrong. It <span class="req">SHOULD</span> also reject invalid documents; if it does not validate them, the result with an invalid document is undefined.</p>
+        <p>A resolver <span class="req">MUST</span> reject the resolution, delivering no values, when <em>E</em> declares <code>dimensions</code> and that document is missing or has another <code>id</code>. Without the dimensions document, a property with <code>push</code> or <code>merge</code> would be overwritten and the result would be wrong. It <span class="req">SHOULD</span> also reject invalid documents; if it does not validate them, the result with an invalid document is undefined.</p>
         <p>An incomplete variation (fewer options than <code>min</code>) is not an error.</p>
+        <p>For an exceeded selection (more options than <code>max</code> in any dimension), a resolver <span class="req">MAY</span> reject the resolution or deliver the result. If it delivers it, it <span class="req">MUST</span> keep all the chosen options and <span class="req">MUST</span> report which dimension exceeded its <code>max</code>, so that the application decides whether to accept the variation.</p>
       </section>
 
       <section id="conformidad">
         <h2><span class="num">11.</span>Conformance</h2>
         <ul>
           <li>A <strong>conforming document</strong> satisfies sections 3, 4 and 6, and its JSON Schema.</li>
-          <li>A <strong>conforming resolver</strong> accepts every conforming document, rejects the resolutions that section 10 requires it to reject and delivers, for each selection, the same final values as the algorithm of section 8.</li>
+          <li>A <strong>conforming resolver</strong> accepts every conforming document, rejects the resolutions that section 10 requires it to reject and delivers, for each selection it does not reject, the same final values as the algorithm of section 8.</li>
           <li>A <strong>conforming editor</strong> (for example a form generated from the dimensions) <span class="req">SHOULD</span> generate fields only for the dimensions that have <code>options</code> and ignore the rest. This way, operations can be declared without altering existing forms. It <span class="req">SHOULD</span> present a dimension with <code>max: 1</code> as a single selection, one with <code>max &gt; 1</code> as a multiple selection, and mark as required the one with <code>min ≥ 1</code>. It <span class="req">SHOULD NOT</span> offer options with <code>available: false</code>.</li>
         </ul>
       </section>

@@ -177,7 +177,7 @@ try {
 }
 ```
 
-> El estándar v1 pide rechazar una selección con más opciones que `max`. json-variants entrega el resultado con la advertencia `max-exceeded`: si la app necesita rechazarla, debe revisar `diagnostics`.
+> Ante una selección con más opciones que `max`, el [estándar v1](https://jondotsoy.github.io/json-variants/v1/#validez) permite rechazarla o avisar. json-variants avisa con `max-exceeded`: si la app necesita rechazarla, debe revisar `diagnostics`.
 
 json-variants no valida los documentos: para eso están los [JSON Schema](https://github.com/JonDotsoy/json-variants/tree/develop/schemas).
 
