@@ -177,7 +177,7 @@ try {
 }
 ```
 
-> El estándar v1 pide rechazar una selección con más opciones que `max`. json-variants entrega el resultado con la advertencia `max-exceeded`: si la app necesita rechazarla, debe revisar `diagnostics`.
+> Ante una selección con más opciones que `max`, el [estándar v1](https://jondotsoy.github.io/json-variants/v1/#validez) permite rechazarla o avisar. json-variants avisa con `max-exceeded`: si la app necesita rechazarla, debe revisar `diagnostics`.
 
 json-variants no valida los documentos: para eso están los [JSON Schema](https://github.com/JonDotsoy/json-variants/tree/develop/schemas).
 
@@ -256,7 +256,21 @@ override(entity, null, { color: ["negro"], talla: ["XL"] }).values;
 
 **Errores**
 
-Lanza `Error` si dos filas son la misma variación con valores distintos, si una dimensión no es una columna, o si una columna o una opción no es una [clave válida](https://github.com/JonDotsoy/json-variants#reglas-de-claves) (letras, dígitos, `-` y `_`). `Extra grande`, por ejemplo, se debe escribir `extra-grande`. El mensaje nombra la fila, contando desde 1 y sin el encabezado.
+Lanza el primer problema que encuentra, también como [`Diagnostic`](#errores-y-advertencias) con `level: "error"`. Según el caso trae `dimension`, `column`, `value` y `rows` (las filas, contando desde 1 y sin el encabezado).
+
+1. `ConflictingRowsError` (`conflicting-rows`): dos filas son la misma variación y tienen valores distintos.
+2. `UnknownColumnError` (`unknown-column`): una dimensión no es una columna de la tabla.
+3. `InvalidKeyError` (`invalid-key`): una columna, una opción o el `id` no es una [clave válida](https://github.com/JonDotsoy/json-variants#reglas-de-claves) (letras, dígitos, `-` y `_`). `Extra grande`, por ejemplo, se debe escribir `extra-grande`.
+
+```js
+try {
+  compile([{ talla: "S", precio: 9990 }, { talla: "S", precio: 8990 }], ["talla"]);
+} catch (e) {
+  e.code; // "conflicting-rows"
+  e.rows; // [1, 2]
+  e.message; // 'rows 1 and 2 are the same variation but differ in "precio"'
+}
+```
 
 ## Migrar desde 0.1.x
 

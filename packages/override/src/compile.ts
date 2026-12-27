@@ -1,5 +1,6 @@
 // Compila una tabla (Excel, CSV, base de datos) con una fila por variación en una sola entidad.
 
+import { ConflictingRowsError, InvalidKeyError, UnknownColumnError } from "./diagnostics.ts";
 import type { Entity, OverrideRule } from "./json-variants.ts";
 
 /** Una fila de la tabla: nombre de columna → valor de la celda. */
@@ -37,15 +38,15 @@ const put = (o: Row, key: string, value: unknown) =>
 const fingerprint = (value: unknown): string =>
   JSON.stringify(value, (_, v) => (isObj(v) ? Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)) : v)) ?? "null";
 
-function assertKey(key: string, where: string) {
-  if (!KEY.test(key)) throw new Error(`${where}: «${key}» no es una clave válida (letras, dígitos, «-» y «_»)`);
+function assertKey(key: string, where: string, at?: { column?: string; rows?: number[] }) {
+  if (!KEY.test(key)) throw new InvalidKeyError(key, where, at);
 }
 
 function readRows(rows: Row[], dimensions: string[]) {
   const columns = new Set(rows.flatMap((row) => Object.keys(row)));
-  for (const column of columns) assertKey(column, "columna");
+  for (const column of columns) assertKey(column, "column", { column });
   for (const d of dimensions) {
-    if (rows.length && !columns.has(d)) throw new Error(`la dimensión ${d} no es una columna de la tabla`);
+    if (rows.length && !columns.has(d)) throw new UnknownColumnError(d);
   }
   const properties = [...columns].filter((c) => !dimensions.includes(c));
 
@@ -56,7 +57,7 @@ function readRows(rows: Row[], dimensions: string[]) {
     const picks = dimensions.map((d) => {
       const value = cell(d);
       if (isEmpty(value)) return null;
-      assertKey(String(value), `fila ${row}, ${d}`);
+      assertKey(String(value), `row ${row}, ${d}`, { column: d, rows: [row] });
       return String(value);
     });
     // Un override no puede quitar una propiedad: la celda que falta vale null.
@@ -70,7 +71,7 @@ function readRows(rows: Row[], dimensions: string[]) {
       return;
     }
     const conflict = properties.find((p) => fingerprint(same.data[p]) !== fingerprint(data[p]));
-    if (conflict) throw new Error(`las filas ${same.row} y ${row} son la misma variación y difieren en ${conflict}`);
+    if (conflict) throw new ConflictingRowsError(same.row, row, conflict);
   });
   return { properties, variations: [...variations.values()] };
 }
@@ -204,6 +205,7 @@ function leavesResidue(values: unknown[]): boolean {
  * más repetido de cada propiedad y `overrides` solo las diferencias, de lo general a lo particular.
  *
  * Resolver la entidad con las dimensiones de una fila entrega los valores de esa fila.
+ * Si la tabla tiene un problema, lanza un `Diagnostic` que nombra la columna o la fila.
  */
 export function compile(rows: Row[], dimensions: string[], options: CompileOptions = {}): Entity {
   const keys = [...new Set(dimensions)];

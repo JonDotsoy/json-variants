@@ -203,7 +203,7 @@ precio(override(hamburguesa, dimensiones, item.seleccion).values);</code></pre>
         <h2>Cómo se resuelve una variación</h2>
         <p>Las entradas son tres: la entidad, sus dimensiones y la selección (por ejemplo <code>{ "color": ["negro"], "talla": ["S"] }</code>).</p>
         <ol class="steps">
-          <li><strong>Completar la selección.</strong> Lo no elegido usa su <code>default</code>; se descartan opciones inexistentes o con <code>available: false</code>. Menos de <code>min</code> deja la variación incompleta; más de <code>max</code> es inválida.</li>
+          <li><strong>Completar la selección.</strong> Lo no elegido usa su <code>default</code>; se descartan opciones inexistentes o con <code>available: false</code>. Menos de <code>min</code> deja la variación incompleta; más de <code>max</code> da una advertencia.</li>
           <li><strong>Partir de <code>defaults</code>.</strong> Toda clave que ningún override toque conserva ese valor.</li>
           <li><strong>Encontrar los overrides que coinciden.</strong> Todas las parejas del <code>when</code> deben estar en la selección.</li>
           <li><strong>Aplicar en orden.</strong> Se aplican del primero al último: cada uno sobrescribe lo anterior, así que queda el valor del último que coincide. Cada propiedad con <code>push</code> pasa a ser una lista y recibe los valores de todos. En una propiedad con <code>merge</code>, cada valor se aplica como parche sobre el anterior.</li>
