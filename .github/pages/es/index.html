@@ -424,11 +424,12 @@ result.soldOut;       // true (stock 0)</code></pre>
             <tr><td><code>selection</code></td><td>Selección final, completada con defaults y depurada. Incluye lo elegido que ningún override usa.</td></tr>
             <tr><td><code>complete</code> / <code>incomplete</code></td><td>Si alguna dimensión quedó bajo su <code>min</code>, y cuáles.</td></tr>
             <tr><td><code>soldOut</code></td><td><code>true</code> si <code>values.stock</code> es 0 o menos.</td></tr>
+            <tr><td><code>diagnostics</code></td><td>Advertencias, como un valor que no es una opción (<code>unknown-option</code>) o más opciones que el <code>max</code> (<code>max-exceeded</code>). La <a href="https://github.com/JonDotsoy/json-variants/tree/develop/packages/override#errores-y-advertencias">lista completa</a> está en el README.</td></tr>
             <tr><td><code>trace</code></td><td>Pasos de la resolución, en orden: <code>selection</code> (de dónde salió cada elección y qué se descartó), <code>defaults</code>, <code>list</code> (las propiedades con <code>push</code> que pasan a lista) y un paso <code>override</code> o <code>push</code> por cada valor aplicado (qué override, con qué <code>when</code> e <code>index</code>, valor <code>from</code> → <code>to</code>).</td></tr>
           </tbody>
         </table>
         <p>El trace está activo por defecto. Para apagarlo (<code>trace</code> queda como <code>[]</code>) define <code>OVERRIDE_TRACE=0</code> (también <code>false</code>, <code>off</code> o <code>no</code>) como variable de ambiente, o en el navegador <code>globalThis.OVERRIDE_TRACE = false</code> antes de llamar a <code>override()</code>.</p>
-        <p>Lanza <code>RangeError</code> si se eligen más opciones que el <code>max</code> de una dimensión, y <code>Error</code> si la entidad declara <code>dimensions</code> y falta ese documento o su <code>id</code> es otro. Si la entidad no lo declara, pasa <code>undefined</code> como segundo argumento.</p>
+        <p>Lanza <code>MissingDimensionsError</code> si la entidad declara <code>dimensions</code> y falta ese documento, y <code>DimensionsMismatchError</code> si su <code>id</code> es otro. Errores y advertencias son instancias de <code>Diagnostic</code>. Si la entidad no lo declara, pasa <code>undefined</code> como segundo argumento.</p>
 
         <p>Un valor puede ser cualquier JSON, incluso un objeto de un tipo propio de la app, por ejemplo <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. json-variants lo entrega tal cual; con <code>push</code> se agrega entero a la lista.</p>
       </section>

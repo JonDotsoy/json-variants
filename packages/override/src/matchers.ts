@@ -5,6 +5,7 @@
 // Temporal.PlainDate, PlainDateTime, PlainYearMonth, PlainMonthDay, PlainTime, Instant y ZonedDateTime.
 // Cada `...Single` es la regla de un matcher; el exportado le agrega la lógica.
 
+import { UnknownMatcherError } from "./diagnostics.ts";
 import { satisfies, validRange } from "semver";
 import { Temporal } from "temporal-polyfill";
 
@@ -349,6 +350,6 @@ export function matcherFor(type: string | Matcher | undefined): Matcher {
   if (typeof type === "function") return type;
   if (type === undefined) return literal;
   const m = defaultMatchers[type];
-  if (!m) throw new Error(`no hay un matcher para el tipo de dimensión "${type}"`);
+  if (!m) throw new UnknownMatcherError(type as string);
   return m;
 }

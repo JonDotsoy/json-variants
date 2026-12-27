@@ -424,11 +424,12 @@ result.soldOut;      // true (stock 0)</code></pre>
             <tr><td><code>selection</code></td><td>Final selection, completed with defaults and cleaned up. It includes choices that no override uses.</td></tr>
             <tr><td><code>complete</code> / <code>incomplete</code></td><td>Whether any dimension fell below its <code>min</code>, and which ones.</td></tr>
             <tr><td><code>soldOut</code></td><td><code>true</code> if <code>values.stock</code> is 0 or less.</td></tr>
+            <tr><td><code>diagnostics</code></td><td>Warnings, such as a value that is not an option (<code>unknown-option</code>) or more options than <code>max</code> (<code>max-exceeded</code>). The <a href="https://github.com/JonDotsoy/json-variants/tree/develop/packages/override#errores-y-advertencias">full list</a> is in the README.</td></tr>
             <tr><td><code>trace</code></td><td>Steps of the resolution, in order: <code>selection</code> (where each choice came from and what was discarded), <code>defaults</code>, <code>list</code> (the properties with <code>push</code> that become a list) and one <code>override</code> or <code>push</code> step per applied value (which override, with which <code>when</code> and <code>index</code>, value <code>from</code> → <code>to</code>).</td></tr>
           </tbody>
         </table>
         <p>The trace is on by default. To turn it off (<code>trace</code> stays <code>[]</code>) set <code>OVERRIDE_TRACE=0</code> (also <code>false</code>, <code>off</code> or <code>no</code>) as an environment variable, or in the browser <code>globalThis.OVERRIDE_TRACE = false</code> before calling <code>override()</code>.</p>
-        <p>It throws <code>RangeError</code> if more options than a dimension's <code>max</code> are chosen, and <code>Error</code> if the entity declares <code>dimensions</code> and that document is missing or has another <code>id</code>. If the entity does not declare it, pass <code>undefined</code> as the second argument.</p>
+        <p>It throws <code>MissingDimensionsError</code> if the entity declares <code>dimensions</code> and that document is missing, and <code>DimensionsMismatchError</code> if it has another <code>id</code>. Errors and warnings are instances of <code>Diagnostic</code>. If the entity does not declare it, pass <code>undefined</code> as the second argument.</p>
 
         <p>A value can be any JSON, even an object of an app-specific type, for example <code>{ "$type": "currency", "currency": "CLP", "value": 50000 }</code>. json-variants delivers it as is; with <code>push</code> it is appended whole to the list.</p>
       </section>

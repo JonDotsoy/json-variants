@@ -139,17 +139,45 @@ Las opciones que no existen o tienen `available: false` se descartan, y las repe
 | `complete` | `boolean` | `false` si alguna dimensión quedó con menos opciones que su `min` (1 si se omite). |
 | `incomplete` | `string[]` | Claves de las dimensiones incompletas. Una variación incompleta se puede mostrar, pero no pedir. |
 | `soldOut` | `boolean` | `true` si existe `values.stock` numérico y es 0 o menos. |
+| `diagnostics` | `Diagnostic[]` | [Advertencias](#errores-y-advertencias) de la resolución. `[]` si no hay. No depende del trace. |
 | `trace` | `TraceStep[]` | Pasos de la resolución, en orden: `selection` (de dónde salió cada elección y qué se descartó), `defaults`, `list` (las propiedades con `push` que pasan a lista) y un paso por cada valor aplicado (`override` o `push`, con su `when`, su `index` y el valor `from` → `to`). |
 
 El trace está activo por defecto. Para apagarlo (`trace` queda como `[]`) define `OVERRIDE_TRACE=0` (también `false`, `off` o `no`) como variable de ambiente, o en el navegador `globalThis.OVERRIDE_TRACE = false` antes de llamar a `override()`.
 
-**Errores**
+### Errores y advertencias
 
-| Error | Cuándo |
-| --- | --- |
-| `RangeError` | Se eligen más opciones que el `max` de una dimensión (1 si se omite). |
-| `Error` | La entidad declara `dimensions` y falta el documento o su `id` es otro. |
-| `Error` | La entidad usa `behavior`, de la definición anterior. |
+Todo problema de `override()` es una instancia de `Diagnostic`, que extiende `Error`. Tiene `level`, `code`, `message` (siempre en inglés) y, según el caso, `dimension`, `value` e `index` (la posición en `entity.overrides`).
+
+**Errores** (`level: "error"`): se lanzan y no hay resultado.
+
+1. `MissingDimensionsError` (`missing-dimensions`): la entidad declara `dimensions` y falta el documento.
+2. `DimensionsMismatchError` (`dimensions-mismatch`): el documento de dimensiones tiene otro `id`.
+3. `LegacyDocumentError` (`legacy-document`): un documento usa la definición anterior (`behavior` o un `kind` `override/*`).
+4. `UnknownMatcherError` (`unknown-matcher`): el `type` de una dimensión no es un matcher incluido.
+
+**Advertencias** (`level: "warning"`): quedan en `result.diagnostics` y la resolución continúa.
+
+1. `unknown-option`: un valor elegido, o del `default`, no es una opción de la dimensión. Se descarta.
+2. `unavailable-option`: la opción existe con `available: false`. Se descarta.
+3. `unknown-dimension`: `picked` nombra algo que no es una dimensión con `options`. Se ignora.
+4. `incomplete-selection`: la dimensión quedó con menos opciones que su `min` (1 si se omite).
+5. `max-exceeded`: se eligieron más opciones que el `max` (1 si se omite). Se conservan todas.
+6. `when-unknown-option`: un `when` usa un valor que no es una opción, así que nunca se cumple. Solo se revisa en dimensiones literales y `locale`.
+7. `when-unknown-dimension`: un `when` usa algo que no es una dimensión con `options`, así que nunca se cumple.
+
+```js
+const { diagnostics } = override(polera, ropa, { talla: ["xxxl"] });
+diagnostics[0].code; // "unknown-option"
+diagnostics[0].message; // '"xxxl" is not an option of "talla"; discarded'
+
+try {
+  override(polera);
+} catch (e) {
+  if (e instanceof Diagnostic) e.code; // "missing-dimensions"
+}
+```
+
+> El estándar v1 pide rechazar una selección con más opciones que `max`. json-variants entrega el resultado con la advertencia `max-exceeded`: si la app necesita rechazarla, debe revisar `diagnostics`.
 
 json-variants no valida los documentos: para eso están los [JSON Schema](https://github.com/JonDotsoy/json-variants/tree/develop/schemas).
 

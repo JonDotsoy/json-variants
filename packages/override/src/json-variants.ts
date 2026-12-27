@@ -1,10 +1,12 @@
 // json-variants: resuelve una entidad json-variants/entity con su documento json-variants/dimensions
 // siguiendo el algoritmo de la sección 8 del estándar v1.
 
+import { Diagnostic, DimensionsMismatchError, LegacyDocumentError, MissingDimensionsError } from "./diagnostics.ts";
 import { matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, semver, matcherFor, withLogic, defaultMatchers, type Matcher } from "./matchers.ts";
 export { compile, type CompileOptions, type Row } from "./compile.ts";
+export { Diagnostic, DimensionsMismatchError, LegacyDocumentError, MissingDimensionsError, UnknownMatcherError, type DiagnosticCode, type DiagnosticInit, type ErrorCode, type WarningCode } from "./diagnostics.ts";
 
 /** Cómo se combina una propiedad: `override` sobrescribe, `push` agrega a una lista y `merge` aplica un JSON Merge Patch. */
 export type Operation = "override" | "push" | "merge";
@@ -107,6 +109,8 @@ export interface OverrideResult {
   complete: boolean;
   incomplete: string[];
   soldOut: boolean;
+  /** Advertencias de la resolución. No dependen del trace; `[]` si no hay. */
+  diagnostics: Diagnostic[];
   /** Pasos en el orden en que se aplicaron. */
   trace: TraceStep[];
 }
@@ -151,7 +155,17 @@ function traceEnabled(): boolean {
   return raw === undefined || raw === null || !(raw === false || OFF.has(String(raw).toLowerCase()));
 }
 
-function completeSelection(dimensions: SelectionDimension[], picked: Selection, emit: (s: TraceStep) => void) {
+function completeSelection(
+  dimensions: SelectionDimension[],
+  picked: Selection,
+  emit: (s: TraceStep) => void,
+  warn: (d: Diagnostic) => void,
+) {
+  for (const key of Object.keys(picked)) {
+    if (!dimensions.some((d) => d.key === key)) {
+      warn(new Diagnostic({ code: "unknown-dimension", dimension: key, message: `"${key}" is not a selectable dimension; ignored` }));
+    }
+  }
   const selection: Selection = {};
   const incomplete: string[] = [];
   for (const d of dimensions) {
@@ -160,27 +174,55 @@ function completeSelection(dimensions: SelectionDimension[], picked: Selection, 
     const asked = get(picked, d.key);
     const requested = [...new Set(asked ?? d.default ?? [])];
     const chosen = requested.filter(valid);
+    const discarded = requested
+      .filter((v) => !valid(v))
+      .map((value) => ({
+        value,
+        reason: d.options.some((o) => isOpt(o, value)) ? ("unavailable" as const) : ("unknown" as const),
+      }));
     emit({
       step: "selection",
       dimension: d.key,
       source: asked ? "picked" : d.default ? "default" : "none",
       requested,
       chosen,
-      discarded: requested
-        .filter((v) => !valid(v))
-        .map((value) => ({
-          value,
-          reason: d.options.some((o) => isOpt(o, value)) ? ("unavailable" as const) : ("unknown" as const),
-        })),
+      discarded,
     });
+    for (const { value, reason } of discarded) {
+      const problem = reason === "unavailable" ? `is not available in "${d.key}"` : `is not an option of "${d.key}"`;
+      warn(new Diagnostic({ code: `${reason}-option`, dimension: d.key, value, message: `"${value}" ${problem}; discarded` }));
+    }
     const max = d.max ?? 1;
     if (chosen.length > max) {
-      throw new RangeError(`${d.key}: se eligieron ${chosen.length} opciones y el máximo es ${max}`);
+      warn(new Diagnostic({ code: "max-exceeded", dimension: d.key, message: `"${d.key}" allows at most ${max} option(s) and has ${chosen.length}` }));
     }
-    if (chosen.length < (d.min ?? 1)) incomplete.push(d.key);
+    const min = d.min ?? 1;
+    if (chosen.length < min) {
+      incomplete.push(d.key);
+      warn(new Diagnostic({ code: "incomplete-selection", dimension: d.key, message: `"${d.key}" requires at least ${min} option(s) and has ${chosen.length}` }));
+    }
     put(selection, d.key, chosen);
   }
   return { selection, incomplete };
+}
+
+/** Avisa de los `when` que ninguna selección puede cumplir. */
+function checkRules(overrides: OverrideRule[], dimensions: SelectionDimension[], warn: (d: Diagnostic) => void) {
+  for (const [index, { when }] of overrides.entries()) {
+    for (const [key, value] of Object.entries(when)) {
+      const d = dimensions.find((x) => x.key === key);
+      if (!d) {
+        warn(new Diagnostic({ code: "when-unknown-dimension", dimension: key, value, index, message: `overrides[${index}]: "${key}" is not a selectable dimension; it never matches` }));
+        continue;
+      }
+      // Con rangos o un matcher propio no se puede saber si `when` y una opción tienen valores en común.
+      if (d.type !== undefined && d.type !== "literal" && d.type !== "locale") continue;
+      const same = matcherFor(d.type);
+      if (!d.options.some((o) => same(value, o.value) || same(o.value, value))) {
+        warn(new Diagnostic({ code: "when-unknown-option", dimension: key, value, index, message: `overrides[${index}]: "${value}" is not an option of "${key}"; it never matches` }));
+      }
+    }
+  }
 }
 
 /**
@@ -191,17 +233,15 @@ function dimensionsOf(entity: Entity, doc: Dimensions | null | undefined): Dimen
   for (const d of [entity, doc]) {
     const kind: string = d?.kind ?? "";
     if (kind.startsWith("override/")) {
-      throw new Error(`${d!.id}: el kind «${kind}» ya no existe: usa «${kind.replace("override/", "json-variants/")}»`);
+      throw new LegacyDocumentError(`${d!.id}: kind "${kind}" no longer exists; use "${kind.replace("override/", "json-variants/")}"`);
     }
   }
   if ("behavior" in entity) {
-    throw new Error(`la entidad ${entity.id} usa «behavior», que ya no existe: declara «dimensions» con un documento json-variants/dimensions`);
+    throw new LegacyDocumentError(`entity ${entity.id} uses "behavior", which no longer exists; declare "dimensions" with a json-variants/dimensions document`);
   }
   if (entity.dimensions === undefined) return null;
-  if (!doc) throw new Error(`la entidad ${entity.id} necesita el documento de dimensiones ${entity.dimensions}`);
-  if (entity.dimensions !== doc.id) {
-    throw new Error(`la entidad ${entity.id} usa el documento de dimensiones ${entity.dimensions}, no ${doc.id}`);
-  }
+  if (!doc) throw new MissingDimensionsError(entity.id, entity.dimensions);
+  if (entity.dimensions !== doc.id) throw new DimensionsMismatchError(entity.id, entity.dimensions, doc.id);
   return doc.dimensions;
 }
 
@@ -213,10 +253,13 @@ export function override(entity: Entity, dimensions?: Dimensions | null, picked:
   const all = dimensionsOf(entity, dimensions);
   const trace: TraceStep[] = [];
   const emit = traceEnabled() ? (s: TraceStep) => void trace.push(s) : () => {};
+  const diagnostics: Diagnostic[] = [];
+  const warn = (d: Diagnostic) => void diagnostics.push(d);
   const selectable = (all ?? []).filter(isSelection);
   const { selection, incomplete } = all
-    ? completeSelection(selectable, picked, emit)
+    ? completeSelection(selectable, picked, emit, warn)
     : { selection: structuredClone(picked), incomplete: [] };
+  if (all) checkRules(entity.overrides ?? [], selectable, warn);
   const values: Record<string, any> = structuredClone(entity.defaults);
   emit({ step: "defaults", keys: Object.keys(values) });
 
@@ -249,6 +292,7 @@ export function override(entity: Entity, dimensions?: Dimensions | null, picked:
     complete: incomplete.length === 0,
     incomplete,
     soldOut: typeof stock === "number" && stock <= 0,
+    diagnostics,
     trace,
   };
 }
