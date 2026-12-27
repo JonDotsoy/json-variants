@@ -1,7 +1,7 @@
 // compile(): una tabla con una fila por variación se convierte en una sola entidad.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compile, override, type Entity, type Row } from "../src/json-variants.ts";
+import { compile, override, ConflictingRowsError, Diagnostic, InvalidKeyError, UnknownColumnError, type Entity, type Row } from "../src/json-variants.ts";
 import { readJSON, validateEntity } from "./helpers.js";
 
 const isEmpty = (cell: unknown) => cell === undefined || cell === null || cell === "";
@@ -185,13 +185,29 @@ test("un objeto con otras claves no arrastra las del valor anterior", () => {
 test("las filas repetidas cuentan una vez y las contradictorias son un error", () => {
   const row = { talla: "S", precio: 10 };
   assert.deepEqual(compile([row, { ...row }], ["talla"]), compile([row], ["talla"]));
-  assert.throws(() => compile([row, { talla: "M", precio: 1 }, { talla: "S", precio: 11 }], ["talla"]), /filas 1 y 3 .* precio/);
+  assert.throws(() => compile([row, { talla: "M", precio: 1 }, { talla: "S", precio: 11 }], ["talla"]), (e: any) =>
+    e instanceof ConflictingRowsError && e.message === 'rows 1 and 3 are the same variation but differ in "precio"');
 });
 
 test("los errores nombran la columna o la fila", () => {
-  assert.throws(() => compile([{ talla: "S" }], ["color"]), /dimensión color/);
-  assert.throws(() => compile([{ talla: "S", "Precio base": 1 }], ["talla"]), /columna: «Precio base»/);
-  assert.throws(() => compile([{ talla: "S" }, { talla: "Extra grande" }], ["talla"]), /fila 2, talla: «Extra grande»/);
+  const fila = { talla: "S", precio: 10 };
+  const casos: [() => unknown, Function, object][] = [
+    [() => compile([fila], ["color"]), UnknownColumnError, { code: "unknown-column", dimension: "color" }],
+    [() => compile([{ talla: "S", "Precio base": 1 }], ["talla"]), InvalidKeyError, { code: "invalid-key", column: "Precio base", value: "Precio base" }],
+    [() => compile([fila, { talla: "Extra grande" }], ["talla"]), InvalidKeyError, { code: "invalid-key", column: "talla", rows: [2], value: "Extra grande" }],
+    [() => compile([fila], ["talla"], { id: "mi polera" }), InvalidKeyError, { code: "invalid-key", value: "mi polera" }],
+    [() => compile([fila, { talla: "S", precio: 11 }], ["talla"]), ConflictingRowsError, { code: "conflicting-rows", column: "precio", rows: [1, 2] }],
+  ];
+  for (const [run, type, fields] of casos) {
+    assert.throws(run, (e: any) => {
+      assert.ok(e instanceof type && e instanceof Diagnostic);
+      assert.equal(e.name, type.name);
+      assert.equal(e.level, "error");
+      const { code, dimension, column, rows, value } = e;
+      assert.deepEqual(JSON.parse(JSON.stringify({ code, dimension, column, rows, value })), fields);
+      return true;
+    });
+  }
 });
 
 test("no muta las filas, no comparte valores con ellas y respeta las opciones", () => {

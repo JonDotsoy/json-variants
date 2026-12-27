@@ -6,7 +6,7 @@ import { matcherFor, defaultMatchers, type Matcher } from "./matchers.ts";
 
 export { literal, locale, PlainDate, PlainDateTime, ZonedDateTime, PlainYearMonth, PlainMonthDay, PlainTime, PlainZoned, semver, matcherFor, withLogic, defaultMatchers, type Matcher } from "./matchers.ts";
 export { compile, type CompileOptions, type Row } from "./compile.ts";
-export { Diagnostic, DimensionsMismatchError, LegacyDocumentError, MissingDimensionsError, UnknownMatcherError, type DiagnosticCode, type DiagnosticInit, type ErrorCode, type WarningCode } from "./diagnostics.ts";
+export { ConflictingRowsError, Diagnostic, DimensionsMismatchError, InvalidKeyError, LegacyDocumentError, MissingDimensionsError, UnknownColumnError, UnknownMatcherError, type DiagnosticCode, type DiagnosticInit, type ErrorCode, type WarningCode } from "./diagnostics.ts";
 
 /** Cómo se combina una propiedad: `override` sobrescribe, `push` agrega a una lista y `merge` aplica un JSON Merge Patch. */
 export type Operation = "override" | "push" | "merge";
