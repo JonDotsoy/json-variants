@@ -87,19 +87,21 @@ test("la variación queda incompleta si faltan opciones y no es inválida", () =
   assert.deepEqual(r.incomplete, ["talla"]);
 });
 
-test("más opciones que max lanza error", () => {
-  assert.throws(() => override(polera, ropa, { color: ["negro", "rojo"] }), RangeError);
+test("más opciones que max avisa y conserva la selección", () => {
+  const r = override(polera, ropa, { color: ["negro", "rojo"] });
+  assert.deepEqual(r.selection.color, ["negro", "rojo"]);
+  assert.deepEqual(r.diagnostics.map((d) => d.code), ["max-exceeded"]);
 });
 
 test("si la entidad declara dimensions, el documento es obligatorio y debe ser el suyo", () => {
-  assert.throws(() => override(polera, hamburguesa), /usa el documento de dimensiones ropa, no hamburguesa/);
-  assert.throws(() => override(polera), /necesita el documento de dimensiones ropa/);
-  assert.throws(() => override(polera, null), /necesita el documento de dimensiones ropa/);
+  assert.throws(() => override(polera, hamburguesa), /uses the dimensions document ropa, not hamburguesa/);
+  assert.throws(() => override(polera), /requires the dimensions document ropa/);
+  assert.throws(() => override(polera, null), /requires the dimensions document ropa/);
 });
 
 test("una entidad de la definición anterior se rechaza con una explicación", () => {
   const { dimensions, ...e } = structuredClone(polera);
-  assert.throws(() => override({ ...e, behavior: "ropa" } as any), /«behavior», que ya no existe/);
+  assert.throws(() => override({ ...e, behavior: "ropa" } as any), /"behavior", which no longer exists/);
 });
 
 test("no muta los documentos de entrada", () => {
@@ -458,5 +460,5 @@ test("min y max son opcionales y valen 1 por defecto", () => {
   const e = entidad({});
   assert.deepEqual(override(e, d, {}).incomplete, ["color"]);
   assert.equal(override(e, d, { color: ["a"] }).complete, true);
-  assert.throws(() => override(e, d, { color: ["a", "b"] }), RangeError);
+  assert.deepEqual(override(e, d, { color: ["a", "b"] }).diagnostics.map((x) => x.code), ["max-exceeded"]);
 });

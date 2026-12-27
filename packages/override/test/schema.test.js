@@ -205,8 +205,8 @@ describe("algoritmo de la sección 8", () => {
     });
   });
   test("si la entidad declara dimensions, sin el documento se rechaza", () => {
-    assert.throws(() => override(clasica(), undefined, {}), /documento de dimensiones hamburguesa/);
-    assert.throws(() => override(clasica(), ropa(), {}), /documento de dimensiones hamburguesa/);
+    assert.throws(() => override(clasica(), undefined, {}), /dimensions document hamburguesa/);
+    assert.throws(() => override(clasica(), ropa(), {}), /dimensions document hamburguesa/);
   });
   test("sin dimensions, todo se sobrescribe", () => {
     const e = clasica();
