@@ -85,6 +85,20 @@ El formato se define por dos motivos, inspirados en [cómo guardan sus datos los
 
 **2. La base de datos no debería cargar con responsabilidades técnicas.** En la industria es común guardar cada variante como una fila: la polera S, la polera M, la polera L, cada una por color. Eso multiplica los registros (millones de filas en un catálogo grande), duplica información y obliga a la base de datos a resolver algo que no es funcional sino meramente técnico: cómo se combinan las variaciones. Con override, la base de datos guarda **una fila por polera**, y la resolución de las variaciones vive en un objeto aparte.
 
+### ¿Por qué una entidad con todas las variaciones? La analogía de las dos tiendas
+
+Imagina dos tiendas de ropa:
+
+- **La primera** cuida el diseño y muestra una sola playera en el exhibidor. Para saber si hay de tu talla, tienes que esperar a que el vendedor consulte el inventario.
+- **La segunda** es mucho menos sofisticada: tiene todo su inventario en el exhibidor. Para saber si hay de tu talla, miras detrás de la primera playera y lees la etiqueta.
+
+JSON Variants busca ser como la segunda tienda: un exhibidor donde el usuario puede ver todo el inventario. La entidad llega al sitio con todas sus variaciones, así que al elegir otra talla o color no hay que volver a preguntarle al backend si queda stock. Eso trae dos beneficios:
+
+1. **Menos latencia.** Cambiar de variación no hace otra consulta, lo que reduce el costo de red y mejora la experiencia.
+2. **Un servidor acotado rinde más.** Como recibe menos consultas, tu página puede sentirse tan rápida como si corriera en un servidor con el doble de recursos.
+
+La etiqueta muestra el stock que había cuando se entregó la entidad. Al confirmar la compra, el backend debe comprobarlo de nuevo (ver [Límites](./docs/consejos.md#límites)).
+
 ### Inspiración: objetos JSON en buckets
 
 JSON Variants nace de cómo trabajan los sistemas de grandes volúmenes: la entidad completa se guarda como un **objeto JSON en un bucket** (almacenamiento de objetos, como S3, Google Cloud Storage o R2), y la base de datos guarda solo lo necesario para buscar y relacionar.
